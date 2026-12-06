@@ -1,6 +1,6 @@
 <?php
 /**
- * PHPUnit bootstrap.
+ * PHPUnit の bootstrap.
  *
  * @package vk-ai-connect
  */
