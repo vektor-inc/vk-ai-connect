@@ -4,7 +4,7 @@
  * Plugin URI:        https://github.com/vektor-inc/vk-ai-connect
  * Description:       Connect AI tools such as Claude and Codex to your WordPress site so they can edit posts directly.
  * Version:           0.0.1
- * Requires at least: 6.5
+ * Requires at least: 6.9
  * Requires PHP:      7.4
  * Author:            Vektor,Inc.
  * Author URI:        https://vektor-inc.co.jp
@@ -24,3 +24,5 @@ define( 'VK_AI_CONNECT_URL', plugin_dir_url( __FILE__ ) );
 
 // 機能ごとのファイルを読み込む.
 require_once VK_AI_CONNECT_PATH . 'inc/core/plugin-info.php';
+require_once VK_AI_CONNECT_PATH . 'inc/mcp/mcp-adapter.php';
+require_once VK_AI_CONNECT_PATH . 'inc/mcp/site-info-ability.php';
