@@ -151,7 +151,7 @@ msgid "Authorize Access"
 msgstr "接続の許可"
 
 msgid "Allow this AI to connect to your site?"
-msgstr "この AI をあなたのサイトにつなぎますか？"
+msgstr "この AI をつなぎますか？"
 
 msgid "Verified publisher: %s"
 msgstr "確認済みの提供元: %s"

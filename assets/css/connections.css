@@ -9,12 +9,19 @@
 	align-items: center;
 	gap: 8px;
 	max-width: 720px;
+	/* 次の節の見出し（h2）との間を、節の中の間隔より広く取る */
+	margin-bottom: 28px;
 }
 
 .vk-ai-connect-copy-row input {
 	flex: 1 1 280px;
 	min-width: 0;
 	max-width: 100%;
+}
+
+/* 狭い幅で標準の .button が持つ margin-bottom（4px）が、折り返したときに入力欄とボタンの上下をずらすため 0 にする */
+.wp-core-ui .vk-ai-connect-copy-row .button {
+	margin: 0;
 }
 
 .vk-ai-connect-copy-status {

@@ -121,7 +121,7 @@ class OauthTest extends WP_UnitTestCase {
 			array(
 				'test_condition_name' => '見出し => 日本語',
 				'text'                => 'Authorize access to your site?',
-				'expected'            => 'この AI をあなたのサイトにつなぎますか？',
+				'expected'            => 'この AI をつなぎますか？',
 			),
 		);
 
