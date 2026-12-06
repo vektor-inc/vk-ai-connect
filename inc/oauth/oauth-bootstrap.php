@@ -120,15 +120,35 @@ add_action( 'template_redirect', 'vk_ai_connect_block_oauth_when_unavailable', 5
  *
  * パーマリンクが「/投稿名/」の形だと、WordPress は /.well-known/oauth-protected-resource を
  * 末尾に / を付けた URL へ 301 で転送する。AI は、サーバーが知らせた URL のまま取りに来るため、
- * 転送を追わない AI では見つからず、つなげなくなる。
+ * 転送を追わない AI では見つからず、つなげなくなる。ライブラリが登録するパスと完全に一致するときだけ止める
+ * （サブディレクトリに設置したサイトでは、サイトのパスを除いたパスで照合する）.
  *
  * @param string|false $redirect_url  転送先の URL.
  * @param string       $requested_url 要求された URL.
  * @return string|false 手続きの URL なら false（転送しない）。それ以外はそのまま返す.
  */
 function vk_ai_connect_skip_oauth_canonical_redirect( $redirect_url, $requested_url ) {
-	$path = (string) wp_parse_url( (string) $requested_url, PHP_URL_PATH );
-	if ( preg_match( '#/(\.well-known/oauth-(protected-resource|authorization-server)|oauth/(authorize|authorize-callback|token|consent|revoke))$#', $path ) ) {
+	// サイトのパスを除いた、サイト内のパスを取り出す.
+	$path      = (string) wp_parse_url( (string) $requested_url, PHP_URL_PATH );
+	$home_path = untrailingslashit( (string) wp_parse_url( home_url(), PHP_URL_PATH ) );
+	if ( '' !== $home_path ) {
+		if ( 0 !== strpos( $path, $home_path . '/' ) ) {
+			return $redirect_url;
+		}
+		$path = substr( $path, strlen( $home_path ) );
+	}
+
+	// ライブラリが登録するパスと完全に一致するときだけ止める.
+	$oauth_paths = array(
+		'/.well-known/oauth-protected-resource',
+		'/.well-known/oauth-authorization-server',
+		'/oauth/authorize',
+		'/oauth/authorize-callback',
+		'/oauth/token',
+		'/oauth/consent',
+		'/oauth/revoke',
+	);
+	if ( in_array( $path, $oauth_paths, true ) ) {
 		return false;
 	}
 	return $redirect_url;

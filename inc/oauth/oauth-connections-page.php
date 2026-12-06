@@ -184,11 +184,16 @@ function vk_ai_connect_handle_revoke_own_connections() {
 	$result = vk_ai_connect_revoke_own_connections();
 	if ( is_wp_error( $result ) ) {
 		vk_ai_connect_set_connections_notice( $result->get_error_message(), 'error' );
-	} elseif ( 0 === $result ) {
+	} elseif ( $result['failed'] > 0 && 0 === $result['revoked'] ) {
+		vk_ai_connect_set_connections_notice( __( 'Could not disconnect the connections. Please try again.', 'vk-ai-connect' ), 'error' );
+	} elseif ( $result['failed'] > 0 ) {
+		/* translators: 1: number of connections disconnected, 2: number of connections that could not be disconnected. */
+		vk_ai_connect_set_connections_notice( sprintf( __( 'Disconnected %1$d, but %2$d could not be disconnected. Please try again.', 'vk-ai-connect' ), $result['revoked'], $result['failed'] ), 'error' );
+	} elseif ( 0 === $result['revoked'] ) {
 		vk_ai_connect_set_connections_notice( __( 'There was no connection to disconnect.', 'vk-ai-connect' ), 'info' );
 	} else {
 		/* translators: %d: number of connections. */
-		vk_ai_connect_set_connections_notice( sprintf( _n( 'Disconnected %d AI. To use it again, connect it again from the AI.', 'Disconnected %d AIs. To use them again, connect them again from the AI.', $result, 'vk-ai-connect' ), $result ) );
+		vk_ai_connect_set_connections_notice( sprintf( _n( 'Disconnected %d AI. To use it again, connect it again from the AI.', 'Disconnected %d AIs. To use them again, connect them again from the AI.', $result['revoked'], 'vk-ai-connect' ), $result['revoked'] ) );
 	}
 
 	wp_safe_redirect( vk_ai_connect_get_connections_page_url() );
@@ -223,11 +228,20 @@ function vk_ai_connect_get_connections_page_warnings() {
 		);
 	}
 
-	// パーマリンクが「基本」だと、許可の手続きの URL が動かない.
+	// パーマリンクが「基本」だと、許可の手続きの URL が動かない。直せる人にはその画面へのリンクを、直せない人には管理者へ伝えるよう出す.
 	if ( '' === (string) get_option( 'permalink_structure' ) ) {
+		if ( current_user_can( 'manage_options' ) ) {
+			$message = sprintf(
+				/* translators: %s: link to the permalink settings screen. */
+				__( 'AI cannot connect while the permalink setting is "Plain". Please choose another setting on the %s screen.', 'vk-ai-connect' ),
+				'<a href="' . esc_url( admin_url( 'options-permalink.php' ) ) . '">' . esc_html__( 'Permalink Settings', 'vk-ai-connect' ) . '</a>'
+			);
+		} else {
+			$message = __( 'AI cannot connect while the permalink setting is "Plain". Please tell the site administrator.', 'vk-ai-connect' );
+		}
 		$warnings[] = array(
 			'type'    => 'error',
-			'message' => __( 'AI cannot connect while the permalink setting is "Plain". Please choose another permalink setting under Settings > Permalinks.', 'vk-ai-connect' ),
+			'message' => $message,
 		);
 	}
 
@@ -263,7 +277,7 @@ function vk_ai_connect_render_connections_page() {
 		<?php endif; ?>
 
 		<?php foreach ( vk_ai_connect_get_connections_page_warnings() as $warning ) : ?>
-			<div class="notice notice-<?php echo esc_attr( $warning['type'] ); ?>"><p><?php echo esc_html( $warning['message'] ); ?></p></div>
+			<div class="notice notice-<?php echo esc_attr( $warning['type'] ); ?>"><p><?php echo wp_kses( $warning['message'], array( 'a' => array( 'href' => array() ) ) ); ?></p></div>
 		<?php endforeach; ?>
 
 		<h2><?php esc_html_e( 'Address to give to the AI', 'vk-ai-connect' ); ?></h2>

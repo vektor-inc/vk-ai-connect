@@ -221,9 +221,19 @@ class OauthTest extends WP_UnitTestCase {
 				'expected'            => false,
 			),
 			array(
-				'test_condition_name' => 'サブディレクトリのサイトの手続き => 転送しない',
-				'requested'           => 'http://example.org/blog/oauth/token',
-				'expected'            => false,
+				'test_condition_name' => '通常のページの下の同じ名前（/news/oauth/token） => 転送先のまま',
+				'requested'           => 'http://example.org/news/oauth/token',
+				'expected'            => $to,
+			),
+			array(
+				'test_condition_name' => '通常のページの下の同じ名前（/archive/.well-known/oauth-protected-resource） => 転送先のまま',
+				'requested'           => 'http://example.org/archive/.well-known/oauth-protected-resource',
+				'expected'            => $to,
+			),
+			array(
+				'test_condition_name' => '末尾にスラッシュが付いた形 => 転送先のまま',
+				'requested'           => 'http://example.org/oauth/token/',
+				'expected'            => $to,
 			),
 			array(
 				'test_condition_name' => '通常のページ => 転送先のまま',
@@ -240,6 +250,18 @@ class OauthTest extends WP_UnitTestCase {
 		foreach ( $test_cases as $case ) {
 			$this->assertSame( $case['expected'], vk_ai_connect_skip_oauth_canonical_redirect( $to, $case['requested'] ), $case['test_condition_name'] );
 		}
+
+		// サブディレクトリに設置したサイトでは、サイトのパスを除いたパスで照合する.
+		add_filter(
+			'home_url',
+			static function () {
+				return 'http://example.org/blog';
+			}
+		);
+		$this->assertFalse( vk_ai_connect_skip_oauth_canonical_redirect( $to, 'http://example.org/blog/oauth/token' ), 'サブディレクトリの手続き => 転送しない' );
+		$this->assertFalse( vk_ai_connect_skip_oauth_canonical_redirect( $to, 'http://example.org/blog/.well-known/oauth-protected-resource' ), 'サブディレクトリの発見用の文書 => 転送しない' );
+		$this->assertSame( $to, vk_ai_connect_skip_oauth_canonical_redirect( $to, 'http://example.org/blog/news/oauth/token' ), 'サブディレクトリの通常のページ => 転送先のまま' );
+		$this->assertSame( $to, vk_ai_connect_skip_oauth_canonical_redirect( $to, 'http://example.org/oauth/token' ), 'サイトの外のパス => 転送先のまま' );
 		$this->assertSame( 10, has_filter( 'redirect_canonical', 'vk_ai_connect_skip_oauth_canonical_redirect' ), 'redirect_canonical に結びついている' );
 	}
 

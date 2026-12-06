@@ -36,8 +36,20 @@ msgid "Disconnected %d AI. To use it again, connect it again from the AI."
 msgid_plural "Disconnected %d AIs. To use them again, connect them again from the AI."
 msgstr[0] "%d 件の接続を切りました。もう一度使うときは、AI の画面からつなぎ直してください。"
 
-msgid "AI cannot connect while the permalink setting is \"Plain\". Please choose another permalink setting under Settings > Permalinks."
-msgstr "パーマリンク設定が「基本」のままだと、AI はつなげません。「設定 > パーマリンク」で、「基本」以外を選んでください。"
+msgid "AI cannot connect while the permalink setting is \"Plain\". Please choose another setting on the %s screen."
+msgstr "パーマリンク設定が「基本」のままだと、AI はつなげません。%s の画面で、「基本」以外を選んでください。"
+
+msgid "Permalink Settings"
+msgstr "パーマリンク設定"
+
+msgid "AI cannot connect while the permalink setting is \"Plain\". Please tell the site administrator."
+msgstr "パーマリンク設定が「基本」のままだと、AI はつなげません。サイトの管理者に伝えてください。"
+
+msgid "Could not disconnect the connections. Please try again."
+msgstr "接続を切れませんでした。もう一度試してください。"
+
+msgid "Disconnected %1$d, but %2$d could not be disconnected. Please try again."
+msgstr "%1$d 件の接続を切りましたが、%2$d 件は切れませんでした。もう一度試してください。"
 
 msgid "Address to give to the AI"
 msgstr "AI に伝えるアドレス"

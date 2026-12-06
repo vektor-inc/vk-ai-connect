@@ -138,7 +138,9 @@ function vk_ai_connect_revoke_connection( $user_id, $uuid ) {
 /**
  * ログイン中のユーザー自身の接続を、すべて切る.
  *
- * @return int|WP_Error 切った件数。ログインしていない場合は WP_Error.
+ * 1 件ずつ切り、切れた件数と切れなかった件数を数える.
+ *
+ * @return array|WP_Error revoked（切れた件数）と failed（切れなかった件数）を持つ配列。ログインしていない場合は WP_Error.
  */
 function vk_ai_connect_revoke_own_connections() {
 	if ( ! is_user_logged_in() ) {
@@ -147,15 +149,63 @@ function vk_ai_connect_revoke_own_connections() {
 
 	// 自分の接続を 1 件ずつ切る.
 	$user_id = get_current_user_id();
-	$count   = 0;
+	$revoked = 0;
+	$failed  = 0;
 	foreach ( WP_Application_Passwords::get_user_application_passwords( $user_id ) as $item ) {
 		if ( ! vk_ai_connect_is_oauth_connection( $item ) ) {
 			continue;
 		}
-		$result = vk_ai_connect_revoke_connection( $user_id, (string) $item['uuid'] );
-		if ( ! is_wp_error( $result ) ) {
-			++$count;
+		if ( is_wp_error( vk_ai_connect_revoke_connection( $user_id, (string) $item['uuid'] ) ) ) {
+			++$failed;
+		} else {
+			++$revoked;
 		}
 	}
-	return $count;
+	return array(
+		'revoked' => $revoked,
+		'failed'  => $failed,
+	);
 }
+
+/**
+ * 認証つきの窓口へのリクエストが成功したら、使った接続の「最後に使った日時」を記録する.
+ *
+ * ライブラリの Bearer 認証は、アプリケーションパスワードの利用を記録しないため、こちらで記録する。
+ * 記録は WordPress 本体の処理（1 日に 1 回まで）に任せる.
+ *
+ * @param WP_REST_Response|WP_HTTP_Response|WP_Error|mixed $response 処理の結果.
+ * @param array                                            $handler  使われたハンドラー.
+ * @param WP_REST_Request                                  $request  リクエスト.
+ * @return WP_REST_Response|WP_HTTP_Response|WP_Error|mixed 受け取った結果をそのまま返す.
+ */
+function vk_ai_connect_record_connection_usage( $response, $handler, $request ) {
+	// 認証つきの窓口以外、認証に失敗したものは対象外.
+	if ( ! $request instanceof WP_REST_Request || '/mcp/mcp-oauth-server' !== $request->get_route() ) {
+		return $response;
+	}
+	if ( is_wp_error( $response ) || ( $response instanceof WP_HTTP_Response && $response->get_status() >= 400 ) ) {
+		return $response;
+	}
+	if ( ! class_exists( '\WPMedia\MCP\OAuth\Auth\JWT' ) || ! class_exists( '\WPMedia\MCP\OAuth\Auth\SecretManager' ) ) {
+		return $response;
+	}
+
+	// Bearer トークンから、ユーザーと接続を取り出す（署名と期限はライブラリの検証と同じ方法で確かめる）.
+	$authorization = (string) $request->get_header( 'authorization' );
+	if ( 0 !== stripos( $authorization, 'Bearer ' ) ) {
+		return $response;
+	}
+	$claims = \WPMedia\MCP\OAuth\Auth\JWT::decode( substr( $authorization, 7 ), \WPMedia\MCP\OAuth\Auth\SecretManager::get_secret() );
+	if ( ! is_array( $claims ) ) {
+		return $response;
+	}
+
+	// 認証で確定したユーザーの接続だけを記録する.
+	$user_id = (int) ( $claims['sub'] ?? 0 );
+	$uuid    = (string) ( $claims['app_pass_id'] ?? '' );
+	if ( $user_id > 0 && '' !== $uuid && get_current_user_id() === $user_id ) {
+		WP_Application_Passwords::record_application_password_usage( $user_id, $uuid );
+	}
+	return $response;
+}
+add_filter( 'rest_request_after_callbacks', 'vk_ai_connect_record_connection_usage', 10, 3 );

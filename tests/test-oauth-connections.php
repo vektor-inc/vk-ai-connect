@@ -237,10 +237,173 @@ class OauthConnectionsTest extends WP_UnitTestCase {
 
 		// 自分の接続だけを切る。手で作ったものと他人の分は残る.
 		wp_set_current_user( $user_id );
-		$this->assertSame( 2, vk_ai_connect_revoke_own_connections(), '自分の接続 2 件を切る' );
+		$this->assertSame(
+			array(
+				'revoked' => 2,
+				'failed'  => 0,
+			),
+			vk_ai_connect_revoke_own_connections(),
+			'自分の接続 2 件を切る'
+		);
 		$this->assertNotNull( WP_Application_Passwords::get_user_application_password( $user_id, $manual_uuid ), '手で作ったパスワードは残る' );
 		$this->assertNotNull( WP_Application_Passwords::get_user_application_password( $other_id, $others_uuid ), '他人の接続は残る' );
-		$this->assertSame( 0, vk_ai_connect_revoke_own_connections(), '切る接続が無ければ 0' );
+		$this->assertSame(
+			array(
+				'revoked' => 0,
+				'failed'  => 0,
+			),
+			vk_ai_connect_revoke_own_connections(),
+			'切る接続が無ければ 0 件'
+		);
+	}
+
+	/**
+	 * アプリケーションパスワードの保存を失敗させる（指定した回数だけ）.
+	 *
+	 * @param int $times 失敗させる回数。0 なら常に失敗させる.
+	 * @return void
+	 */
+	private function make_password_save_fail( $times = 0 ) {
+		$count = 0;
+		add_filter(
+			'update_user_metadata',
+			static function ( $check, $object_id, $meta_key ) use ( &$count, $times ) {
+				if ( WP_Application_Passwords::USERMETA_KEY_APPLICATION_PASSWORDS !== $meta_key ) {
+					return $check;
+				}
+				++$count;
+				return ( 0 === $times || $count <= $times ) ? false : $check;
+			},
+			10,
+			3
+		);
+	}
+
+	/**
+	 * 関数 vk_ai_connect_revoke_own_connections() の失敗のテスト（全件失敗・一部失敗）.
+	 *
+	 * @return void
+	 */
+	public function test_vk_ai_connect_revoke_own_connections_failures() {
+		$user_id = self::factory()->user->create( array( 'role' => 'author' ) );
+		$this->create_password( $user_id, 'A' );
+		$this->create_password( $user_id, 'B' );
+		wp_set_current_user( $user_id );
+
+		// 一部だけ失敗する（最初の 1 回だけ保存に失敗）.
+		$this->make_password_save_fail( 1 );
+		$this->assertSame(
+			array(
+				'revoked' => 1,
+				'failed'  => 1,
+			),
+			vk_ai_connect_revoke_own_connections(),
+			'1 件切れて、1 件切れない'
+		);
+
+		// 全件失敗する.
+		remove_all_filters( 'update_user_metadata' );
+		$this->make_password_save_fail();
+		$this->assertSame(
+			array(
+				'revoked' => 0,
+				'failed'  => 1,
+			),
+			vk_ai_connect_revoke_own_connections(),
+			'残りの 1 件も切れない'
+		);
+	}
+
+	/**
+	 * 関数 vk_ai_connect_handle_revoke_own_connections() の失敗のお知らせのテスト.
+	 *
+	 * @return void
+	 */
+	public function test_vk_ai_connect_handle_revoke_own_connections_failures() {
+		$this->make_die_and_redirect_throw();
+		$user_id = self::factory()->user->create( array( 'role' => 'author' ) );
+		$this->create_password( $user_id, 'A' );
+		$this->create_password( $user_id, 'B' );
+		wp_set_current_user( $user_id );
+		$_REQUEST['_wpnonce'] = wp_create_nonce( 'vk_ai_connect_revoke_own_connections' );
+
+		// 一部失敗 => 切れなかった接続があることを伝える.
+		$this->make_password_save_fail( 1 );
+		try {
+			vk_ai_connect_handle_revoke_own_connections();
+		} catch ( RuntimeException $e ) {
+			$this->assertStringStartsWith( 'redirect:', $e->getMessage() );
+		}
+		$notice = vk_ai_connect_pop_connections_notice();
+		$this->assertSame( 'error', $notice['type'], '一部失敗はエラーのお知らせ' );
+		$this->assertStringContainsString( '1', $notice['message'], '件数が入る' );
+		$this->assertStringContainsString( 'could not be disconnected', $notice['message'], '切れなかった接続があると伝える' );
+
+		// 全件失敗 => 「切る接続はありませんでした」にしない.
+		remove_all_filters( 'update_user_metadata' );
+		$this->make_password_save_fail();
+		try {
+			vk_ai_connect_handle_revoke_own_connections();
+		} catch ( RuntimeException $e ) {
+			$this->assertStringStartsWith( 'redirect:', $e->getMessage() );
+		}
+		$notice = vk_ai_connect_pop_connections_notice();
+		$this->assertSame( 'error', $notice['type'], '全件失敗はエラーのお知らせ' );
+		$this->assertStringNotContainsString( 'no connection', $notice['message'], '切る接続が無かったことにしない' );
+	}
+
+	/**
+	 * 窓口を使ったとき、「最後に使った日時」が記録されることのテスト.
+	 *
+	 * @return void
+	 */
+	public function test_vk_ai_connect_record_connection_usage() {
+		$user_id = self::factory()->user->create( array( 'role' => 'author' ) );
+		$other   = self::factory()->user->create( array( 'role' => 'author' ) );
+		$uuid    = $this->create_password( $user_id, 'Claude' );
+		$secret  = \WPMedia\MCP\OAuth\Auth\SecretManager::get_secret();
+		$token   = \WPMedia\MCP\OAuth\Auth\JWT::encode(
+			array(
+				'sub'         => $user_id,
+				'app_pass_id' => $uuid,
+				'exp'         => time() + 3600,
+			),
+			$secret
+		);
+
+		$make_request = static function ( $bearer, $route = '/mcp/mcp-oauth-server' ) {
+			$request = new WP_REST_Request( 'POST', $route );
+			$request->set_header( 'authorization', 'Bearer ' . $bearer );
+			return $request;
+		};
+		$last_used    = function () use ( $user_id, $uuid ) {
+			$item = WP_Application_Passwords::get_user_application_password( $user_id, $uuid );
+			return (int) $item['last_used'];
+		};
+		$ok           = new WP_REST_Response( array(), 200 );
+
+		// 記録されないもの: 別の窓口・認証に失敗した応答・署名が違うトークン・認証されたユーザーと違う接続.
+		wp_set_current_user( $user_id );
+		vk_ai_connect_record_connection_usage( $ok, array(), $make_request( $token, '/mcp/mcp-adapter-default-server' ) );
+		$this->assertSame( 0, $last_used(), '別の窓口では記録しない' );
+		vk_ai_connect_record_connection_usage( new WP_REST_Response( array(), 401 ), array(), $make_request( $token ) );
+		$this->assertSame( 0, $last_used(), '401 の応答では記録しない' );
+		vk_ai_connect_record_connection_usage( new WP_Error( 'x' ), array(), $make_request( $token ) );
+		$this->assertSame( 0, $last_used(), 'エラーでは記録しない' );
+		vk_ai_connect_record_connection_usage( $ok, array(), $make_request( $token . 'x' ) );
+		$this->assertSame( 0, $last_used(), '署名が違うトークンでは記録しない' );
+		wp_set_current_user( $other );
+		vk_ai_connect_record_connection_usage( $ok, array(), $make_request( $token ) );
+		$this->assertSame( 0, $last_used(), '認証されたユーザーと違う接続は記録しない' );
+
+		// 成功した窓口の利用は、「最後に使った日時」に記録される.
+		wp_set_current_user( $user_id );
+		$this->assertSame( $ok, vk_ai_connect_record_connection_usage( $ok, array(), $make_request( $token ) ), '応答はそのまま返す' );
+		$this->assertGreaterThan( 0, $last_used(), '最後に使った日時が記録される' );
+		wp_set_current_user( $user_id );
+		$connections = vk_ai_connect_get_connections();
+		$this->assertSame( $last_used(), $connections[0]['last_used'], '一覧に出る日時になる' );
+		$this->assertNotFalse( has_filter( 'rest_request_after_callbacks', 'vk_ai_connect_record_connection_usage' ), 'REST の処理後に結びついている' );
 	}
 
 	/**
@@ -505,9 +668,16 @@ class OauthConnectionsTest extends WP_UnitTestCase {
 		$this->set_permalink_structure( '/%postname%/' );
 		$this->assertSame( array(), vk_ai_connect_get_connections_page_warnings(), '使えて、パーマリンクも設定済み => 注意なし' );
 
-		// パーマリンクが「基本」.
+		// パーマリンクが「基本」。設定を直せる人にはリンクを、直せない人には管理者へ伝えるよう出す.
 		$this->set_permalink_structure( '' );
-		$this->assertCount( 1, vk_ai_connect_get_connections_page_warnings(), 'パーマリンクが基本 => 注意が出る' );
+		$warnings = vk_ai_connect_get_connections_page_warnings();
+		$this->assertCount( 1, $warnings, 'パーマリンクが基本 => 注意が出る' );
+		$this->assertStringNotContainsString( 'options-permalink.php', $warnings[0]['message'], '権限が無い人にはリンクを出さない' );
+		$this->assertStringContainsString( 'administrator', $warnings[0]['message'], '管理者へ伝えるよう出す' );
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$warnings = vk_ai_connect_get_connections_page_warnings();
+		$this->assertStringContainsString( 'options-permalink.php', $warnings[0]['message'], '管理者にはパーマリンク設定へのリンクを出す' );
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'author' ) ) );
 
 		// アプリケーションパスワードが使えない.
 		add_filter( 'wp_is_application_passwords_available', '__return_false', 20 );

@@ -46,16 +46,16 @@ claude mcp add --transport http vk-ai-connect <コピーしたアドレス>
 
 ### 開発者向け: 通しの確認
 
-`bin/oauth-smoke-test.sh` は、curl だけで、401 の応答から、許可・トークンの発行・道具の実行・接続を切ったあとの 401 までを確かめます。wp-env のポートが 8888 でないときは、サイトの URL を渡します。
+`bin/oauth-smoke-test.sh` は、curl だけで、401 の応答から、許可・トークンの発行・道具の実行・接続を切ったあとの 401 までを確かめます。wp-env のポートが 8888 でないときは、サイトの URL を渡します。管理者のパスワードは、引数では渡さず、環境変数 `VK_AI_CONNECT_ADMIN_PASSWORD` に入れるか、聞かれたときに入力します。今回の接続だけを切り、ほかの接続は残ります。
 
 ```bash
-bin/oauth-smoke-test.sh http://localhost:9476
+VK_AI_CONNECT_ADMIN_PASSWORD=<管理者のパスワード> bin/oauth-smoke-test.sh http://localhost:9476
 ```
 
 Codex の発行元でも確かめるときは、次のように環境変数を付けます。
 
 ```bash
-CLIENT_ID=https://chatgpt.com/oauth/codex/client.json CLIENT_NAME=Codex bin/oauth-smoke-test.sh http://localhost:9476
+VK_AI_CONNECT_ADMIN_PASSWORD=<管理者のパスワード> CLIENT_ID=https://chatgpt.com/oauth/codex/client.json CLIENT_NAME=Codex bin/oauth-smoke-test.sh http://localhost:9476
 ```
 
 ## 仮のつなぎ方（アプリケーションパスワード）
