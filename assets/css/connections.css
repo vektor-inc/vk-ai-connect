@@ -1,0 +1,61 @@
+/* 「ユーザー > AI との接続」画面の見た目。WordPress 管理画面の標準クラスに足りない分だけを書く。 */
+.vk-ai-connect-connections .vk-ai-connect-description {
+	max-width: 720px;
+}
+
+.vk-ai-connect-copy-row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+	max-width: 720px;
+}
+
+.vk-ai-connect-copy-row input {
+	flex: 1 1 280px;
+	min-width: 0;
+	max-width: 100%;
+}
+
+.vk-ai-connect-copy-status {
+	color: #007017;
+}
+
+/* 表が画面より広いときは、表の中だけを横にスクロールさせる */
+.vk-ai-connect-table-wrap {
+	max-width: 960px;
+	overflow-x: auto;
+}
+
+/* 幅が狭くても列が 1 文字ずつ折り返さないよう、表の最小幅を決めて、はみ出した分はスクロールさせる */
+.vk-ai-connect-table {
+	min-width: 640px;
+}
+
+.vk-ai-connect-table td {
+	white-space: nowrap;
+}
+
+.vk-ai-connect-table .vk-ai-connect-name {
+	font-weight: 600;
+}
+
+.vk-ai-connect-muted {
+	color: #646970;
+}
+
+/* 管理画面の標準ボタン（.wp-core-ui .button）の色より優先させるため、詳細度を上げている */
+.wp-core-ui .button.vk-ai-connect-revoke {
+	border-color: #d63638;
+	color: #b32d2e;
+}
+
+.wp-core-ui .button.vk-ai-connect-revoke:hover,
+.wp-core-ui .button.vk-ai-connect-revoke:focus {
+	border-color: #b32d2e;
+	color: #8a2424;
+}
+
+.vk-ai-connect-revoke-own {
+	margin-top: 12px;
+}

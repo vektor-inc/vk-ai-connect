@@ -63,12 +63,12 @@ Claude や Codex などの AI から、WordPress サイトの記事を直接編�
 
 段階 1・2 は、窓口と道具が動くことだけを先に確かめるための仮のつなぎ方です。一般のユーザーに届けるのは段階 3 以降の形です。
 
-段階 1 のつなぎ方は [docs/connect-claude-code.md](docs/connect-claude-code.md) を参照してください。
+段階 1 の仮のつなぎ方と、段階 3 のログインして「許可」でつなぐ方法（OAuth）は、[docs/connect-claude-code.md](docs/connect-claude-code.md) を参照してください。段階 3 の仕様は [docs/specification-oauth.md](docs/specification-oauth.md) です。
 
 ## 材料
 
 - **窓口**: WordPress 公式の MCP Adapter（`wordpress/mcp-adapter`、2026-11 時点で 0.7.2）に乗る
-- **ログインして「許可」**: 既存のライブラリ `wp-media/mcp-oauth`（MCP Adapter 向けの OAuth 層、GPL-2.0+）が使えるかを最初に調べる
+- **ログインして「許可」**: 既存のライブラリ `wp-media/mcp-oauth`（MCP Adapter 向けの OAuth 層、GPL-2.0+）を同梱して使う（組み込み済み。仕様は [docs/specification-oauth.md](docs/specification-oauth.md)）
 - **基本の道具**: Vektor Inc Post Updater の処理（下書きの作成・画像の登録・公開）を移して使う
 
 ## 未決事項

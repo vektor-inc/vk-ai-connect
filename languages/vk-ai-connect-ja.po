@@ -1,0 +1,163 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: VK AI Connect 0.0.1\n"
+"Report-Msgid-Bugs-To: https://github.com/vektor-inc/vk-ai-connect/issues\n"
+"Language: ja\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "This site cannot use application passwords, which AI needs to connect."
+msgstr "このサイトでは、AI がつなぐために必要な WordPress の機能（アプリケーションパスワード）が使えません。"
+
+msgid "The site may not be served over HTTPS, or a plugin or setting may have turned the feature off."
+msgstr "サイトが https で公開されていないか、プラグインや設定でこの機能が無効にされている可能性があります。"
+
+msgid "Please ask the site administrator to check."
+msgstr "サイトの管理者に確認してください。"
+
+msgid "Application passwords, which AI needs to connect, are turned off for your user."
+msgstr "あなたのユーザーでは、AI がつなぐために必要な WordPress の機能（アプリケーションパスワード）が使えない設定になっています。"
+
+msgid "Cannot connect AI"
+msgstr "AI をつなげません"
+
+msgid "AI Connections"
+msgstr "AI との接続"
+
+msgid "Disconnected %s. To use it again, connect it again from the AI."
+msgstr "%s の接続を切りました。もう一度使うときは、AI の画面からつなぎ直してください。"
+
+msgid "There was no connection to disconnect."
+msgstr "切る接続はありませんでした。"
+
+msgid "Disconnected %d AI. To use it again, connect it again from the AI."
+msgid_plural "Disconnected %d AIs. To use them again, connect them again from the AI."
+msgstr[0] "%d 件の接続を切りました。もう一度使うときは、AI の画面からつなぎ直してください。"
+
+msgid "AI cannot connect while the permalink setting is \"Plain\". Please choose another permalink setting under Settings > Permalinks."
+msgstr "パーマリンク設定が「基本」のままだと、AI はつなげません。「設定 > パーマリンク」で、「基本」以外を選んでください。"
+
+msgid "Address to give to the AI"
+msgstr "AI に伝えるアドレス"
+
+msgid "In the AI screen such as Claude, add this address."
+msgstr "Claude などの AI の画面で、このアドレスを追加してください。"
+
+msgid "Then choose \"Allow\" on the screen that appears in your browser, and it will be connected."
+msgstr "そのあとブラウザに出る画面で「許可する」を押すと、つながります。"
+
+msgid "This site is not served over HTTPS, so the connection is not encrypted."
+msgstr "このサイトは https ではないため、通信が暗号化されません。"
+
+msgid "Unless you are only trying it on your own computer, please use a site served over HTTPS."
+msgstr "自分のパソコンの中だけで試す場合を除き、https のサイトで使ってください。"
+
+msgid "Copied."
+msgstr "コピーしました。"
+
+msgid "Could not copy. Please select the address and copy it."
+msgstr "コピーできませんでした。アドレスを選択して、手動でコピーしてください。"
+
+msgid "Copy"
+msgstr "コピー"
+
+msgid "Connected AI"
+msgstr "つないである AI"
+
+msgid "No AI is connected yet."
+msgstr "まだ AI はつながっていません。"
+
+msgid "Give the address above to the AI to connect it."
+msgstr "上のアドレスを AI に伝えると、つなげます。"
+
+msgid "List of connected AI"
+msgstr "つないである AI の一覧"
+
+msgid "AI name"
+msgstr "AI の名前"
+
+msgid "User"
+msgstr "ユーザー"
+
+msgid "Allowed on"
+msgstr "許可した日時"
+
+msgid "Last used"
+msgstr "最後に使った日時"
+
+msgid "Action"
+msgstr "操作"
+
+msgid "Not used yet"
+msgstr "まだ使われていません"
+
+msgid "Disconnect"
+msgstr "接続を切る"
+
+msgid "Disconnect %s"
+msgstr "%s の接続を切る"
+
+msgid "Disconnect %1$s (%2$s)"
+msgstr "%1$s の接続を切る（%2$s）"
+
+msgid "Disconnect \"%s\"? This AI will no longer be able to use your site."
+msgstr "「%s」の接続を切りますか？切ると、この AI はサイトを操作できなくなります。"
+
+msgid "Disconnect all of your AI connections? These AI will no longer be able to use your site."
+msgstr "あなたの AI との接続をすべて切りますか？切ると、これらの AI はサイトを操作できなくなります。"
+
+msgid "Disconnect all of my connections"
+msgstr "自分の接続をすべて切る"
+
+msgid "You are not allowed to disconnect this AI."
+msgstr "この AI の接続を切る権限がありません。"
+
+msgid "This connection was not found. It may have already been disconnected."
+msgstr "この接続が見つかりません。すでに切られている可能性があります。"
+
+msgid "%1$s is asking to connect to %2$s on your behalf."
+msgstr "%1$s が、あなたの代わりに %2$s へつなぐことを求めています。"
+
+msgid "If you choose \"Allow\", %1$s can do the following, within the permissions of your user."
+msgstr "「許可する」を押すと、%1$s は、あなたのユーザーの権限の範囲で、次のことができるようになります。"
+
+msgid "Read posts (including drafts), create drafts, rewrite posts, upload images, and get the site name and WordPress version."
+msgstr "記事の読み取り（下書きを含む）、下書きの作成、記事の書き換え、画像の登録、サイト名と WordPress のバージョンの取得。"
+
+msgid "Published posts can also be rewritten, and the changes appear on your site immediately."
+msgstr "公開中の記事も書き換えられ、書き換えた内容はすぐにサイトに反映されます。"
+
+msgid "You can disconnect it at any time from \"Users\" > \"AI Connections\" in the admin screen."
+msgstr "接続は、管理画面の「ユーザー」>「AI との接続」から、いつでも切れます。"
+
+msgid "If you do not recognize this request, choose \"Deny\"."
+msgstr "心当たりのない依頼のときは、「拒否する」を押してください。"
+
+msgid "Authorize Access"
+msgstr "接続の許可"
+
+msgid "Allow this AI to connect to your site?"
+msgstr "この AI をあなたのサイトにつなぎますか？"
+
+msgid "Verified publisher: %s"
+msgstr "確認済みの提供元: %s"
+
+msgid "Allow"
+msgstr "許可する"
+
+msgid "Deny"
+msgstr "拒否する"
+
+msgid "Connection error"
+msgstr "つなげませんでした"
+
+msgid "You must be logged in to connect an AI."
+msgstr "AI をつなぐには、ログインが必要です。"
+
+msgid "This request has expired. Please start connecting again from the AI."
+msgstr "この依頼は有効期限が切れました。AI の画面から、もう一度つなぎ直してください。"
+
+msgid "This AI cannot be connected because it could not be verified."
+msgstr "この AI は確認できなかったため、つなげません。"

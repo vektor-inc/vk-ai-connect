@@ -11,7 +11,8 @@
 	],
 	"require": {
 		"php": ">=7.4",
-		"wordpress/mcp-adapter": "^0.7"
+		"wordpress/mcp-adapter": "^0.7",
+		"wp-media/mcp-oauth": "^2.0"
 	},
 	"require-dev": {
 		"phpunit/phpunit": "^9.6",
