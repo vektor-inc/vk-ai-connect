@@ -276,9 +276,14 @@ function vk_ai_connect_render_connections_page() {
 			<div class="notice notice-<?php echo esc_attr( $notice['type'] ); ?> is-dismissible" role="status"><p><?php echo esc_html( $notice['message'] ); ?></p></div>
 		<?php endif; ?>
 
-		<?php foreach ( vk_ai_connect_get_connections_page_warnings() as $warning ) : ?>
-			<div class="notice notice-<?php echo esc_attr( $warning['type'] ); ?>"><p><?php echo wp_kses( $warning['message'], array( 'a' => array( 'href' => array() ) ) ); ?></p></div>
-		<?php endforeach; ?>
+		<?php $warnings = vk_ai_connect_get_connections_page_warnings(); ?>
+		<?php if ( ! empty( $warnings ) ) : ?>
+			<div class="vk-ai-connect-warnings">
+				<?php foreach ( $warnings as $warning ) : ?>
+					<div class="notice inline notice-<?php echo esc_attr( $warning['type'] ); ?>"><p><?php echo wp_kses( $warning['message'], array( 'a' => array( 'href' => array() ) ) ); ?></p></div>
+				<?php endforeach; ?>
+			</div>
+		<?php endif; ?>
 
 		<h2><?php esc_html_e( 'Address to give to the AI', 'vk-ai-connect' ); ?></h2>
 		<p class="vk-ai-connect-description">
@@ -385,19 +390,19 @@ function vk_ai_connect_render_connection_row( $connection, $show_user ) {
 	$confirm = sprintf( __( 'Disconnect "%s"? This AI will no longer be able to use your site.', 'vk-ai-connect' ), $connection['name'] );
 	?>
 	<tr>
-		<th scope="row" class="vk-ai-connect-name"><?php echo esc_html( $connection['name'] ); ?></th>
+		<th scope="row" class="vk-ai-connect-name" data-label="<?php echo esc_attr__( 'AI name', 'vk-ai-connect' ); ?>"><?php echo esc_html( $connection['name'] ); ?></th>
 		<?php if ( $show_user ) : ?>
-			<td><?php echo esc_html( $connection['user_name'] ); ?></td>
+			<td data-label="<?php echo esc_attr__( 'User', 'vk-ai-connect' ); ?>"><?php echo esc_html( $connection['user_name'] ); ?></td>
 		<?php endif; ?>
-		<td><time datetime="<?php echo esc_attr( gmdate( 'c', $connection['created'] ) ); ?>"><?php echo esc_html( vk_ai_connect_format_datetime( $connection['created'] ) ); ?></time></td>
-		<td>
+		<td data-label="<?php echo esc_attr__( 'Allowed on', 'vk-ai-connect' ); ?>"><time datetime="<?php echo esc_attr( gmdate( 'c', $connection['created'] ) ); ?>"><?php echo esc_html( vk_ai_connect_format_datetime( $connection['created'] ) ); ?></time></td>
+		<td data-label="<?php echo esc_attr__( 'Last used', 'vk-ai-connect' ); ?>">
 			<?php if ( $connection['last_used'] > 0 ) : ?>
 				<time datetime="<?php echo esc_attr( gmdate( 'c', $connection['last_used'] ) ); ?>"><?php echo esc_html( vk_ai_connect_format_datetime( $connection['last_used'] ) ); ?></time>
 			<?php else : ?>
 				<span class="vk-ai-connect-muted"><?php esc_html_e( 'Not used yet', 'vk-ai-connect' ); ?></span>
 			<?php endif; ?>
 		</td>
-		<td>
+		<td class="vk-ai-connect-action">
 			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="vk-ai-connect-revoke-form" data-confirm="<?php echo esc_attr( $confirm ); ?>">
 				<input type="hidden" name="action" value="vk_ai_connect_revoke_connection">
 				<input type="hidden" name="user_id" value="<?php echo esc_attr( (string) $connection['user_id'] ); ?>">

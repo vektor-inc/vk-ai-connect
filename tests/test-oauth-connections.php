@@ -628,6 +628,9 @@ class OauthConnectionsTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'data-confirm', $html, '確認ダイアログの文が入る' );
 		$this->assertStringContainsString( 'vk_ai_connect_revoke_own_connections', $html, '「すべて切る」が出る' );
 		$this->assertStringNotContainsString( '>User</th>', $html, '自分の分だけならユーザーの列は出ない' );
+		$this->assertStringContainsString( 'data-label="AI name"', $html, '狭い幅のカード表示用に、各項目の見出しが入る' );
+		$this->assertStringContainsString( 'data-label="Last used"', $html, '最後に使った日時の見出しが入る' );
+		$this->assertStringNotContainsString( 'data-label="User"', $html, '自分の分だけならユーザーの見出しは出ない' );
 		$this->assertStringNotContainsString( 'IP', $html, 'IP アドレスは出さない' );
 	}
 
@@ -653,6 +656,7 @@ class OauthConnectionsTest extends WP_UnitTestCase {
 		$html = ob_get_clean();
 		$this->assertStringContainsString( '>User</th>', $html, '他人の分を含むときはユーザーの列が出る' );
 		$this->assertStringContainsString( '山田 花子', $html, '持ち主の名前が出る' );
+		$this->assertStringContainsString( 'data-label="User"', $html, '他人の分を含むときはユーザーの見出しが入る' );
 		$this->assertStringContainsString( 'Disconnect Claude (山田 花子)', $html, '切るボタンの読み上げ名に持ち主が入る' );
 		$this->assertStringNotContainsString( 'vk_ai_connect_revoke_own_connections', $html, '自分の接続が無ければ「すべて切る」は出ない' );
 	}
