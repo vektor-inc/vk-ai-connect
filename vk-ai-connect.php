@@ -25,4 +25,11 @@ define( 'VK_AI_CONNECT_URL', plugin_dir_url( __FILE__ ) );
 // 機能ごとのファイルを読み込む.
 require_once VK_AI_CONNECT_PATH . 'inc/core/plugin-info.php';
 require_once VK_AI_CONNECT_PATH . 'inc/mcp/mcp-adapter.php';
+require_once VK_AI_CONNECT_PATH . 'inc/mcp/ability-category.php';
 require_once VK_AI_CONNECT_PATH . 'inc/mcp/site-info-ability.php';
+require_once VK_AI_CONNECT_PATH . 'inc/content/post-types.php';
+require_once VK_AI_CONNECT_PATH . 'inc/content/post-fields.php';
+require_once VK_AI_CONNECT_PATH . 'inc/content/post-abilities.php';
+require_once VK_AI_CONNECT_PATH . 'inc/media/image-upload.php';
+require_once VK_AI_CONNECT_PATH . 'inc/media/upload-token.php';
+require_once VK_AI_CONNECT_PATH . 'inc/media/upload-endpoint.php';
