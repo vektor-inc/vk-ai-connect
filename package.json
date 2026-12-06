@@ -1,0 +1,18 @@
+{
+	"name": "vk-ai-connect",
+	"version": "0.0.1",
+	"private": true,
+	"description": "Connect AI tools such as Claude and Codex to your WordPress site.",
+	"license": "GPL-2.0-or-later",
+	"scripts": {
+		"wp-env": "wp-env",
+		"start": "composer install && wp-env start",
+		"stop": "wp-env stop",
+		"phpunit": "composer install && wp-env run tests-cli --env-cwd='wp-content/plugins/vk-ai-connect' vendor/bin/phpunit -c phpunit.xml.dist",
+		"lint": "composer install && composer lint",
+		"format": "composer install && composer format"
+	},
+	"devDependencies": {
+		"@wordpress/env": "^10.0.0"
+	}
+}
