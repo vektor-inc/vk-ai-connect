@@ -145,7 +145,7 @@ function vk_ai_connect_register_post_abilities() {
 					__( 'Fields you omit are left unchanged.', 'vk-ai-connect' ),
 					__( 'The post status does not change: a draft stays a draft and a published post stays published, and its new content is live immediately.', 'vk-ai-connect' ),
 					__( 'There is no status input and this tool never publishes or unpublishes.', 'vk-ai-connect' ),
-					__( 'Each change is saved as a revision, so a person can restore the earlier version from the editor.', 'vk-ai-connect' ),
+					__( 'On post types with revisions enabled, a person can restore the earlier title, content and excerpt from the revision history; the slug, terms and featured image are not restored.', 'vk-ai-connect' ),
 					__( 'It does not create terms or upload images. Call get-post first to read the current content.', 'vk-ai-connect' ),
 				)
 			),
@@ -326,11 +326,11 @@ function vk_ai_connect_update_post( $input ) {
 		}
 	}
 
-	// 指定された項目だけを渡す。post_status は渡さないので状態は変わらない.
+	// 指定された項目だけを渡し、保存の前後で記事の状態が変わらないようにする.
 	$postarr = vk_ai_connect_build_postarr( $input );
 	if ( ! empty( $postarr ) ) {
 		$postarr['ID'] = $post->ID;
-		$result        = wp_update_post( wp_slash( $postarr ), true );
+		$result        = vk_ai_connect_update_post_keeping_status( $postarr, $post );
 		if ( is_wp_error( $result ) ) {
 			return $result;
 		}
@@ -349,4 +349,31 @@ function vk_ai_connect_update_post( $input ) {
 		vk_ai_connect_format_post_summary( $post->ID ),
 		array( 'updated_fields' => $updated_fields )
 	);
+}
+
+/**
+ * 記事の状態を変えずに、記事を更新する.
+ *
+ * 注意: post_status を渡さなくても、WordPress は予約時刻が近い（60 秒未満）予約投稿を公開に変える。
+ * それを防ぐため、この記事を保存している間だけ、保存前の状態に戻すフィルターを付ける.
+ *
+ * @param array<string, mixed> $postarr スラッシュ処理前の投稿データ（ID を含む）.
+ * @param WP_Post              $post    更新前の記事.
+ * @return int|WP_Error 記事 ID。失敗したらエラー.
+ */
+function vk_ai_connect_update_post_keeping_status( $postarr, $post ) {
+	$keep_status = static function ( $data, $parsed_postarr ) use ( $post ) {
+		if ( isset( $parsed_postarr['ID'] ) && (int) $parsed_postarr['ID'] === (int) $post->ID ) {
+			$data['post_status'] = $post->post_status;
+		}
+		return $data;
+	};
+	add_filter( 'wp_insert_post_data', $keep_status, 100, 2 );
+
+	// 保存が失敗しても必ずフィルターを外す.
+	try {
+		return wp_update_post( wp_slash( $postarr ), true );
+	} finally {
+		remove_filter( 'wp_insert_post_data', $keep_status, 100 );
+	}
 }

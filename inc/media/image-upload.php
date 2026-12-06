@@ -165,6 +165,11 @@ function vk_ai_connect_register_image( $binary, $filename, $options = array() ) 
 		);
 	}
 
+	// 通常の REST リクエストでは未読み込みの管理画面用ファイルを、wp_tempnam() などを呼ぶ前に読み込む.
+	require_once ABSPATH . 'wp-admin/includes/file.php';
+	require_once ABSPATH . 'wp-admin/includes/media.php';
+	require_once ABSPATH . 'wp-admin/includes/image.php';
+
 	// 一時ファイルに書き出す.
 	$name     = sanitize_file_name( wp_basename( (string) $filename ) );
 	$tmp_file = wp_tempnam( $name );
@@ -180,10 +185,6 @@ function vk_ai_connect_register_image( $binary, $filename, $options = array() ) 
 	}
 
 	// メディアライブラリに登録する（成功しても失敗しても一時ファイルは WordPress が処理する）.
-	require_once ABSPATH . 'wp-admin/includes/file.php';
-	require_once ABSPATH . 'wp-admin/includes/media.php';
-	require_once ABSPATH . 'wp-admin/includes/image.php';
-
 	$post_data = array();
 	if ( ! empty( $options['title'] ) ) {
 		$post_data['post_title'] = sanitize_text_field( $options['title'] );

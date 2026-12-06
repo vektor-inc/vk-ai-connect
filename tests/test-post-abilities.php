@@ -520,6 +520,87 @@ class PostAbilitiesTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * 関数 vk_ai_connect_update_post_keeping_status() のテスト.
+	 *
+	 * @return void
+	 */
+	public function test_vk_ai_connect_update_post_keeping_status() {
+		global $wpdb;
+		$this->login_as( 'editor' );
+
+		// テストの配列.
+		$test_cases = array(
+			array(
+				'test_condition_name' => '予約時刻まで 30 秒の予約投稿を書き換える => 予約のまま',
+				'status'              => 'future',
+				'offset'              => 30,
+				'expected'            => 'future',
+			),
+			array(
+				'test_condition_name' => '予約時刻を過ぎても予約のまま残った投稿を書き換える => 予約のまま',
+				'status'              => 'future',
+				'offset'              => -3600,
+				'expected'            => 'future',
+			),
+			array(
+				'test_condition_name' => '公開日時が未来の公開済み投稿を書き換える => 公開のまま',
+				'status'              => 'publish',
+				'offset'              => 3600,
+				'expected'            => 'publish',
+			),
+			array(
+				'test_condition_name' => '予約時刻が 1 日先の予約投稿を書き換える => 予約のまま',
+				'status'              => 'future',
+				'offset'              => DAY_IN_SECONDS,
+				'expected'            => 'future',
+			),
+		);
+
+		foreach ( $test_cases as $case ) {
+			// 工場の保存処理が状態を直してしまうため、状態と日時は DB へ直接書く.
+			$post_id = self::factory()->post->create( array( 'post_status' => 'draft' ) );
+			$wpdb->update( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- 予約状態を作るテストの準備.
+				$wpdb->posts,
+				array(
+					'post_status'   => $case['status'],
+					'post_date'     => gmdate( 'Y-m-d H:i:s', time() + $case['offset'] ),
+					'post_date_gmt' => gmdate( 'Y-m-d H:i:s', time() + $case['offset'] ),
+				),
+				array( 'ID' => $post_id )
+			);
+			clean_post_cache( $post_id );
+
+			$result = $this->run_ability(
+				'vk-ai-connect/update-post',
+				array(
+					'id'    => $post_id,
+					'title' => 'Rewritten',
+				)
+			);
+			clean_post_cache( $post_id );
+			$this->assertSame( '', $this->error_code( $result ), $case['test_condition_name'] . ' : 成功する' );
+			$this->assertSame( $case['expected'], get_post_status( $post_id ), $case['test_condition_name'] . ' : DB の状態' );
+			$this->assertSame( 'Rewritten', get_post( $post_id )->post_title, $case['test_condition_name'] . ' : タイトルは変わる' );
+		}
+
+		// フィルターが残らない（別の記事の保存に影響しない）.
+		$this->assertFalse( $this->has_keep_status_filter(), '保存後 => フィルターが外れている' );
+	}
+
+	/**
+	 * 状態を保つフィルターが wp_insert_post_data に残っているかを返す.
+	 *
+	 * @return bool 残っていれば true.
+	 */
+	private function has_keep_status_filter() {
+		global $wp_filter;
+		if ( empty( $wp_filter['wp_insert_post_data'] ) ) {
+			return false;
+		}
+		return ! empty( $wp_filter['wp_insert_post_data']->callbacks[100] );
+	}
+
+	/**
 	 * 取得・作成・書き換えで本文のバックスラッシュが壊れないことのテスト.
 	 *
 	 * @return void
