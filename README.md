@@ -63,6 +63,8 @@ Claude や Codex などの AI から、WordPress サイトの記事を直接編�
 
 段階 1・2 は、窓口と道具が動くことだけを先に確かめるための仮のつなぎ方です。一般のユーザーに届けるのは段階 3 以降の形です。
 
+段階 1 のつなぎ方は [docs/connect-claude-code.md](docs/connect-claude-code.md) を参照してください。
+
 ## 材料
 
 - **窓口**: WordPress 公式の MCP Adapter（`wordpress/mcp-adapter`、2026-11 時点で 0.7.2）に乗る
