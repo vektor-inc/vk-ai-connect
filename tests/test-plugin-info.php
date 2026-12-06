@@ -1,6 +1,6 @@
 <?php
 /**
- * inc/core/plugin-info.php のテスト.
+ * ファイル inc/core/plugin-info.php のテスト.
  *
  * @package vk-ai-connect
  */
@@ -11,7 +11,7 @@
 class PluginInfoTest extends WP_UnitTestCase {
 
 	/**
-	 * vk_ai_connect_get_version() のテスト.
+	 * 関数 vk_ai_connect_get_version() のテスト.
 	 *
 	 * @return void
 	 */
@@ -37,7 +37,7 @@ class PluginInfoTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * vk_ai_connect_is_loaded() のテスト.
+	 * 関数 vk_ai_connect_is_loaded() のテスト.
 	 *
 	 * @return void
 	 */
