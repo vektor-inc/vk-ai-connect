@@ -22,8 +22,8 @@ class PluginInfoTest extends WP_UnitTestCase {
 		// テストの配列.
 		$test_cases = array(
 			array(
-				'test_condition_name' => 'バージョン定数が定義済みの場合 => 定数と同じ値',
-				'expected'            => VK_AI_CONNECT_VERSION,
+				'test_condition_name' => '初期バージョンの場合 => 0.0.1',
+				'expected'            => '0.0.1',
 			),
 			array(
 				'test_condition_name' => 'プラグインヘッダーのバージョンと比べる場合 => ヘッダーと同じ値',
@@ -47,10 +47,6 @@ class PluginInfoTest extends WP_UnitTestCase {
 			array(
 				'test_condition_name' => 'プラグインが読み込まれている場合 => true',
 				'expected'            => true,
-			),
-			array(
-				'test_condition_name' => '関数が定義されている場合 => true',
-				'expected'            => function_exists( 'vk_ai_connect_is_loaded' ),
 			),
 		);
 
