@@ -13,27 +13,6 @@ defined( 'ABSPATH' ) || exit;
 const VK_AI_CONNECT_SITE_INFO_ABILITY = 'vk-ai-connect/get-site-info';
 
 /**
- * 道具のカテゴリ名.
- */
-const VK_AI_CONNECT_ABILITY_CATEGORY = 'vk-ai-connect';
-
-/**
- * 道具のカテゴリを登録する.
- *
- * @return void
- */
-function vk_ai_connect_register_ability_category() {
-	wp_register_ability_category(
-		VK_AI_CONNECT_ABILITY_CATEGORY,
-		array(
-			'label'       => __( 'VK AI Connect', 'vk-ai-connect' ),
-			'description' => __( 'Abilities provided by VK AI Connect.', 'vk-ai-connect' ),
-		)
-	);
-}
-add_action( 'wp_abilities_api_categories_init', 'vk_ai_connect_register_ability_category' );
-
-/**
  * サイト名と WordPress のバージョンを返す道具を登録し、MCP に公開する.
  *
  * @return void
