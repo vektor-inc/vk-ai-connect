@@ -89,6 +89,7 @@ function vk_ai_connect_collect_diagnostics_state() {
 		'permalink_structure'         => (string) get_option( 'permalink_structure' ),
 		'app_passwords_blocked_scope' => vk_ai_connect_get_application_passwords_blocked_scope( get_current_user_id() ),
 		'issuer'                      => vk_ai_connect_get_oauth_issuer(),
+		'endpoint'                    => vk_ai_connect_get_connect_address(),
 	);
 }
 

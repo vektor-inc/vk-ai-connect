@@ -268,6 +268,9 @@ msgstr "このサイトは、どのページを開くにも ID とパスワー�
 msgid "Please use a site served over HTTPS. Without HTTPS, application passwords, which AI needs to connect, may not be available."
 msgstr "https で公開されたサイトで使ってください。https でないと、AI がつなぐために必要なアプリケーションパスワードが使えないことがあります。"
 
+msgid "Using HTTPS requires settings on the server side."
+msgstr "https を使うには、サーバー側の設定が必要です。"
+
 msgid "Cloudflare is in front of this site. If its SSL/TLS encryption mode is \"Flexible\", change it to \"Full\" or \"Full (strict)\"."
 msgstr "このサイトは Cloudflare を経由しています。SSL/TLS の暗号化モードが「フレキシブル」なら、「フル」または「フル（厳密）」に変えてください。"
 
@@ -325,6 +328,12 @@ msgstr "AI が最初に読む案内に書かれているアドレスが、この
 msgid "The site address in \"Settings > General\" may differ from the address you are using, such as with or without \"www\"."
 msgstr "「設定 > 一般」のサイトアドレスが、使っているアドレスと（「www」の有無などで）違っている可能性があります。"
 
+msgid "The guide AI reads first does not have the content AI needs to connect."
+msgstr "AI が最初に読む案内に、AI がつなぐために必要な内容がありません。"
+
+msgid "A plugin or the server settings may be replacing it with another page, such as a maintenance page."
+msgstr "プラグインやサーバーの設定によって、メンテナンス中の表示など、別のページに差し替えられている可能性があります。"
+
 msgid "The guide AI reads first (/.well-known/) was not found on this site."
 msgstr "AI が最初に読む案内（/.well-known/）が、このサイトで見つかりませんでした。"
 
@@ -349,8 +358,11 @@ msgstr "%2$d 項目のうち %1$d 項目で確認が必要です。"
 msgid "No problem was found in the %d items."
 msgstr "%d 項目とも、問題は見つかりませんでした。"
 
-msgid "The site or the server may be blocking requests from this browser, so please check again after checking the other items."
-msgstr "サイトやサーバーが、このブラウザからの送信を止めている可能性があります。ほかの項目を確認してから、もう一度診断してください。"
+msgid "The site or the server may be blocking communication from this browser, so please check again after checking the other items."
+msgstr "サイトやサーバーが、このブラウザからの通信を止めている可能性があります。ほかの項目を確認してから、もう一度診断してください。"
+
+msgid "The \"Login information (Authorization)\" item can be checked after the \"REST API (the entrance AI uses)\" item is fixed."
+msgstr "ログイン情報の項目は、AI が使う入口（REST API）の項目を直してから確認できます。"
 
 msgid "OK"
 msgstr "OK"
@@ -427,6 +439,10 @@ msgstr "診断の結果"
 msgid "Copy the result"
 msgstr "結果をコピー"
 
-msgid "%d item could not be checked because the request itself failed."
-msgid_plural "%d items could not be checked because the request itself failed."
-msgstr[0] "リクエスト自体が失敗したため、%d 項目を確認できませんでした。"
+msgid "%d item could not be checked because the communication itself failed."
+msgid_plural "%d items could not be checked because the communication itself failed."
+msgstr[0] "通信そのものが失敗したため、%d 項目を確認できませんでした。"
+
+msgid "%d item could not be checked because the response was not what was expected."
+msgid_plural "%d items could not be checked because the response was not what was expected."
+msgstr[0] "返ってきた応答が想定と違ったため、%d 項目を確認できませんでした。"

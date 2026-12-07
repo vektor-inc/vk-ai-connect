@@ -62,6 +62,67 @@ class DiagnosticsTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * 窓口のアドレス（テスト用）.
+	 */
+	const ENDPOINT = 'https://example.com/wp-json/mcp/mcp-oauth-server';
+
+	/**
+	 * 値が null でないかを返す（上書きで null を入れた項目を消すために使う）.
+	 *
+	 * @param mixed $value 値.
+	 * @return bool null でなければ true.
+	 */
+	public function is_not_null( $value ) {
+		return null !== $value;
+	}
+
+	/**
+	 * 同梱ライブラリ（mcp-oauth）が /.well-known/oauth-protected-resource で返す JSON と同じ形の観測結果を作る.
+	 *
+	 * @param array  $override 上書きする値（null を入れた項目は消す）.
+	 * @param string $issuer  認可サーバーのアドレス.
+	 * @return array 観測結果.
+	 */
+	private function observation_protected_resource( $override = array(), $issuer = 'https://example.com' ) {
+		$json = array_merge(
+			array(
+				'resource'                 => self::ENDPOINT,
+				'authorization_servers'    => array( $issuer ),
+				'bearer_methods_supported' => array( 'header' ),
+				'scopes_supported'         => array( 'mcp' ),
+			),
+			$override
+		);
+		return $this->observation_json( array_filter( $json, array( $this, 'is_not_null' ) ) );
+	}
+
+	/**
+	 * 同梱ライブラリ（mcp-oauth）が認可サーバーの文書として返す JSON と同じ形の観測結果を作る.
+	 *
+	 * @param string $issuer   発行元.
+	 * @param array  $override 上書きする値（null を入れた項目は消す）.
+	 * @return array 観測結果.
+	 */
+	private function observation_authorization_server( $issuer, $override = array() ) {
+		$base = untrailingslashit( $issuer );
+		$json = array_merge(
+			array(
+				'issuer'                                => $issuer,
+				'authorization_endpoint'                => $base . '/oauth/authorize',
+				'token_endpoint'                        => $base . '/oauth/token',
+				'revocation_endpoint'                   => $base . '/oauth/revoke',
+				'response_types_supported'              => array( 'code' ),
+				'grant_types_supported'                 => array( 'authorization_code', 'refresh_token' ),
+				'code_challenge_methods_supported'      => array( 'S256' ),
+				'scopes_supported'                      => array( 'mcp' ),
+				'token_endpoint_auth_methods_supported' => array( 'none' ),
+			),
+			$override
+		);
+		return $this->observation_json( array_filter( $json, array( $this, 'is_not_null' ) ) );
+	}
+
+	/**
 	 * 問題の無いサイトの状態と、すべて正常の観測結果を作る.
 	 *
 	 * @return array state と observations を持つ配列.
@@ -75,12 +136,13 @@ class DiagnosticsTest extends WP_UnitTestCase {
 				'permalink_structure'         => '/%postname%/',
 				'app_passwords_blocked_scope' => '',
 				'issuer'                      => 'https://example.com',
+				'endpoint'                    => self::ENDPOINT,
 			),
 			'observations' => array(
 				'endpoint_anonymous'   => $this->observation_bearer(),
 				'endpoint_token'       => $this->observation_invalid_token(),
-				'protected_resource'   => $this->observation_json( array( 'resource' => 'https://example.com/wp-json/mcp/mcp-oauth-server' ) ),
-				'authorization_server' => $this->observation_json( array( 'issuer' => 'https://example.com/' ) ),
+				'protected_resource'   => $this->observation_protected_resource(),
+				'authorization_server' => $this->observation_authorization_server( 'https://example.com/' ),
 			),
 		);
 	}
@@ -422,6 +484,12 @@ class DiagnosticsTest extends WP_UnitTestCase {
 			$this->assertSame( $case['expected'], $result['status'], $case['test_condition_name'] );
 		}
 
+		// http のままのときも、直せない人向けの引き渡しの案内がある（サーバー会社への問い合わせは書かない）.
+		$http = vk_ai_connect_check_https( 'http://example.com', false, false );
+		$this->assertStringContainsString( 'server side', $http['action'] );
+		$this->assertStringContainsString( 'ask the person who built the site', $http['action'] );
+		$this->assertStringNotContainsStringIgnoringCase( 'hosting', $http['action'] );
+
 		// Cloudflare 経由のときだけ、Cloudflare の設定を案内する.
 		$with    = vk_ai_connect_check_https( 'https://example.com', false, true );
 		$without = vk_ai_connect_check_https( 'https://example.com', false, false );
@@ -560,7 +628,8 @@ class DiagnosticsTest extends WP_UnitTestCase {
 	 * @return void
 	 */
 	public function test_vk_ai_connect_check_well_known() {
-		$resource = $this->observation_json( array( 'resource' => 'https://example.com/wp-json/mcp/mcp-oauth-server' ) );
+		$resource      = $this->observation_protected_resource();
+		$resource_blog = $this->observation_protected_resource( array(), 'https://example.com/blog' );
 
 		// テストの配列.
 		$test_cases = array(
@@ -569,7 +638,7 @@ class DiagnosticsTest extends WP_UnitTestCase {
 				'issuer'              => 'https://example.com',
 				'observations'        => array(
 					'protected_resource'   => $resource,
-					'authorization_server' => $this->observation_json( array( 'issuer' => 'https://example.com/' ) ),
+					'authorization_server' => $this->observation_authorization_server( 'https://example.com/' ),
 				),
 				'expected'            => 'ok',
 			),
@@ -577,8 +646,8 @@ class DiagnosticsTest extends WP_UnitTestCase {
 				'test_condition_name' => 'サブディレクトリで openid-configuration が正常 => ok',
 				'issuer'              => 'https://example.com/blog',
 				'observations'        => array(
-					'protected_resource'   => $resource,
-					'openid_configuration' => $this->observation_json( array( 'issuer' => 'https://example.com/blog' ) ),
+					'protected_resource'   => $resource_blog,
+					'openid_configuration' => $this->observation_authorization_server( 'https://example.com/blog' ),
 				),
 				'expected'            => 'ok',
 			),
@@ -586,7 +655,7 @@ class DiagnosticsTest extends WP_UnitTestCase {
 				'test_condition_name' => 'サブディレクトリで openid-configuration が 404 => warning',
 				'issuer'              => 'https://example.com/blog',
 				'observations'        => array(
-					'protected_resource'   => $resource,
+					'protected_resource'   => $resource_blog,
 					'openid_configuration' => array(
 						'status' => 404,
 						'body'   => 'Not Found',
@@ -598,8 +667,8 @@ class DiagnosticsTest extends WP_UnitTestCase {
 				'test_condition_name' => 'サブディレクトリでは oauth-authorization-server が正常でも見ない（openid-configuration が無い） => warning',
 				'issuer'              => 'https://example.com/blog',
 				'observations'        => array(
-					'protected_resource'   => $resource,
-					'authorization_server' => $this->observation_json( array( 'issuer' => 'https://example.com/blog' ) ),
+					'protected_resource'   => $resource_blog,
+					'authorization_server' => $this->observation_authorization_server( 'https://example.com/blog' ),
 					'openid_configuration' => array( 'status' => 404 ),
 				),
 				'expected'            => 'warning',
@@ -609,7 +678,7 @@ class DiagnosticsTest extends WP_UnitTestCase {
 				'issuer'              => 'https://example.com',
 				'observations'        => array(
 					'protected_resource'   => array( 'status' => 404 ),
-					'authorization_server' => $this->observation_json( array( 'issuer' => 'https://example.com' ) ),
+					'authorization_server' => $this->observation_authorization_server( 'https://example.com' ),
 				),
 				'expected'            => 'warning',
 			),
@@ -618,7 +687,7 @@ class DiagnosticsTest extends WP_UnitTestCase {
 				'issuer'              => 'https://example.com',
 				'observations'        => array(
 					'protected_resource'   => array( 'redirected' => true ),
-					'authorization_server' => $this->observation_json( array( 'issuer' => 'https://example.com' ) ),
+					'authorization_server' => $this->observation_authorization_server( 'https://example.com' ),
 				),
 				'expected'            => 'warning',
 			),
@@ -627,7 +696,88 @@ class DiagnosticsTest extends WP_UnitTestCase {
 				'issuer'              => 'https://example.com',
 				'observations'        => array(
 					'protected_resource'   => $resource,
-					'authorization_server' => $this->observation_json( array( 'issuer' => 'https://www.example.com' ) ),
+					'authorization_server' => $this->observation_authorization_server( 'https://www.example.com' ),
+				),
+				'expected'            => 'warning',
+			),
+			array(
+				'test_condition_name' => 'protected-resource が 200 の {"message":"maintenance"} => warning',
+				'issuer'              => 'https://example.com',
+				'observations'        => array(
+					'protected_resource'   => $this->observation_json( array( 'message' => 'maintenance' ) ),
+					'authorization_server' => $this->observation_authorization_server( 'https://example.com' ),
+				),
+				'expected'            => 'warning',
+			),
+			array(
+				'test_condition_name' => 'protected-resource の resource が別サイトの窓口 => warning',
+				'issuer'              => 'https://example.com',
+				'observations'        => array(
+					'protected_resource'   => $this->observation_protected_resource( array( 'resource' => 'https://other.example/wp-json/mcp/mcp-oauth-server' ) ),
+					'authorization_server' => $this->observation_authorization_server( 'https://example.com' ),
+				),
+				'expected'            => 'warning',
+			),
+			array(
+				'test_condition_name' => 'protected-resource の authorization_servers に issuer が無い => warning',
+				'issuer'              => 'https://example.com',
+				'observations'        => array(
+					'protected_resource'   => $this->observation_protected_resource( array(), 'https://other.example' ),
+					'authorization_server' => $this->observation_authorization_server( 'https://example.com' ),
+				),
+				'expected'            => 'warning',
+			),
+			array(
+				'test_condition_name' => 'protected-resource の authorization_servers が配列でない => warning',
+				'issuer'              => 'https://example.com',
+				'observations'        => array(
+					'protected_resource'   => $this->observation_protected_resource( array( 'authorization_servers' => 'https://example.com' ) ),
+					'authorization_server' => $this->observation_authorization_server( 'https://example.com' ),
+				),
+				'expected'            => 'warning',
+			),
+			array(
+				'test_condition_name' => 'protected-resource の resource が文字列でない => warning',
+				'issuer'              => 'https://example.com',
+				'observations'        => array(
+					'protected_resource'   => $this->observation_protected_resource( array( 'resource' => array( self::ENDPOINT ) ) ),
+					'authorization_server' => $this->observation_authorization_server( 'https://example.com' ),
+				),
+				'expected'            => 'warning',
+			),
+			array(
+				'test_condition_name' => '認可サーバーの文書に authorization_endpoint が無い => warning',
+				'issuer'              => 'https://example.com',
+				'observations'        => array(
+					'protected_resource'   => $this->observation_protected_resource(),
+					'authorization_server' => $this->observation_authorization_server( 'https://example.com', array( 'authorization_endpoint' => null ) ),
+				),
+				'expected'            => 'warning',
+			),
+			array(
+				'test_condition_name' => '認可サーバーの文書に token_endpoint が無い => warning',
+				'issuer'              => 'https://example.com',
+				'observations'        => array(
+					'protected_resource'   => $this->observation_protected_resource(),
+					'authorization_server' => $this->observation_authorization_server( 'https://example.com', array( 'token_endpoint' => null ) ),
+				),
+				'expected'            => 'warning',
+			),
+			array(
+				'test_condition_name' => '認可サーバーの文書の token_endpoint が文字列でない => warning',
+				'issuer'              => 'https://example.com',
+				'observations'        => array(
+					'protected_resource'   => $this->observation_protected_resource(),
+					'authorization_server' => $this->observation_authorization_server( 'https://example.com', array( 'token_endpoint' => array( 'x' ) ) ),
+				),
+				'expected'            => 'warning',
+			),
+			array(
+				'test_condition_name' => '認可サーバーの文書が 200 の {"issuer":...} だけ（必須項目の欠落） => warning',
+				'issuer'              => 'https://example.com',
+				'observations'        => array(
+					'protected_resource'   => $this->observation_protected_resource(),
+					'authorization_server' => $this->observation_json( array( 'issuer' => 'https://example.com' ) ),
 				),
 				'expected'            => 'warning',
 			),
@@ -643,7 +793,7 @@ class DiagnosticsTest extends WP_UnitTestCase {
 		);
 
 		foreach ( $test_cases as $case ) {
-			$result = vk_ai_connect_check_well_known( $case['observations'], $case['issuer'] );
+			$result = vk_ai_connect_check_well_known( $case['observations'], $case['issuer'], self::ENDPOINT );
 			$this->assertSame( $case['expected'], $result['status'], $case['test_condition_name'] );
 		}
 	}
@@ -673,6 +823,7 @@ class DiagnosticsTest extends WP_UnitTestCase {
 				'token'               => array( 'failed' => true ),
 				'anonymous'           => $this->observation_bearer(),
 				'expected'            => 'unknown',
+				'reason'              => 'failed',
 			),
 			array(
 				'test_condition_name' => '窓口に届いていない（REST API が要確認）ので判定できない => unknown',
@@ -685,12 +836,26 @@ class DiagnosticsTest extends WP_UnitTestCase {
 					'body'   => 'Forbidden',
 				),
 				'expected'            => 'unknown',
+				'reason'              => 'unreachable',
+			),
+			array(
+				'test_condition_name' => '窓口は応答しているが、トークン付きの応答だけ読み取れない（403） => unknown（読み取れない）',
+				'token'               => array(
+					'status' => 403,
+					'body'   => 'Forbidden',
+				),
+				'anonymous'           => $this->observation_bearer(),
+				'expected'            => 'unknown',
+				'reason'              => 'unjudged',
 			),
 		);
 
 		foreach ( $test_cases as $case ) {
 			$result = vk_ai_connect_check_authorization( $case['token'], $case['anonymous'] );
 			$this->assertSame( $case['expected'], $result['status'], $case['test_condition_name'] );
+			if ( isset( $case['reason'] ) ) {
+				$this->assertSame( $case['reason'], $result['reason'], $case['test_condition_name'] );
+			}
 		}
 	}
 
@@ -844,10 +1009,11 @@ class DiagnosticsTest extends WP_UnitTestCase {
 	 * @return void
 	 */
 	public function test_vk_ai_connect_build_diagnostic_summary() {
-		$item = static function ( $id, $status ) {
+		$item = static function ( $id, $status, $reason = 'failed' ) {
 			return array(
 				'id'     => $id,
 				'status' => $status,
+				'reason' => $reason,
 			);
 		};
 
@@ -872,7 +1038,23 @@ class DiagnosticsTest extends WP_UnitTestCase {
 				'items'               => array( $item( 'a', 'unknown' ), $item( 'b', 'unknown' ), $item( 'c', 'ok' ) ),
 				'expected_status'     => 'warning',
 				'expected_ids'        => array(),
-				'expected_contains'   => 'blocking requests',
+				'expected_contains'   => 'blocking communication',
+			),
+			array(
+				'test_condition_name' => '窓口に届かず判定できない（unreachable）だけなら、通信を止めている説明は出さず、REST API を直す案内を出す',
+				'items'               => array( $item( 'a', 'warning' ), $item( 'b', 'unknown', 'unreachable' ) ),
+				'expected_status'     => 'warning',
+				'expected_ids'        => array( 'a' ),
+				'expected_contains'   => 'after the "REST API (the entrance AI uses)" item is fixed',
+				'expected_not'        => 'blocking communication',
+			),
+			array(
+				'test_condition_name' => '応答が想定と違い判定できない（unjudged）なら、通信の失敗とは言わず、引き渡しの案内を出す',
+				'items'               => array( $item( 'a', 'unknown', 'unjudged' ) ),
+				'expected_status'     => 'warning',
+				'expected_ids'        => array(),
+				'expected_contains'   => 'ask the person who built the site',
+				'expected_not'        => 'communication itself failed',
 			),
 		);
 
@@ -881,11 +1063,50 @@ class DiagnosticsTest extends WP_UnitTestCase {
 			$this->assertSame( $case['expected_status'], $summary['status'], $case['test_condition_name'] );
 			$this->assertSame( $case['expected_ids'], $summary['warning_ids'], $case['test_condition_name'] );
 			$this->assertStringContainsString( $case['expected_contains'], $summary['message'], $case['test_condition_name'] );
+			if ( isset( $case['expected_not'] ) ) {
+				$this->assertStringNotContainsString( $case['expected_not'], $summary['message'], $case['test_condition_name'] );
+			}
 		}
 
 		// サイトが止めている説明は 1 回だけ出る.
 		$summary = vk_ai_connect_build_diagnostic_summary( array( $item( 'a', 'unknown' ), $item( 'b', 'unknown' ) ) );
-		$this->assertSame( 1, substr_count( $summary['message'], 'blocking requests' ) );
+		$this->assertSame( 1, substr_count( $summary['message'], 'blocking communication' ) );
+	}
+
+	/**
+	 * 窓口が 403 で応答するとき、ログイン情報の項目は「通信の失敗」ではなく「REST API を直してから」と案内することのテスト.
+	 *
+	 * @return void
+	 */
+	public function test_evaluate_diagnostics_explains_unreachable_authorization_without_blaming_communication() {
+		$case                                       = $this->healthy_case();
+		$forbidden                                  = array(
+			'status' => 403,
+			'body'   => 'Forbidden',
+		);
+		$case['observations']['endpoint_anonymous'] = $forbidden;
+		$case['observations']['endpoint_token']     = $forbidden;
+
+		$result = vk_ai_connect_evaluate_diagnostics( $case['observations'], $case['state'] );
+		$this->assertSame( 'unknown', $result['items'][6]['status'] );
+		$this->assertSame( 'unreachable', $result['items'][6]['reason'] );
+		$this->assertStringNotContainsString( 'communication', $result['summary']['message'] );
+		$this->assertStringNotContainsString( 'communication', $result['copy_text'] );
+		$this->assertStringContainsString( 'REST API', $result['summary']['message'] );
+	}
+
+	/**
+	 * 発見用の文書が 200 でも中身が違う（メンテナンス中の表示）とき、well_known が要確認になることのテスト.
+	 *
+	 * @return void
+	 */
+	public function test_evaluate_diagnostics_detects_maintenance_page_as_well_known() {
+		$case                                       = $this->healthy_case();
+		$case['observations']['protected_resource'] = $this->observation_json( array( 'message' => 'maintenance' ) );
+
+		$result = vk_ai_connect_evaluate_diagnostics( $case['observations'], $case['state'] );
+		$this->assertSame( 'warning', $result['items'][5]['status'] );
+		$this->assertSame( 'well_known', $result['items'][5]['id'] );
 	}
 
 	/**
