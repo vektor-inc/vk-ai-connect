@@ -216,6 +216,16 @@ class OauthTest extends WP_UnitTestCase {
 				'expected'            => false,
 			),
 			array(
+				'test_condition_name' => '発見用の文書（openid-configuration） => 転送しない',
+				'requested'           => 'http://example.org/.well-known/openid-configuration',
+				'expected'            => false,
+			),
+			array(
+				'test_condition_name' => '通常のページの下の openid-configuration => 転送先のまま',
+				'requested'           => 'http://example.org/archive/.well-known/openid-configuration',
+				'expected'            => $to,
+			),
+			array(
 				'test_condition_name' => '許可の手続き（authorize） => 転送しない',
 				'requested'           => 'http://example.org/oauth/authorize?state=x',
 				'expected'            => false,
@@ -260,6 +270,8 @@ class OauthTest extends WP_UnitTestCase {
 		);
 		$this->assertFalse( vk_ai_connect_skip_oauth_canonical_redirect( $to, 'http://example.org/blog/oauth/token' ), 'サブディレクトリの手続き => 転送しない' );
 		$this->assertFalse( vk_ai_connect_skip_oauth_canonical_redirect( $to, 'http://example.org/blog/.well-known/oauth-protected-resource' ), 'サブディレクトリの発見用の文書 => 転送しない' );
+		$this->assertFalse( vk_ai_connect_skip_oauth_canonical_redirect( $to, 'http://example.org/blog/.well-known/openid-configuration' ), 'サブディレクトリの openid-configuration => 転送しない' );
+		$this->assertSame( $to, vk_ai_connect_skip_oauth_canonical_redirect( $to, 'http://example.org/.well-known/openid-configuration/blog' ), 'ドメイン直下の /.well-known/openid-configuration/<パス> => 転送先のまま' );
 		$this->assertSame( $to, vk_ai_connect_skip_oauth_canonical_redirect( $to, 'http://example.org/blog/news/oauth/token' ), 'サブディレクトリの通常のページ => 転送先のまま' );
 		$this->assertSame( $to, vk_ai_connect_skip_oauth_canonical_redirect( $to, 'http://example.org/oauth/token' ), 'サイトの外のパス => 転送先のまま' );
 		$this->assertSame( 10, has_filter( 'redirect_canonical', 'vk_ai_connect_skip_oauth_canonical_redirect' ), 'redirect_canonical に結びついている' );
