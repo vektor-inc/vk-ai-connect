@@ -458,7 +458,7 @@ msgid "This admin screen is open at %1$s, but the site is at %2$s, so this scree
 msgstr "この管理画面は %1$s で開いていますが、サイトのアドレスは %2$s なので、この画面からサイトへ確認を送れません。"
 
 msgid "Please open this admin screen at the same address as the site and run the diagnosis again. Also check on the {link} screen that \"WordPress Address (URL)\" and \"Site Address (URL)\" are not different."
-msgstr "サイトのアドレスと同じアドレスでこの管理画面を開き直して、もう一度診断してください。あわせて、{link} の画面で、「WordPress アドレス (URL)」と「サイトアドレス (URL)」が食い違っていないかも見てください。"
+msgstr "サイトのアドレスと同じアドレスでこの管理画面を開き直して、もう一度診断してください。あわせて、{link}の画面で、「WordPress アドレス (URL)」と「サイトアドレス (URL)」が食い違っていないかも見てください。"
 
 msgid "The address of the admin screen (%1$s) differs from the address of the site (%2$s), so it could not be checked from this screen."
 msgstr "管理画面のアドレス（%1$s）とサイトのアドレス（%2$s）が違うため、この画面からは確認できませんでした。"

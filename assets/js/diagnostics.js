@@ -107,7 +107,7 @@
 		summary.appendChild( notice );
 	}
 
-	// コピー欄の高さを、中身に合わせる。見える状態で呼ぶ。上限は CSS の max-height で、超えたときだけ欄の中をスクロールする。
+	// コピー欄の高さを、中身に合わせる。見える状態で呼ぶ。診断の中身には上限があるので、欄の高さに上限は付けず、全文を見せる。
 	// field-sizing に頼らず高さを自分で決めるので、使えないブラウザでも見切れない。
 	function fitCopyField() {
 		copyField.style.height = 'auto';
