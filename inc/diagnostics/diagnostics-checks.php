@@ -1,0 +1,592 @@
+<?php
+/**
+ * 接続の診断: 項目ごとの判定.
+ *
+ * 判定の関数は、サイトの状態とブラウザが確かめた結果（観測結果）を引数で受け取り、WordPress の状態を直接は読まない.
+ * 項目は、AI がサイトに届くまでの順に並べる.
+ *
+ * @package vk-ai-connect
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * 診断の項目の ID と見出しを、並べる順に返す.
+ *
+ * @return string[] 項目の ID をキー、見出しを値にした配列.
+ */
+function vk_ai_connect_get_diagnostic_titles() {
+	return array(
+		'visibility'    => __( 'Reachable from the internet', 'vk-ai-connect' ),
+		'https'         => __( 'Encrypted connection (HTTPS)', 'vk-ai-connect' ),
+		'permalink'     => __( 'Permalink setting', 'vk-ai-connect' ),
+		'app_passwords' => __( 'Application passwords', 'vk-ai-connect' ),
+		'rest_api'      => __( 'REST API (the entrance AI uses)', 'vk-ai-connect' ),
+		'well_known'    => __( 'Connection guide for AI (/.well-known/)', 'vk-ai-connect' ),
+		'authorization' => __( 'Login information (Authorization)', 'vk-ai-connect' ),
+	);
+}
+
+/**
+ * 項目 1 件分の結果を組み立てる.
+ *
+ * @param string     $id      項目の ID.
+ * @param string     $status  状態。ok（OK）・warning（要確認）・unknown（確認できませんでした）.
+ * @param string     $problem 何が起きているか（要確認のとき）.
+ * @param string     $action  次にやること（要確認のとき）。リンクを入れる位置に {link} と書く.
+ * @param array|null $link    リンク。label と url を持つ.
+ * @return array id・title・status・problem・action・link を持つ配列.
+ */
+function vk_ai_connect_build_diagnostic_result( $id, $status, $problem = '', $action = '', $link = null ) {
+	$titles = vk_ai_connect_get_diagnostic_titles();
+	return array(
+		'id'      => $id,
+		'title'   => isset( $titles[ $id ] ) ? $titles[ $id ] : $id,
+		'status'  => $status,
+		'problem' => $problem,
+		'action'  => $action,
+		'link'    => $link,
+	);
+}
+
+/**
+ * 管理画面の画面へのリンク（ラベルと URL）を返す.
+ *
+ * @param string $screen 画面。permalink（パーマリンク設定）・plugins（プラグイン）.
+ * @return array label と url を持つ配列.
+ */
+function vk_ai_connect_get_diagnostic_link( $screen ) {
+	if ( 'plugins' === $screen ) {
+		return array(
+			'label' => __( 'Plugins', 'vk-ai-connect' ),
+			'url'   => admin_url( 'plugins.php' ),
+		);
+	}
+	return array(
+		'label' => __( 'Permalink Settings', 'vk-ai-connect' ),
+		'url'   => admin_url( 'options-permalink.php' ),
+	);
+}
+
+/**
+ * サイトの中から直せないとき、サイトを管理している人へ渡すための案内の文を返す.
+ *
+ * @return string 事実と、頼み方の 2 文.
+ */
+function vk_ai_connect_get_diagnostic_hand_over_text() {
+	return vk_ai_connect_join_sentences(
+		array(
+			__( 'The server settings may be stopping it.', 'vk-ai-connect' ),
+			__( 'Please ask the person who built the site or manages it for you to look at this screen.', 'vk-ai-connect' ),
+		)
+	);
+}
+
+/**
+ * ブラウザが送ってきた 1 件の観測結果を、判定しやすい種類に分ける.
+ *
+ * @param mixed $observation 観測結果。failed（送信そのものの失敗）・redirected（転送された）・status・www_authenticate・body を持つ配列.
+ * @return string 種類。failed・redirect・basic_auth・bearer_invalid_token・bearer・rest_no_route・rest_error・json・not_json・forbidden・not_found・other.
+ */
+function vk_ai_connect_classify_diagnostic_observation( $observation ) {
+	// 送信できなかった・転送された場合は、中身を見ずに決まる.
+	if ( ! is_array( $observation ) || ! empty( $observation['failed'] ) ) {
+		return 'failed';
+	}
+	if ( ! empty( $observation['redirected'] ) ) {
+		return 'redirect';
+	}
+
+	$status = isset( $observation['status'] ) ? (int) $observation['status'] : 0;
+	$www    = isset( $observation['www_authenticate'] ) ? strtolower( trim( (string) $observation['www_authenticate'] ) ) : '';
+	$body   = isset( $observation['body'] ) ? (string) $observation['body'] : '';
+
+	// 401 は、返ってきた認証の方式で見分ける.
+	if ( 401 === $status && 0 === strpos( $www, 'basic' ) ) {
+		return 'basic_auth';
+	}
+	if ( 401 === $status && 0 === strpos( $www, 'bearer' ) ) {
+		return false !== strpos( $www, 'invalid_token' ) ? 'bearer_invalid_token' : 'bearer';
+	}
+
+	// WordPress の REST API のエラー（code が rest_ で始まる JSON）.
+	$json = json_decode( $body, true );
+	if ( is_array( $json ) && isset( $json['code'] ) && is_string( $json['code'] ) && 0 === strpos( $json['code'], 'rest_' ) ) {
+		return 'rest_no_route' === $json['code'] ? 'rest_no_route' : 'rest_error';
+	}
+
+	if ( $status >= 200 && $status < 300 ) {
+		return is_array( $json ) ? 'json' : 'not_json';
+	}
+	if ( 403 === $status ) {
+		return 'forbidden';
+	}
+	if ( 404 === $status ) {
+		return 'not_found';
+	}
+	return 'other';
+}
+
+/**
+ * ホスト名が、インターネットから見えない場所（自分のパソコン・社内）を指すかを返す.
+ *
+ * @param string $host ホスト名または IP アドレス.
+ * @return bool 見えない場所なら true.
+ */
+function vk_ai_connect_is_private_host( $host ) {
+	$host = strtolower( trim( (string) $host, '[]' ) );
+	if ( '' === $host ) {
+		return false;
+	}
+
+	// IP アドレスは、自分のパソコン・社内向けの範囲かで判定する.
+	if ( false !== filter_var( $host, FILTER_VALIDATE_IP ) ) {
+		return false === filter_var( $host, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE );
+	}
+
+	// 名前は、社内・開発用の名前で判定する.
+	if ( 'localhost' === $host ) {
+		return true;
+	}
+	foreach ( array( '.localhost', '.local', '.test', '.internal', '.lan' ) as $suffix ) {
+		if ( substr( $host, -strlen( $suffix ) ) === $suffix ) {
+			return true;
+		}
+	}
+	return false;
+}
+
+/**
+ * Cloudflare を経由したリクエストかを返す.
+ *
+ * @param array $server $_SERVER の内容.
+ * @return bool Cloudflare のヘッダーがあれば true.
+ */
+function vk_ai_connect_is_behind_cloudflare( $server ) {
+	return ! empty( $server['HTTP_CF_RAY'] ) || ! empty( $server['HTTP_CF_CONNECTING_IP'] );
+}
+
+/**
+ * 項目「インターネットから見える場所」を判定する.
+ *
+ * @param string $home_url     サイトのアドレス.
+ * @param array  $observations ブラウザが確かめた結果（キーは確認の ID）.
+ * @return array 結果（vk_ai_connect_build_diagnostic_result() の形）.
+ */
+function vk_ai_connect_check_visibility( $home_url, $observations ) {
+	// アドレスが、自分のパソコン・社内を指していないかを確かめる.
+	if ( vk_ai_connect_is_private_host( wp_parse_url( $home_url, PHP_URL_HOST ) ) ) {
+		return vk_ai_connect_build_diagnostic_result(
+			'visibility',
+			'warning',
+			__( 'The address of this site points to your own computer or an internal network, so an AI on the internet cannot reach it.', 'vk-ai-connect' ),
+			__( 'Unless you are only trying it with an AI on your own computer, please use a site that is published on the internet.', 'vk-ai-connect' )
+		);
+	}
+
+	// ブラウザから送った確認のどれかが、ID とパスワードの入力（Basic 認証）を求められていないかを確かめる.
+	foreach ( (array) $observations as $observation ) {
+		if ( 'basic_auth' === vk_ai_connect_classify_diagnostic_observation( $observation ) ) {
+			return vk_ai_connect_build_diagnostic_result(
+				'visibility',
+				'warning',
+				__( 'The site asks for an ID and password (Basic authentication) before showing any page, so an AI cannot reach it.', 'vk-ai-connect' ),
+				vk_ai_connect_get_diagnostic_hand_over_text()
+			);
+		}
+	}
+
+	return vk_ai_connect_build_diagnostic_result( 'visibility', 'ok' );
+}
+
+/**
+ * 項目「通信の暗号化（HTTPS）」を判定する.
+ *
+ * 上の警告と同じ判定（vk_ai_connect_is_insecure_address()）に加えて、アドレスは https なのに WordPress が https と認識していない状態を見る.
+ *
+ * @param string $home_url サイトのアドレス.
+ * @param bool   $is_ssl   WordPress が、今のリクエストを https と認識しているか.
+ * @param bool   $behind_cloudflare Cloudflare を経由しているか.
+ * @return array 結果.
+ */
+function vk_ai_connect_check_https( $home_url, $is_ssl, $behind_cloudflare ) {
+	// アドレスが http のままでないかを確かめる.
+	if ( vk_ai_connect_is_insecure_address( $home_url ) ) {
+		return vk_ai_connect_build_diagnostic_result(
+			'https',
+			'warning',
+			__( 'This site is not served over HTTPS, so the connection is not encrypted.', 'vk-ai-connect' ),
+			__( 'Please use a site served over HTTPS. Without HTTPS, application passwords, which AI needs to connect, may not be available.', 'vk-ai-connect' )
+		);
+	}
+
+	// アドレスは https なのに、WordPress が https と認識していないときを確かめる.
+	$scheme = wp_parse_url( $home_url, PHP_URL_SCHEME );
+	if ( 'https' === $scheme && ! $is_ssl ) {
+		$action = $behind_cloudflare
+			? __( 'Cloudflare is in front of this site. If its SSL/TLS encryption mode is "Flexible", change it to "Full" or "Full (strict)".', 'vk-ai-connect' )
+			: __( 'A server, a proxy or a CDN in front of this site may not be passing on that the connection is HTTPS.', 'vk-ai-connect' );
+		return vk_ai_connect_build_diagnostic_result(
+			'https',
+			'warning',
+			__( 'The address of this site is HTTPS, but WordPress does not recognize the connection as HTTPS, so application passwords, which AI needs to connect, may not be available.', 'vk-ai-connect' ),
+			vk_ai_connect_join_sentences(
+				array(
+					$action,
+					__( 'If you cannot change it yourself, please ask the person who built the site or manages it for you to look at this screen.', 'vk-ai-connect' ),
+				)
+			)
+		);
+	}
+
+	return vk_ai_connect_build_diagnostic_result( 'https', 'ok' );
+}
+
+/**
+ * 項目「パーマリンクの設定」を判定する.
+ *
+ * @param string $permalink_structure パーマリンク構造.
+ * @return array 結果.
+ */
+function vk_ai_connect_check_permalink( $permalink_structure ) {
+	if ( vk_ai_connect_is_plain_permalink( $permalink_structure ) ) {
+		return vk_ai_connect_build_diagnostic_result(
+			'permalink',
+			'warning',
+			__( 'AI cannot connect while the permalink setting is "Plain".', 'vk-ai-connect' ),
+			__( 'Please choose another setting on the {link} screen.', 'vk-ai-connect' ),
+			vk_ai_connect_get_diagnostic_link( 'permalink' )
+		);
+	}
+	return vk_ai_connect_build_diagnostic_result( 'permalink', 'ok' );
+}
+
+/**
+ * 項目「アプリケーションパスワード」を判定する.
+ *
+ * @param string $blocked_scope 使えない範囲（vk_ai_connect_get_application_passwords_blocked_scope() の値）.
+ * @return array 結果.
+ */
+function vk_ai_connect_check_application_passwords( $blocked_scope ) {
+	if ( 'site' === $blocked_scope ) {
+		return vk_ai_connect_build_diagnostic_result(
+			'app_passwords',
+			'warning',
+			__( 'This site cannot use application passwords, which AI needs to connect.', 'vk-ai-connect' ),
+			vk_ai_connect_join_sentences(
+				array(
+					__( 'First check the item "Encrypted connection (HTTPS)" above.', 'vk-ai-connect' ),
+					__( 'Then check on the {link} screen whether a security plugin has turned the feature off.', 'vk-ai-connect' ),
+				)
+			),
+			vk_ai_connect_get_diagnostic_link( 'plugins' )
+		);
+	}
+	if ( 'user' === $blocked_scope ) {
+		return vk_ai_connect_build_diagnostic_result(
+			'app_passwords',
+			'warning',
+			__( 'Application passwords, which AI needs to connect, are turned off for your user.', 'vk-ai-connect' ),
+			__( 'Please check on the {link} screen whether a security plugin has turned the feature off.', 'vk-ai-connect' ),
+			vk_ai_connect_get_diagnostic_link( 'plugins' )
+		);
+	}
+	return vk_ai_connect_build_diagnostic_result( 'app_passwords', 'ok' );
+}
+
+/**
+ * 項目「REST API」を判定する.
+ *
+ * ログイン情報なしで窓口に送った結果を見る。窓口に届いていれば、ログインを求める 401（Bearer）が返る.
+ *
+ * @param mixed $observation ログイン情報なしで窓口に送った結果.
+ * @return array 結果.
+ */
+function vk_ai_connect_check_rest_api( $observation ) {
+	$kind = vk_ai_connect_classify_diagnostic_observation( $observation );
+
+	if ( 'failed' === $kind ) {
+		return vk_ai_connect_build_diagnostic_result( 'rest_api', 'unknown' );
+	}
+	if ( in_array( $kind, array( 'bearer', 'bearer_invalid_token' ), true ) ) {
+		return vk_ai_connect_build_diagnostic_result( 'rest_api', 'ok' );
+	}
+
+	if ( 'rest_no_route' === $kind ) {
+		return vk_ai_connect_build_diagnostic_result(
+			'rest_api',
+			'warning',
+			__( 'The entrance for AI is not loaded on this site.', 'vk-ai-connect' ),
+			__( 'Please check on the {link} screen that VK AI Connect is active, and turn it off and on again.', 'vk-ai-connect' ),
+			vk_ai_connect_get_diagnostic_link( 'plugins' )
+		);
+	}
+	if ( 'basic_auth' === $kind ) {
+		return vk_ai_connect_build_diagnostic_result(
+			'rest_api',
+			'warning',
+			__( 'The request was stopped by an ID and password prompt (Basic authentication).', 'vk-ai-connect' ),
+			__( 'Please see the item "Reachable from the internet".', 'vk-ai-connect' )
+		);
+	}
+
+	// REST API を止める仕組みの可能性があるとき。名前の分かるプラグインは挙げず、設定を見るよう伝える.
+	$problem = __( 'The REST API, which AI uses to reach this site, is not answering as expected.', 'vk-ai-connect' );
+	$action  = vk_ai_connect_join_sentences(
+		array(
+			__( 'A security plugin may be stopping the REST API, so please check its settings on the {link} screen.', 'vk-ai-connect' ),
+			vk_ai_connect_get_diagnostic_hand_over_text(),
+		)
+	);
+	return vk_ai_connect_build_diagnostic_result( 'rest_api', 'warning', $problem, $action, vk_ai_connect_get_diagnostic_link( 'plugins' ) );
+}
+
+/**
+ * 発見用の文書 1 件の結果から、要確認の理由を返す.
+ *
+ * @param string $kind          観測結果の種類.
+ * @param mixed  $observation   観測結果.
+ * @param bool   $check_issuer  発行元（issuer）がサイトと一致するかも確かめるか.
+ * @param string $issuer        サイトの発行元.
+ * @return string 問題が無ければ空文字。あれば redirect・not_found・not_json・issuer・other.
+ */
+function vk_ai_connect_get_well_known_problem( $kind, $observation, $check_issuer, $issuer ) {
+	if ( 'json' !== $kind ) {
+		return in_array( $kind, array( 'redirect', 'not_found', 'not_json' ), true ) ? $kind : 'other';
+	}
+
+	if ( $check_issuer ) {
+		$json = json_decode( isset( $observation['body'] ) ? (string) $observation['body'] : '', true );
+		if ( ! is_array( $json ) || ! isset( $json['issuer'] ) || untrailingslashit( (string) $json['issuer'] ) !== untrailingslashit( $issuer ) ) {
+			return 'issuer';
+		}
+	}
+	return '';
+}
+
+/**
+ * 項目「AI が最初に読む案内（/.well-known/）」を判定する.
+ *
+ * @param array  $observations ブラウザが確かめた結果（protected_resource・authorization_server・openid_configuration）.
+ * @param string $issuer       サイトの発行元（OAuth の issuer）.
+ * @return array 結果.
+ */
+function vk_ai_connect_check_well_known( $observations, $issuer ) {
+	// サブディレクトリのサイトは openid-configuration、それ以外は oauth-authorization-server を見る.
+	$targets = array(
+		'protected_resource' => false,
+		( vk_ai_connect_issuer_has_path( $issuer ) ? 'openid_configuration' : 'authorization_server' ) => true,
+	);
+
+	$has_failed = false;
+	foreach ( $targets as $key => $check_issuer ) {
+		$observation = isset( $observations[ $key ] ) ? $observations[ $key ] : null;
+		$kind        = vk_ai_connect_classify_diagnostic_observation( $observation );
+		if ( 'failed' === $kind ) {
+			$has_failed = true;
+			continue;
+		}
+		$problem = vk_ai_connect_get_well_known_problem( $kind, $observation, $check_issuer, $issuer );
+		if ( '' === $problem ) {
+			continue;
+		}
+		return vk_ai_connect_build_well_known_warning( $problem );
+	}
+
+	return vk_ai_connect_build_diagnostic_result( 'well_known', $has_failed ? 'unknown' : 'ok' );
+}
+
+/**
+ * 項目「AI が最初に読む案内」の要確認の結果を、理由ごとに組み立てる.
+ *
+ * @param string $problem 理由（vk_ai_connect_get_well_known_problem() の値）.
+ * @return array 結果.
+ */
+function vk_ai_connect_build_well_known_warning( $problem ) {
+	if ( 'redirect' === $problem ) {
+		return vk_ai_connect_build_diagnostic_result(
+			'well_known',
+			'warning',
+			__( 'The guide AI reads first is redirected to another address, and some AI cannot follow it.', 'vk-ai-connect' ),
+			vk_ai_connect_join_sentences(
+				array(
+					__( 'Please check on the {link} screen whether a plugin redirects the addresses starting with /.well-known/.', 'vk-ai-connect' ),
+					vk_ai_connect_get_diagnostic_hand_over_text(),
+				)
+			),
+			vk_ai_connect_get_diagnostic_link( 'plugins' )
+		);
+	}
+	if ( 'issuer' === $problem ) {
+		return vk_ai_connect_build_diagnostic_result(
+			'well_known',
+			'warning',
+			__( 'The guide AI reads first names an address that is different from this site\'s address.', 'vk-ai-connect' ),
+			vk_ai_connect_join_sentences(
+				array(
+					__( 'The site address in "Settings > General" may differ from the address you are using, such as with or without "www".', 'vk-ai-connect' ),
+					__( 'Please ask the person who built the site or manages it for you to look at this screen.', 'vk-ai-connect' ),
+				)
+			)
+		);
+	}
+
+	// 見つからない・読めない場合。パーマリンクの保存し直しで直ることがある.
+	return vk_ai_connect_build_diagnostic_result(
+		'well_known',
+		'warning',
+		__( 'The guide AI reads first (/.well-known/) was not found on this site.', 'vk-ai-connect' ),
+		vk_ai_connect_join_sentences(
+			array(
+				__( 'Please open the {link} screen and press "Save Changes" without changing anything.', 'vk-ai-connect' ),
+				__( 'If it is still not found, a plugin or the server settings may be stopping it.', 'vk-ai-connect' ),
+				__( 'Please ask the person who built the site or manages it for you to look at this screen.', 'vk-ai-connect' ),
+			)
+		),
+		vk_ai_connect_get_diagnostic_link( 'permalink' )
+	);
+}
+
+/**
+ * 項目「ログイン情報（Authorization）」を判定する.
+ *
+ * 試しのトークンを付けて窓口に送った結果を見る。ヘッダーが届いていれば、窓口は「トークンが無効」を示して 401 を返す.
+ * ヘッダーが削られていると、トークンが無いときと同じ 401 になる.
+ *
+ * @param mixed $observation 試しのトークンを付けて窓口に送った結果.
+ * @param mixed $anonymous   ログイン情報なしで窓口に送った結果。窓口に届いていないときは判定できない.
+ * @return array 結果.
+ */
+function vk_ai_connect_check_authorization( $observation, $anonymous ) {
+	$kind = vk_ai_connect_classify_diagnostic_observation( $observation );
+
+	if ( 'failed' === $kind ) {
+		return vk_ai_connect_build_diagnostic_result( 'authorization', 'unknown' );
+	}
+	if ( 'bearer_invalid_token' === $kind ) {
+		return vk_ai_connect_build_diagnostic_result( 'authorization', 'ok' );
+	}
+
+	// 窓口に届いていない（REST API の項目が要確認）ときは、ヘッダーの判定に進めない.
+	$anonymous_kind = vk_ai_connect_classify_diagnostic_observation( $anonymous );
+	if ( 'bearer' !== $kind || ! in_array( $anonymous_kind, array( 'bearer', 'bearer_invalid_token' ), true ) ) {
+		return vk_ai_connect_build_diagnostic_result( 'authorization', 'unknown' );
+	}
+
+	return vk_ai_connect_build_diagnostic_result(
+		'authorization',
+		'warning',
+		__( 'The login information AI sends (the Authorization header) is not reaching WordPress.', 'vk-ai-connect' ),
+		vk_ai_connect_join_sentences(
+			array(
+				__( 'Please open the {link} screen and press "Save Changes" without changing anything, which rewrites the settings that pass the login information on.', 'vk-ai-connect' ),
+				__( 'If it is still not reaching, a plugin or the server settings may be removing it.', 'vk-ai-connect' ),
+				__( 'Please ask the person who built the site or manages it for you to look at this screen.', 'vk-ai-connect' ),
+			)
+		),
+		vk_ai_connect_get_diagnostic_link( 'permalink' )
+	);
+}
+
+/**
+ * 診断の結果から、まとめの文と状態を作る.
+ *
+ * @param array[] $items 項目ごとの結果.
+ * @return array status（ok か warning）・message・warning_ids（要確認の項目の ID）を持つ配列.
+ */
+function vk_ai_connect_build_diagnostic_summary( $items ) {
+	$total       = count( $items );
+	$warning_ids = array();
+	$unknown     = 0;
+	foreach ( $items as $item ) {
+		if ( 'warning' === $item['status'] ) {
+			$warning_ids[] = $item['id'];
+		} elseif ( 'unknown' === $item['status'] ) {
+			++$unknown;
+		}
+	}
+
+	$sentences = array();
+	if ( ! empty( $warning_ids ) ) {
+		/* translators: 1: number of items that need checking, 2: total number of items. */
+		$sentences[] = sprintf( __( '%1$d of %2$d items need checking.', 'vk-ai-connect' ), count( $warning_ids ), $total );
+	} elseif ( 0 === $unknown ) {
+		/* translators: %d: total number of items. */
+		$sentences[] = sprintf( __( 'No problem was found in the %d items.', 'vk-ai-connect' ), $total );
+	}
+	if ( $unknown > 0 ) {
+		/* translators: %d: number of items that could not be checked. */
+		$sentences[] = sprintf( _n( '%d item could not be checked because the request itself failed.', '%d items could not be checked because the request itself failed.', $unknown, 'vk-ai-connect' ), $unknown );
+		$sentences[] = __( 'The site or the server may be blocking requests from this browser, so please check again after checking the other items.', 'vk-ai-connect' );
+	}
+
+	return array(
+		'status'      => ( empty( $warning_ids ) && 0 === $unknown ) ? 'ok' : 'warning',
+		'message'     => vk_ai_connect_join_sentences( $sentences ),
+		'warning_ids' => $warning_ids,
+	);
+}
+
+/**
+ * 結果を、管理を任せている人へ渡すための文字列にする.
+ *
+ * @param array[] $items   項目ごとの結果.
+ * @param string  $summary まとめの文.
+ * @param string  $site    サイトのアドレス.
+ * @return string 行ごとに改行で区切った文字列.
+ */
+function vk_ai_connect_build_diagnostic_copy_text( $items, $summary, $site ) {
+	$labels = array(
+		'ok'      => __( 'OK', 'vk-ai-connect' ),
+		'warning' => __( 'Needs checking', 'vk-ai-connect' ),
+		'unknown' => __( 'Could not be checked', 'vk-ai-connect' ),
+	);
+
+	$lines = array(
+		/* translators: %s: site address. */
+		sprintf( __( 'Connection diagnosis of %s', 'vk-ai-connect' ), $site ),
+		$summary,
+	);
+	foreach ( $items as $item ) {
+		$lines[] = sprintf( '- [%1$s] %2$s', $labels[ $item['status'] ], $item['title'] );
+		if ( 'warning' === $item['status'] ) {
+			$action = $item['action'];
+			if ( ! empty( $item['link'] ) ) {
+				$action = str_replace( '{link}', $item['link']['label'] . ' (' . $item['link']['url'] . ')', $action );
+			}
+			$lines[] = '  ' . $item['problem'];
+			$lines[] = '  ' . $action;
+		}
+	}
+	return implode( "\n", $lines );
+}
+
+/**
+ * 診断の全項目を判定して、結果とまとめを返す.
+ *
+ * @param array $observations ブラウザが確かめた結果（キーは確認の ID）.
+ * @param array $state        サイトの状態。home_url・is_ssl・behind_cloudflare・permalink_structure・app_passwords_blocked_scope・issuer を持つ.
+ * @return array items（項目ごとの結果）・summary（まとめ）・copy_text を持つ配列.
+ */
+function vk_ai_connect_evaluate_diagnostics( $observations, $state ) {
+	$anonymous = isset( $observations['endpoint_anonymous'] ) ? $observations['endpoint_anonymous'] : null;
+	$token     = isset( $observations['endpoint_token'] ) ? $observations['endpoint_token'] : null;
+
+	// AI がサイトに届くまでの順に判定する.
+	$items = array(
+		vk_ai_connect_check_visibility( $state['home_url'], $observations ),
+		vk_ai_connect_check_https( $state['home_url'], $state['is_ssl'], $state['behind_cloudflare'] ),
+		vk_ai_connect_check_permalink( $state['permalink_structure'] ),
+		vk_ai_connect_check_application_passwords( $state['app_passwords_blocked_scope'] ),
+		vk_ai_connect_check_rest_api( $anonymous ),
+		vk_ai_connect_check_well_known( $observations, $state['issuer'] ),
+		vk_ai_connect_check_authorization( $token, $anonymous ),
+	);
+
+	$summary = vk_ai_connect_build_diagnostic_summary( $items );
+	return array(
+		'items'     => $items,
+		'summary'   => $summary,
+		'copy_text' => vk_ai_connect_build_diagnostic_copy_text( $items, $summary['message'], $state['home_url'] ),
+	);
+}
