@@ -52,6 +52,29 @@ function vk_ai_connect_add_trusted_publishers( $publishers ) {
 add_filter( 'wpmedia_mcp_oauth_trusted_publishers', 'vk_ai_connect_add_trusted_publishers' );
 
 /**
+ * アプリケーションパスワードが使えない範囲（サイト全体か、ユーザー単位か）を返す.
+ *
+ * 「AI との接続」画面の上の警告と、接続の診断が、同じ判定を使うための関数.
+ *
+ * @param int $user_id 確かめるユーザーの ID。0 ならサイト全体だけを確かめる.
+ * @return string 使えない範囲。site（サイト全体）・user（そのユーザー）・使えるなら空文字.
+ */
+function vk_ai_connect_get_application_passwords_blocked_scope( $user_id = 0 ) {
+	// サイト全体で使えるかを確かめる.
+	if ( ! wp_is_application_passwords_available() ) {
+		return 'site';
+	}
+
+	// ユーザーが使えるかを確かめる.
+	$user = $user_id > 0 ? get_userdata( $user_id ) : false;
+	if ( $user && ! wp_is_application_passwords_available_for_user( $user ) ) {
+		return 'user';
+	}
+
+	return '';
+}
+
+/**
  * アプリケーションパスワードが使えないために、AI をつなげない理由を返す.
  *
  * サイト全体で使えない場合と、ユーザー単位で使えない場合を見分ける。
@@ -62,8 +85,9 @@ add_filter( 'wpmedia_mcp_oauth_trusted_publishers', 'vk_ai_connect_add_trusted_p
  * @return string つなげない理由（画面に出す文）。つなげるなら空文字.
  */
 function vk_ai_connect_get_oauth_blocked_reason( $user_id = 0 ) {
-	// サイト全体で使えるかを確かめる.
-	if ( ! wp_is_application_passwords_available() ) {
+	$scope = vk_ai_connect_get_application_passwords_blocked_scope( $user_id );
+
+	if ( 'site' === $scope ) {
 		return vk_ai_connect_join_sentences(
 			array(
 				__( 'This site cannot use application passwords, which AI needs to connect.', 'vk-ai-connect' ),
@@ -73,9 +97,7 @@ function vk_ai_connect_get_oauth_blocked_reason( $user_id = 0 ) {
 		);
 	}
 
-	// ログイン中のユーザーが使えるかを確かめる.
-	$user = $user_id > 0 ? get_userdata( $user_id ) : false;
-	if ( $user && ! wp_is_application_passwords_available_for_user( $user ) ) {
+	if ( 'user' === $scope ) {
 		return vk_ai_connect_join_sentences(
 			array(
 				__( 'Application passwords, which AI needs to connect, are turned off for your user.', 'vk-ai-connect' ),

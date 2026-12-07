@@ -42,6 +42,9 @@ msgstr "パーマリンク設定が「基本」のままだと、AI はつなげ
 msgid "Permalink Settings"
 msgstr "パーマリンク設定"
 
+msgid "General Settings"
+msgstr "一般設定"
+
 msgid "AI cannot connect while the permalink setting is \"Plain\". Please tell the site administrator."
 msgstr "パーマリンク設定が「基本」のままだと、AI はつなげません。サイトの管理者に伝えてください。"
 
@@ -225,3 +228,246 @@ msgstr "この依頼は有効期限が切れました。AI の画面から、も
 
 msgid "This AI cannot be connected because it could not be verified."
 msgstr "この AI は確認できなかったため、つなげません。"
+
+msgid "Reachable from the internet"
+msgstr "インターネットから見える場所にあるか"
+
+msgid "Encrypted connection (HTTPS)"
+msgstr "通信の暗号化（https）"
+
+msgid "Permalink setting"
+msgstr "パーマリンクの設定"
+
+msgid "Application passwords"
+msgstr "アプリケーションパスワード"
+
+msgid "REST API (the entrance AI uses)"
+msgstr "AI が使う入口（REST API）"
+
+msgid "Connection guide for AI (/.well-known/)"
+msgstr "AI が最初に読む案内（/.well-known/）"
+
+msgid "Login information (Authorization)"
+msgstr "ログイン情報の受け渡し（Authorization）"
+
+msgid "Plugins"
+msgstr "プラグイン"
+
+msgid "The server settings may be stopping it."
+msgstr "サーバーの設定で止められている可能性があります。"
+
+msgid "Please ask the person who built the site or manages it for you to look at this screen."
+msgstr "サイトを作った人や管理を任せている人に、この画面を見てもらってください。"
+
+msgid "The address of this site points to your own computer or an internal network, so an AI on the internet cannot reach it."
+msgstr "このサイトのアドレスは、自分のパソコンや社内のネットワークを指しているため、インターネット上の AI からは届きません。"
+
+msgid "Unless you are only trying it with an AI on your own computer, please use a site that is published on the internet."
+msgstr "自分のパソコンの中の AI で試すだけの場合を除き、インターネットに公開されたサイトで使ってください。"
+
+msgid "The site asks for an ID and password (Basic authentication) before showing any page, so an AI cannot reach it."
+msgstr "このサイトは、どのページを開くにも ID とパスワード（Basic 認証）を求めるため、AI は届きません。"
+
+msgid "Please use a site served over HTTPS. Without HTTPS, application passwords, which AI needs to connect, may not be available."
+msgstr "https で公開されたサイトで使ってください。https でないと、AI がつなぐために必要なアプリケーションパスワードが使えないことがあります。"
+
+msgid "Using HTTPS requires settings on the server side."
+msgstr "https を使うには、サーバー側の設定が必要です。"
+
+msgid "Cloudflare is in front of this site. If its SSL/TLS encryption mode is \"Flexible\", change it to \"Full\" or \"Full (strict)\"."
+msgstr "このサイトは Cloudflare を経由しています。SSL/TLS の暗号化モードが「フレキシブル」なら、「フル」または「フル（厳密）」に変えてください。"
+
+msgid "A server, a proxy or a CDN in front of this site may not be passing on that the connection is HTTPS."
+msgstr "サイトの手前にあるサーバーやプロキシ、CDN が、https の通信であることを WordPress に伝えていない可能性があります。"
+
+msgid "The address of this site is HTTPS, but WordPress does not recognize the connection as HTTPS, so application passwords, which AI needs to connect, may not be available."
+msgstr "サイトのアドレスは https ですが、WordPress は https の通信と認識していないため、AI がつなぐために必要なアプリケーションパスワードが使えないことがあります。"
+
+msgid "If you cannot change it yourself, please ask the person who built the site or manages it for you to look at this screen."
+msgstr "自分で変えられないときは、サイトを作った人や管理を任せている人に、この画面を見てもらってください。"
+
+msgid "AI cannot connect while the permalink setting is \"Plain\"."
+msgstr "パーマリンクの設定が「基本」のままでは、AI はつなげません。"
+
+msgid "Please choose another setting on the {link} screen."
+msgstr "{link}の画面で、「基本」以外の設定を選んでください。"
+
+msgid "First check the item \"Encrypted connection (HTTPS)\" above."
+msgstr "まず、上の「通信の暗号化（https）」の項目を確認してください。"
+
+msgid "Then check on the {link} screen whether a security plugin has turned the feature off."
+msgstr "そのうえで、{link}の画面で、セキュリティ系のプラグインがこの機能を止めていないか確認してください。"
+
+msgid "Please check on the {link} screen whether a security plugin has turned the feature off."
+msgstr "{link}の画面で、セキュリティ系のプラグインがこの機能を止めていないか確認してください。"
+
+msgid "The entrance for AI is not loaded on this site."
+msgstr "このサイトでは、AI がつなぎに来る入口が読み込まれていません。"
+
+msgid "Please check on the {link} screen that VK AI Connect is active, and turn it off and on again."
+msgstr "{link}の画面で、VK AI Connect が有効になっていることを確認し、いったん停止してから有効化し直してください。"
+
+msgid "The request was stopped by an ID and password prompt (Basic authentication)."
+msgstr "ID とパスワードの入力（Basic 認証）に止められました。"
+
+msgid "Please see the item \"Reachable from the internet\"."
+msgstr "「インターネットから見える場所にあるか」の項目を見てください。"
+
+msgid "The REST API, which AI uses to reach this site, is not answering as expected."
+msgstr "AI がサイトに届くために使う REST API が、想定どおりに応答していません。"
+
+msgid "A security plugin may be stopping the REST API, so please check its settings on the {link} screen."
+msgstr "セキュリティ系のプラグインの設定で REST API を止めていることがあります。{link}の画面で、そのプラグインの設定を確認してください。"
+
+msgid "The guide AI reads first is redirected to another address, and some AI cannot follow it."
+msgstr "AI が最初に読む案内が別のアドレスへ転送されており、転送をたどれない AI からは見つかりません。"
+
+msgid "Please check on the {link} screen whether a plugin redirects the addresses starting with /.well-known/."
+msgstr "{link}の画面で、/.well-known/ で始まるアドレスを転送するプラグインが無いか確認してください。"
+
+msgid "The guide AI reads first names an address that is different from this site's address."
+msgstr "AI が最初に読む案内に書かれているアドレスが、このサイトのアドレスと違っています。"
+
+msgid "The site address in \"Settings > General\" may differ from the address you are using, such as with or without \"www\"."
+msgstr "「設定 > 一般」のサイトアドレスが、使っているアドレスと（「www」の有無などで）違っている可能性があります。"
+
+msgid "The guide AI reads first does not have the content AI needs to connect."
+msgstr "AI が最初に読む案内に、AI がつなぐために必要な内容がありません。"
+
+msgid "A plugin or the server settings may be replacing it with another page, such as a maintenance page."
+msgstr "プラグインやサーバーの設定によって、メンテナンス中の表示など、別のページに差し替えられている可能性があります。"
+
+msgid "The guide AI reads first (/.well-known/) was not found on this site."
+msgstr "AI が最初に読む案内（/.well-known/）が、このサイトで見つかりませんでした。"
+
+msgid "Please open the {link} screen and press \"Save Changes\" without changing anything."
+msgstr "{link}の画面を開き、何も変えずに「変更を保存」を押してください。"
+
+msgid "If it is still not found, a plugin or the server settings may be stopping it."
+msgstr "それでも見つからないときは、プラグインかサーバーの設定で止められている可能性があります。"
+
+msgid "The login information AI sends (the Authorization header) is not reaching WordPress."
+msgstr "AI が送るログイン情報（Authorization）が、WordPress に届いていません。"
+
+msgid "Please open the {link} screen and press \"Save Changes\" without changing anything, which rewrites the settings that pass the login information on."
+msgstr "{link}の画面を開き、何も変えずに「変更を保存」を押してください。ログイン情報を渡す設定が書き直されます。"
+
+msgid "If it is still not reaching, a plugin or the server settings may be removing it."
+msgstr "それでも届かないときは、プラグインかサーバーの設定で取り除かれている可能性があります。"
+
+msgid "%1$d of %2$d items need checking."
+msgstr "%2$d 項目のうち %1$d 項目で確認が必要です。"
+
+msgid "No problem was found in the %d items."
+msgstr "%d 項目とも、問題は見つかりませんでした。"
+
+msgid "The site or the server may be blocking communication from this browser, so please check again after checking the other items."
+msgstr "サイトやサーバーが、このブラウザからの通信を止めている可能性があります。ほかの項目を確認してから、もう一度診断してください。"
+
+msgid "The \"Login information (Authorization)\" item can be checked after the \"REST API (the entrance AI uses)\" item is fixed."
+msgstr "ログイン情報の項目は、AI が使う入口（REST API）の項目を直してから確認できます。"
+
+msgid "OK"
+msgstr "OK"
+
+msgid "Needs checking"
+msgstr "要確認"
+
+msgid "Could not be checked"
+msgstr "確認できませんでした"
+
+msgid "Connection diagnosis of %s"
+msgstr "%s の接続の診断"
+
+msgid "If the AI cannot connect, see %s."
+msgstr "AI がつながらないときは、%sを見てください。"
+
+msgid "the connection diagnosis"
+msgstr "接続の診断"
+
+msgid "Run diagnosis"
+msgstr "診断する"
+
+msgid "Run diagnosis again"
+msgstr "もう一度診断する"
+
+msgid "Checking…"
+msgstr "確認中…"
+
+msgid "Checking"
+msgstr "確認中"
+
+msgid "Last diagnosis: %s"
+msgstr "前回の診断: %s"
+
+msgid "Could not get the result of the diagnosis. Please try again."
+msgstr "診断の結果を取得できませんでした。もう一度お試しください。"
+
+msgid "Items to check:"
+msgstr "確認が必要な項目:"
+
+msgid "If it still does not connect"
+msgstr "それでもつながらないとき"
+
+msgid "Even when every item is OK, there are causes that cannot be checked from inside the site."
+msgstr "すべての項目が OK でも、サイトの中からは確かめられない原因があります。"
+
+msgid "Cloudflare is in front of this site. Please check that its security settings do not block access from the servers of AI companies."
+msgstr "このサイトは Cloudflare を経由しています。Cloudflare のセキュリティの設定で、AI の会社のサーバーからのアクセスを止めていないか確認してください。"
+
+msgid "If the rental server's restriction on access from overseas is on, only the Claude app may fail to connect (Claude Code and Codex can connect)."
+msgstr "レンタルサーバーの「国外からのアクセス制限」が有効だと、Claude のアプリだけがつながらないことがあります（Claude Code や Codex はつながります）。"
+
+msgid "The settings of a security plugin may be stopping the connection. Please check the plugins on the %s screen."
+msgstr "セキュリティ系のプラグインの設定で、接続を止めていることがあります。%sの画面で、プラグインを確認してください。"
+
+msgid "If a connector failed in the Claude app, delete it and add it again."
+msgstr "Claude のアプリでつなげなかったコネクタは、削除してから追加し直してください。"
+
+msgid "To have Claude register a large image, add this site's domain (%s) to \"Settings > Capabilities > Allowed websites\" in Claude."
+msgstr "Claude に大きめの画像を登録させるときは、Claude の「設定 > 機能 > 許可ウェブサイト」に、このサイトのドメイン（%s）を追加してください。"
+
+msgid "If it does not connect (connection diagnosis)"
+msgstr "つながらないとき（接続の診断）"
+
+msgid "Please ask the site administrator to look at the connection diagnosis on this screen."
+msgstr "サイトの管理者に、この画面の接続の診断を見てもらってください。"
+
+msgid "If the AI cannot connect, press \"Run diagnosis\". It sends requests to the entrance of this site from this browser, the way an AI does, and looks for the cause."
+msgstr "AI がつながらないときは、「診断する」を押してください。AI がアクセスするときと同じように、このブラウザからサイトの入口へ送って、つながらない原因を探します。"
+
+msgid "Result of the diagnosis"
+msgstr "診断の結果"
+
+msgid "Copy the result"
+msgstr "結果をコピー"
+
+msgid "%d item could not be checked because the communication itself failed."
+msgid_plural "%d items could not be checked because the communication itself failed."
+msgstr[0] "通信そのものが失敗したため、%d 項目を確認できませんでした。"
+
+msgid "%d item could not be checked because the response was not what was expected."
+msgid_plural "%d items could not be checked because the response was not what was expected."
+msgstr[0] "返ってきた応答が想定と違ったため、%d 項目を確認できませんでした。"
+
+msgid "%d item could not be checked because the address of this admin screen differs from the address of the site."
+msgid_plural "%d items could not be checked because the address of this admin screen differs from the address of the site."
+msgstr[0] "この管理画面のアドレスとサイトのアドレスが違うため、%d 項目を確認できませんでした。"
+
+msgid "This admin screen is open at %1$s, but the site is at %2$s, so this screen cannot send checks to the site."
+msgstr "この管理画面は %1$s で開いていますが、サイトのアドレスは %2$s なので、この画面からサイトへ確認を送れません。"
+
+msgid "Please open this admin screen at the same address as the site and run the diagnosis again. Also check on the {link} screen that \"WordPress Address (URL)\" and \"Site Address (URL)\" are not different."
+msgstr "サイトのアドレスと同じアドレスでこの管理画面を開き直して、もう一度診断してください。あわせて、{link}の画面で、「WordPress アドレス (URL)」と「サイトアドレス (URL)」が食い違っていないかも見てください。"
+
+msgid "The address of the admin screen (%1$s) differs from the address of the site (%2$s), so it could not be checked from this screen."
+msgstr "管理画面のアドレス（%1$s）とサイトのアドレス（%2$s）が違うため、この画面からは確認できませんでした。"
+
+msgid "It could not be checked because the REST API did not answer as expected."
+msgstr "REST API が想定どおりに応答しなかったため、確認できませんでした。"
+
+msgid "It could not be checked because the response was not what was expected."
+msgstr "返ってきた応答が想定と違ったため、確認できませんでした。"
+
+msgid "It could not be checked because the communication itself failed."
+msgstr "通信そのものが失敗したため、確認できませんでした。"

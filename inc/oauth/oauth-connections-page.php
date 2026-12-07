@@ -266,6 +266,18 @@ function vk_ai_connect_handle_revoke_own_connections() {
 add_action( 'admin_post_vk_ai_connect_revoke_own_connections', 'vk_ai_connect_handle_revoke_own_connections' );
 
 /**
+ * パーマリンクの設定が「基本」か（AI をつなげない設定か）を返す.
+ *
+ * 「AI との接続」画面の上の警告と、接続の診断が、同じ判定を使うための関数.
+ *
+ * @param string $permalink_structure パーマリンク構造（オプション permalink_structure の値）.
+ * @return bool 「基本」（空文字）なら true.
+ */
+function vk_ai_connect_is_plain_permalink( $permalink_structure ) {
+	return '' === (string) $permalink_structure;
+}
+
+/**
  * 日時（UNIX 時間）を、サイトの設定の書式にした文字列を返す.
  *
  * @param int $timestamp UNIX 時間.
@@ -293,7 +305,7 @@ function vk_ai_connect_get_connections_page_warnings() {
 	}
 
 	// パーマリンクが「基本」だと、許可の手続きの URL が動かない。直せる人にはその画面へのリンクを、直せない人には管理者へ伝えるよう出す.
-	if ( '' === (string) get_option( 'permalink_structure' ) ) {
+	if ( vk_ai_connect_is_plain_permalink( get_option( 'permalink_structure' ) ) ) {
 		if ( current_user_can( 'manage_options' ) ) {
 			$message = sprintf(
 				/* translators: %s: link to the permalink settings screen. */
@@ -347,6 +359,7 @@ function vk_ai_connect_render_connections_page() {
 				<?php foreach ( $warnings as $warning ) : ?>
 					<div class="notice inline notice-<?php echo esc_attr( $warning['type'] ); ?>"><p><?php echo wp_kses( $warning['message'], array( 'a' => array( 'href' => array() ) ) ); ?></p></div>
 				<?php endforeach; ?>
+				<p class="vk-ai-connect-warnings-link"><?php echo wp_kses( vk_ai_connect_get_diagnose_link_sentence(), array( 'a' => array( 'href' => array() ) ) ); ?></p>
 			</div>
 		<?php endif; ?>
 
@@ -407,6 +420,7 @@ function vk_ai_connect_render_connections_page() {
 			<ul class="ul-disc vk-ai-connect-notes">
 				<li><?php esc_html_e( 'After you allow, if a screen such as "Authentication complete" appears in the browser, you can close it.', 'vk-ai-connect' ); ?></li>
 				<li><?php esc_html_e( 'Right after connecting, restart the AI or start a new conversation to use the tools.', 'vk-ai-connect' ); ?></li>
+				<li><?php echo wp_kses( vk_ai_connect_get_diagnose_link_sentence(), array( 'a' => array( 'href' => array() ) ) ); ?></li>
 			</ul>
 		</section>
 
@@ -423,6 +437,7 @@ function vk_ai_connect_render_connections_page() {
 					)
 				);
 			?>
+				<?php echo ' ' . wp_kses( vk_ai_connect_get_diagnose_link_sentence(), array( 'a' => array( 'href' => array() ) ) ); ?>
 				</p>
 		<?php else : ?>
 			<div class="vk-ai-connect-table-wrap" role="region" tabindex="0" aria-label="<?php esc_attr_e( 'List of connected AI', 'vk-ai-connect' ); ?>">
@@ -455,6 +470,8 @@ function vk_ai_connect_render_connections_page() {
 				<button type="submit" class="button vk-ai-connect-revoke"><?php esc_html_e( 'Disconnect all of my connections', 'vk-ai-connect' ); ?></button>
 			</form>
 		<?php endif; ?>
+
+		<?php vk_ai_connect_render_diagnostics_section(); ?>
 	</div>
 	<?php
 }

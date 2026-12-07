@@ -38,3 +38,6 @@ require_once VK_AI_CONNECT_PATH . 'inc/oauth/oauth-discovery.php';
 require_once VK_AI_CONNECT_PATH . 'inc/oauth/oauth-consent-text.php';
 require_once VK_AI_CONNECT_PATH . 'inc/oauth/oauth-connections.php';
 require_once VK_AI_CONNECT_PATH . 'inc/oauth/oauth-connections-page.php';
+require_once VK_AI_CONNECT_PATH . 'inc/diagnostics/diagnostics-checks.php';
+require_once VK_AI_CONNECT_PATH . 'inc/diagnostics/diagnostics-rest.php';
+require_once VK_AI_CONNECT_PATH . 'inc/diagnostics/diagnostics-section.php';

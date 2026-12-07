@@ -782,9 +782,11 @@ class OauthConnectionsTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'readonly', $html, '読み取り専用' );
 		$this->assertStringContainsString( 'Test &amp; &quot;Site&quot; &lt;b&gt;', $html, '引用符と < を含むサイト名が、無害化されて入る' );
 		$this->assertStringNotContainsString( '<b>', $html, 'サイト名のタグが、そのまま出ない' );
-		$this->assertSame( 2, substr_count( $html, 'aria-describedby=' ), 'コピーボタンごとに、コピー元を結ぶ' );
+		// 管理者には、接続の診断のコピー欄（コピーボタン 1 つ）も出る。接続のコピーボタン 2 つに、診断の 1 つを足した数.
+		$this->assertSame( 3, substr_count( $html, 'aria-describedby=' ), 'コピーボタンごとに、コピー元を結ぶ' );
 		$this->assertStringContainsString( 'data-target="vk-ai-connect-message"', $html, 'メッセージのコピーボタン' );
 		$this->assertStringContainsString( 'data-target="vk-ai-connect-address"', $html, 'アドレスのコピーボタン' );
-		$this->assertSame( 2, substr_count( $html, 'role="status"' ), '読み上げ領域がボタンごとにある' );
+		// 読み上げ領域は、コピーのボタンごとに 3 つと、診断のまとめの 1 つ.
+		$this->assertSame( 4, substr_count( $html, 'role="status"' ), '読み上げ領域がボタンごとにある' );
 	}
 }
