@@ -630,7 +630,7 @@ class OauthConnectionsTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'vk-ai-connect-copy', $html, 'コピーボタンが出る' );
 		$this->assertStringContainsString( 'No AI is connected yet.', $html, '空の状態の文言が出る' );
 		$this->assertStringContainsString( 'Allowed websites', $html, '許可ウェブサイトの案内が出る' );
-		$this->assertStringContainsString( '(for example, ' . wp_parse_url( home_url(), PHP_URL_HOST ) . ')', $html, '案内にこのサイトのドメインが出る' );
+		$this->assertStringContainsString( 'domain (' . wp_parse_url( home_url(), PHP_URL_HOST ) . ')', $html, '案内にこのサイトのドメインが出る' );
 		$this->assertStringNotContainsString( 'vk_ai_connect_revoke_own_connections', $html, '接続が無ければ「すべて切る」は出ない' );
 
 		// つないである AI があるとき。自分の分だけなら、ユーザーの列は出ない.
