@@ -3,14 +3,55 @@
 	max-width: 720px;
 }
 
+/* 画面名の引用が語の途中（「コネク／タ」など）で改行されないよう、文節で折り返す */
+.vk-ai-connect-description,
+.vk-ai-connect-steps li,
+.vk-ai-connect-notes li {
+	word-break: auto-phrase;
+}
+
 .vk-ai-connect-copy-row {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
 	gap: 8px;
 	max-width: 720px;
-	/* 次の節の見出し（h2）との間を、節の中の間隔より広く取る */
+	margin-bottom: 12px;
+}
+
+/* メッセージの欄は、幅いっぱいに置き、ボタンは次の行へ送る */
+.vk-ai-connect-copy-row textarea {
+	flex: 1 1 100%;
+	max-width: 100%;
+	/* 高さは内容に合わせる（使えないブラウザは JavaScript で合わせる） */
+	field-sizing: content;
+}
+
+/* 接続の方法ごとの区切り。区切りの間は、区切りの中の間隔より広く取る */
+.vk-ai-connect-section {
 	margin-bottom: 28px;
+}
+
+.vk-ai-connect-section h3 {
+	margin-top: 0;
+}
+
+.vk-ai-connect-section .vk-ai-connect-description:last-child {
+	margin-bottom: 0;
+}
+
+.vk-ai-connect-steps {
+	max-width: 720px;
+}
+
+/* 最後の区切りは、次の節の見出し（h2）との間を、区切りの間より広く取る（親グループ間 > 同列グループ間） */
+.vk-ai-connect-section-last {
+	margin-bottom: 44px;
+}
+
+.vk-ai-connect-notes {
+	max-width: 720px;
+	margin: 0;
 }
 
 .vk-ai-connect-copy-row input {

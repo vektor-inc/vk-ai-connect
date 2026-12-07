@@ -562,6 +562,21 @@ class OauthConnectionsTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * 関数 vk_ai_connect_get_site_host() のテスト.
+	 *
+	 * @return void
+	 */
+	public function test_vk_ai_connect_get_site_host() {
+		$callback = static function () {
+			return 'https://demo.dev3.biz/sub';
+		};
+		add_filter( 'home_url', $callback );
+		$this->assertSame( 'demo.dev3.biz', vk_ai_connect_get_site_host(), 'home_url() のホスト名だけを返す' );
+		remove_filter( 'home_url', $callback );
+		$this->assertSame( wp_parse_url( home_url(), PHP_URL_HOST ), vk_ai_connect_get_site_host(), '既定でも home_url() のホスト名' );
+	}
+
+	/**
 	 * 管理画面のメニュー・プラグイン一覧のリンク・読み込みのテスト.
 	 *
 	 * @return void
@@ -614,6 +629,8 @@ class OauthConnectionsTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( rest_url( 'mcp/mcp-oauth-server' ), $html, 'AI に伝えるアドレスが出る' );
 		$this->assertStringContainsString( 'vk-ai-connect-copy', $html, 'コピーボタンが出る' );
 		$this->assertStringContainsString( 'No AI is connected yet.', $html, '空の状態の文言が出る' );
+		$this->assertStringContainsString( 'Allowed websites', $html, '許可ウェブサイトの案内が出る' );
+		$this->assertStringContainsString( 'domain (' . wp_parse_url( home_url(), PHP_URL_HOST ) . ')', $html, '案内にこのサイトのドメインが出る' );
 		$this->assertStringNotContainsString( 'vk_ai_connect_revoke_own_connections', $html, '接続が無ければ「すべて切る」は出ない' );
 
 		// つないである AI があるとき。自分の分だけなら、ユーザーの列は出ない.
@@ -688,5 +705,86 @@ class OauthConnectionsTest extends WP_UnitTestCase {
 		$warnings = vk_ai_connect_get_connections_page_warnings();
 		$this->assertCount( 2, $warnings, '使えない設定でも注意が出る' );
 		$this->assertSame( 'error', $warnings[0]['type'], 'つなげない理由はエラー' );
+	}
+
+	/**
+	 * OAuth の issuer は home_url() と同じで、末尾のスラッシュを付けない.
+	 *
+	 * @return void
+	 */
+	public function test_get_oauth_issuer() {
+		$filter = static function () {
+			return 'https://example.com/ai-connect/';
+		};
+		add_filter( 'home_url', $filter );
+		$this->assertSame( 'https://example.com/ai-connect', vk_ai_connect_get_oauth_issuer(), 'サブディレクトリでも末尾のスラッシュを外して返す' );
+		remove_filter( 'home_url', $filter );
+	}
+
+	/**
+	 * OAuth の issuer にパスがあるかの判定.
+	 *
+	 * @return void
+	 */
+	public function test_issuer_has_path() {
+		$this->assertFalse( vk_ai_connect_issuer_has_path( 'https://example.com' ), 'パスなし' );
+		$this->assertFalse( vk_ai_connect_issuer_has_path( 'https://example.com/' ), 'スラッシュだけはパスなし' );
+		$this->assertTrue( vk_ai_connect_issuer_has_path( 'https://example.com/ai-connect' ), 'パスあり' );
+		$this->assertTrue( vk_ai_connect_issuer_has_path( 'https://example.com/a/b/' ), '深いパスあり' );
+		$this->assertFalse( vk_ai_connect_issuer_has_path( '' ), '空は無し' );
+	}
+
+	/**
+	 * AI に貼るメッセージ: サブディレクトリでない場合は、認証情報の行を足さない.
+	 *
+	 * @return void
+	 */
+	public function test_build_connect_message_without_subdirectory() {
+		$message = vk_ai_connect_build_connect_message( 'My Site', 'https://example.com/wp-json/mcp/mcp-oauth-server', 'https://example.com' );
+		$lines   = explode( "\n", $message );
+
+		$this->assertCount( 4, $lines, 'サブディレクトリでなければ 4 行' );
+		$this->assertStringContainsString( '"My Site"', $lines[0], 'サイト名を入れる' );
+		$this->assertStringContainsString( 'https://example.com/wp-json/mcp/mcp-oauth-server', $lines[1], '窓口のアドレスを入れる' );
+		$this->assertStringContainsString( 'OAuth', $lines[2], '認証は OAuth と伝える' );
+		$this->assertStringContainsString( 'not browser operation', $lines[3], 'ブラウザ操作でなく道具を使うよう伝える' );
+		$this->assertStringNotContainsString( 'oauth-authorization-server', $message, '認証情報の場所は出さない' );
+	}
+
+	/**
+	 * AI に貼るメッセージ: サブディレクトリの場合は、認証情報の場所を指定する行を足す.
+	 *
+	 * @return void
+	 */
+	public function test_build_connect_message_with_subdirectory() {
+		$message = vk_ai_connect_build_connect_message( 'My Site', 'https://example.com/ai-connect/wp-json/mcp/mcp-oauth-server', 'https://example.com/ai-connect' );
+		$lines   = explode( "\n", $message );
+
+		$this->assertCount( 5, $lines, 'サブディレクトリなら 5 行' );
+		$this->assertStringContainsString( 'https://example.com/ai-connect/.well-known/oauth-authorization-server', $lines[4], 'issuer 配下の認証情報の場所を指定する' );
+		$this->assertStringContainsString( 'oauth.authServerMetadataUrl', $lines[4], 'Claude Code の設定名も伝える' );
+	}
+
+	/**
+	 * 画面に、メッセージの欄とコピーボタン（コピー元つき）が出る.
+	 *
+	 * @return void
+	 */
+	public function test_render_connections_page_has_message_and_copy_targets() {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		update_option( 'blogname', 'Test & "Site" <b>' );
+
+		ob_start();
+		vk_ai_connect_render_connections_page();
+		$html = ob_get_clean();
+
+		$this->assertStringContainsString( '<textarea id="vk-ai-connect-message"', $html, 'メッセージの欄がある' );
+		$this->assertStringContainsString( 'readonly', $html, '読み取り専用' );
+		$this->assertStringContainsString( 'Test &amp; &quot;Site&quot; &lt;b&gt;', $html, '引用符と < を含むサイト名が、無害化されて入る' );
+		$this->assertStringNotContainsString( '<b>', $html, 'サイト名のタグが、そのまま出ない' );
+		$this->assertSame( 2, substr_count( $html, 'aria-describedby=' ), 'コピーボタンごとに、コピー元を結ぶ' );
+		$this->assertStringContainsString( 'data-target="vk-ai-connect-message"', $html, 'メッセージのコピーボタン' );
+		$this->assertStringContainsString( 'data-target="vk-ai-connect-address"', $html, 'アドレスのコピーボタン' );
+		$this->assertSame( 2, substr_count( $html, 'role="status"' ), '読み上げ領域がボタンごとにある' );
 	}
 }

@@ -1,25 +1,40 @@
 /**
- * 「ユーザー > AI との接続」画面: アドレスのコピーと、接続を切る前の確認。
+ * 「ユーザー > AI との接続」画面: メッセージ・アドレスのコピーと、接続を切る前の確認。
  */
 ( function () {
 	'use strict';
 
-	// アドレスのコピー。結果は読み上げ領域に出す。
-	var copyButton = document.querySelector( '.vk-ai-connect-copy' );
-	if ( copyButton ) {
+	// コピー。ボタンの data-target に書いた id の入力欄（input / textarea）を、コピーする。結果は読み上げ領域に出す。
+	// 最後に押されたコピーの番号。先に押したコピーが遅れて終わっても、古い結果を表示しないために使う。
+	var latestCopyId = 0;
+	document.querySelectorAll( '.vk-ai-connect-copy' ).forEach( function ( copyButton ) {
 		copyButton.addEventListener( 'click', function () {
-			var input = document.getElementById( 'vk-ai-connect-address' );
-			var status = document.querySelector( '.vk-ai-connect-copy-status' );
+			var source = document.getElementById( copyButton.dataset.target );
+			var copyId = ++latestCopyId;
+			var status = copyButton.parentNode.querySelector( '.vk-ai-connect-copy-status' );
 			var show = function ( message ) {
+				if ( copyId !== latestCopyId ) {
+					return;
+				}
 				if ( status ) {
 					status.textContent = message;
 				}
 			};
-			input.focus();
-			input.select();
+			// もう一方のボタンの結果が残らないよう、ほかの読み上げ領域を空にする。
+			document.querySelectorAll( '.vk-ai-connect-copy-status' ).forEach( function ( other ) {
+				if ( other !== status ) {
+					other.textContent = '';
+				}
+			} );
+			if ( ! source ) {
+				show( copyButton.dataset.failed );
+				return;
+			}
+			source.focus();
+			source.select();
 
 			if ( navigator.clipboard && navigator.clipboard.writeText ) {
-				navigator.clipboard.writeText( input.value ).then(
+				navigator.clipboard.writeText( source.value ).then(
 					function () {
 						show( copyButton.dataset.copied );
 					},
@@ -27,16 +42,32 @@
 						show( copyButton.dataset.failed );
 					}
 				);
+				// 選択は残したまま、フォーカスはボタンに戻す。
+				copyButton.focus();
 				return;
 			}
 
 			// clipboard API が使えない環境（http のサイトなど）の代わり。
+			// 選択した状態でコピーを実行してから、成否にかかわらずフォーカスをボタンに戻す。
 			try {
 				show( document.execCommand( 'copy' ) ? copyButton.dataset.copied : copyButton.dataset.failed );
 			} catch ( e ) {
 				show( copyButton.dataset.failed );
 			}
+			copyButton.focus();
 		} );
+	} );
+
+	// メッセージの欄の高さを、内容に合わせる。field-sizing: content が使えるブラウザは CSS に任せ、使えないブラウザだけここで決める。
+	var message = document.getElementById( 'vk-ai-connect-message' );
+	if ( message && ! ( window.CSS && CSS.supports && CSS.supports( 'field-sizing', 'content' ) ) ) {
+		var fit = function () {
+			message.style.height = 'auto';
+			message.style.height = message.scrollHeight + message.offsetHeight - message.clientHeight + 'px';
+		};
+		fit();
+		window.addEventListener( 'resize', fit );
+		window.addEventListener( 'load', fit );
 	}
 
 	// 接続を切る前の確認。キャンセルしたら送信しない。
