@@ -93,9 +93,9 @@ msgstr "チーム（組織）のアカウント: 管理者が「組織設定 > �
 msgid "To reduce the approvals asked for each use of a tool, set it to \"Always allow\". On a personal account, use \"Plugins > the added connector > Permissions\". On a team account, an administrator sets it in \"Organization settings > Connectors > the added connector > Tool permissions\"."
 msgstr "ツールを使うたびの承認を減らしたいときは、「常に許可」にします。個人のアカウントは「プラグイン > 追加したコネクタ > 権限」、チームのアカウントは管理者が「組織設定 > コネクタ > 追加したコネクタ > ツールの権限」で設定します。"
 
-#. translators: %s: the host name of this site (for example, example.com).
-msgid "On a personal account, to have Claude register a large image such as a photo (about 100 KB or more), add this site's domain (for example, %s) to \"Settings > Capabilities > Allowed websites\" in Claude. Registration may take a few minutes."
-msgstr "個人のアカウントで写真などの大きめの画像（約 100KB 以上）を Claude に登録させるときは、Claude の「設定 > 機能 > 許可ウェブサイト」にこのサイトのドメイン（例: %s）を追加してください。登録には数分かかることがあります。"
+#. translators: %s: the host name of this site (example.com).
+msgid "On a personal account, to have Claude register a large image such as a photo (about 100 KB or more), add this site's domain (%s) to \"Settings > Capabilities > Allowed websites\" in Claude. Registering the image may take a few minutes."
+msgstr "個人のアカウントで写真などの大きめの画像（約 100KB 以上）を Claude に登録させるときは、Claude の「設定 > 機能 > 許可ウェブサイト」にこのサイトのドメイン（%s）を追加してください。画像の登録には数分かかることがあります。"
 
 msgid "After you allow, if a screen such as \"Authentication complete\" appears in the browser, you can close it."
 msgstr "許可のあと、ブラウザに「Authentication complete」などの画面が出たら、閉じて構いません。"

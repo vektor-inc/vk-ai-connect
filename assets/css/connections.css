@@ -3,6 +3,13 @@
 	max-width: 720px;
 }
 
+/* 画面名の引用が語の途中（「コネク／タ」など）で改行されないよう、文節で折り返す */
+.vk-ai-connect-description,
+.vk-ai-connect-steps li,
+.vk-ai-connect-notes li {
+	word-break: auto-phrase;
+}
+
 .vk-ai-connect-copy-row {
 	display: flex;
 	flex-wrap: wrap;

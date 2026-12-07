@@ -394,8 +394,8 @@ function vk_ai_connect_render_connections_page() {
 			<p class="vk-ai-connect-description">
 				<?php
 				printf(
-					/* translators: %s: the host name of this site (for example, example.com). */
-					esc_html__( 'On a personal account, to have Claude register a large image such as a photo (about 100 KB or more), add this site\'s domain (for example, %s) to "Settings > Capabilities > Allowed websites" in Claude. Registration may take a few minutes.', 'vk-ai-connect' ),
+					/* translators: %s: the host name of this site (example.com). */
+					esc_html__( 'On a personal account, to have Claude register a large image such as a photo (about 100 KB or more), add this site\'s domain (%s) to "Settings > Capabilities > Allowed websites" in Claude. Registering the image may take a few minutes.', 'vk-ai-connect' ),
 					esc_html( vk_ai_connect_get_site_host() )
 				);
 				?>
