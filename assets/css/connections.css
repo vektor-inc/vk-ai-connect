@@ -35,10 +35,14 @@
 	max-width: 720px;
 }
 
-/* 共通の補足。次の節の見出し（h2）との間を、節の中の間隔より広く取る */
+/* 最後の区切りは、次の節の見出し（h2）との間を、区切りの間より広く取る（親グループ間 > 同列グループ間） */
+.vk-ai-connect-section-last {
+	margin-bottom: 44px;
+}
+
 .vk-ai-connect-notes {
 	max-width: 720px;
-	margin-bottom: 28px;
+	margin: 0;
 }
 
 .vk-ai-connect-copy-row input {

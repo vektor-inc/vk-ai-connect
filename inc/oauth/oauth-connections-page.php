@@ -63,7 +63,8 @@ function vk_ai_connect_is_insecure_address( $url ) {
 /**
  * OAuth の issuer（認証サーバーの名前になる URL）を返す.
  *
- * ライブラリ wp-media/mcp-oauth が、認証情報（AS Metadata）の issuer に出す値と同じく home_url() を使う.
+ * ライブラリ wp-media/mcp-oauth が、認証情報（AS Metadata）の issuer に出す値（home_url()）の、末尾のスラッシュを外したもの.
+ * ライブラリの値は home_url() そのままなので、末尾のスラッシュだけが違うことがある.
  *
  * @return string issuer の URL（末尾のスラッシュなし）.
  */
@@ -360,19 +361,19 @@ function vk_ai_connect_render_connections_page() {
 			<p class="vk-ai-connect-description"><?php esc_html_e( 'Paste this message into the AI. The AI connects itself, and you only choose "Allow" in your browser.', 'vk-ai-connect' ); ?></p>
 			<div class="vk-ai-connect-copy-row">
 				<label for="vk-ai-connect-message" class="screen-reader-text"><?php esc_html_e( 'Message to paste into the AI', 'vk-ai-connect' ); ?></label>
-				<textarea id="vk-ai-connect-message" class="large-text code" rows="9" readonly><?php echo esc_textarea( $message ); ?></textarea>
-				<button type="button" class="button vk-ai-connect-copy" data-target="vk-ai-connect-message" data-copied="<?php esc_attr_e( 'Copied.', 'vk-ai-connect' ); ?>" data-failed="<?php esc_attr_e( 'Could not copy. Please select the text and copy it.', 'vk-ai-connect' ); ?>"><?php esc_html_e( 'Copy', 'vk-ai-connect' ); ?></button>
+				<textarea id="vk-ai-connect-message" class="large-text code" rows="7" readonly><?php echo esc_textarea( $message ); ?></textarea>
+				<button type="button" class="button vk-ai-connect-copy" data-target="vk-ai-connect-message" aria-describedby="vk-ai-connect-message" data-copied="<?php esc_attr_e( 'Copied.', 'vk-ai-connect' ); ?>" data-failed="<?php esc_attr_e( 'Could not copy. Please select the text and copy it.', 'vk-ai-connect' ); ?>"><?php esc_html_e( 'Copy', 'vk-ai-connect' ); ?></button>
 				<span class="vk-ai-connect-copy-status" role="status" aria-live="polite"></span>
 			</div>
 		</section>
 
 		<section class="vk-ai-connect-section">
 			<h3><?php esc_html_e( 'Claude app', 'vk-ai-connect' ); ?></h3>
-			<p class="vk-ai-connect-description"><?php esc_html_e( 'Add this address as a connector yourself. The AI in a chat cannot add it.', 'vk-ai-connect' ); ?></p>
+			<p class="vk-ai-connect-description"><?php esc_html_e( 'In claude.ai or the desktop app, add this address as a connector yourself. The AI in a chat cannot add it.', 'vk-ai-connect' ); ?></p>
 			<div class="vk-ai-connect-copy-row">
 				<label for="vk-ai-connect-address" class="screen-reader-text"><?php esc_html_e( 'Address to give to the AI', 'vk-ai-connect' ); ?></label>
 				<input type="text" id="vk-ai-connect-address" class="regular-text code" readonly value="<?php echo esc_url( $address ); ?>">
-				<button type="button" class="button vk-ai-connect-copy" data-target="vk-ai-connect-address" data-copied="<?php esc_attr_e( 'Copied.', 'vk-ai-connect' ); ?>" data-failed="<?php esc_attr_e( 'Could not copy. Please select the address and copy it.', 'vk-ai-connect' ); ?>"><?php esc_html_e( 'Copy', 'vk-ai-connect' ); ?></button>
+				<button type="button" class="button vk-ai-connect-copy" data-target="vk-ai-connect-address" aria-describedby="vk-ai-connect-address" data-copied="<?php esc_attr_e( 'Copied.', 'vk-ai-connect' ); ?>" data-failed="<?php esc_attr_e( 'Could not copy. Please select the address and copy it.', 'vk-ai-connect' ); ?>"><?php esc_html_e( 'Copy', 'vk-ai-connect' ); ?></button>
 				<span class="vk-ai-connect-copy-status" role="status" aria-live="polite"></span>
 			</div>
 			<ul class="ul-disc vk-ai-connect-steps">
@@ -382,10 +383,13 @@ function vk_ai_connect_render_connections_page() {
 			<p class="vk-ai-connect-description"><?php esc_html_e( 'To reduce the approvals asked for each use of a tool, an administrator can set it in "Organization settings > Connectors > the connector > Tools".', 'vk-ai-connect' ); ?></p>
 		</section>
 
-		<ul class="ul-disc vk-ai-connect-notes">
-			<li><?php esc_html_e( 'After you allow, if a screen such as "Authentication complete" appears in the browser, you can close it.', 'vk-ai-connect' ); ?></li>
-			<li><?php esc_html_e( 'Right after connecting, restart the AI or start a new conversation to use the tools.', 'vk-ai-connect' ); ?></li>
-		</ul>
+		<section class="vk-ai-connect-section vk-ai-connect-section-last">
+			<h3><?php esc_html_e( 'After connecting', 'vk-ai-connect' ); ?></h3>
+			<ul class="ul-disc vk-ai-connect-notes">
+				<li><?php esc_html_e( 'After you allow, if a screen such as "Authentication complete" appears in the browser, you can close it.', 'vk-ai-connect' ); ?></li>
+				<li><?php esc_html_e( 'Right after connecting, restart the AI or start a new conversation to use the tools.', 'vk-ai-connect' ); ?></li>
+			</ul>
+		</section>
 
 		<h2><?php esc_html_e( 'Connected AI', 'vk-ai-connect' ); ?></h2>
 		<?php if ( empty( $connections ) ) : ?>

@@ -755,7 +755,7 @@ class OauthConnectionsTest extends WP_UnitTestCase {
 	 */
 	public function test_render_connections_page_has_message_and_copy_targets() {
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
-		update_option( 'blogname', 'Test & Site' );
+		update_option( 'blogname', 'Test & "Site" <b>' );
 
 		ob_start();
 		vk_ai_connect_render_connections_page();
@@ -763,7 +763,9 @@ class OauthConnectionsTest extends WP_UnitTestCase {
 
 		$this->assertStringContainsString( '<textarea id="vk-ai-connect-message"', $html, 'メッセージの欄がある' );
 		$this->assertStringContainsString( 'readonly', $html, '読み取り専用' );
-		$this->assertStringContainsString( 'Test &amp; Site', $html, 'サイト名が文字化けせず入る' );
+		$this->assertStringContainsString( 'Test &amp; &quot;Site&quot; &lt;b&gt;', $html, '引用符と < を含むサイト名が、無害化されて入る' );
+		$this->assertStringNotContainsString( '<b>', $html, 'サイト名のタグが、そのまま出ない' );
+		$this->assertSame( 2, substr_count( $html, 'aria-describedby=' ), 'コピーボタンごとに、コピー元を結ぶ' );
 		$this->assertStringContainsString( 'data-target="vk-ai-connect-message"', $html, 'メッセージのコピーボタン' );
 		$this->assertStringContainsString( 'data-target="vk-ai-connect-address"', $html, 'アドレスのコピーボタン' );
 		$this->assertSame( 2, substr_count( $html, 'role="status"' ), '読み上げ領域がボタンごとにある' );

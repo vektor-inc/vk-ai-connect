@@ -20,6 +20,8 @@
 			}
 			source.focus();
 			source.select();
+			// 読み上げ領域の結果を続けて聞けるよう、フォーカスはボタンに戻す。
+			copyButton.focus();
 
 			if ( navigator.clipboard && navigator.clipboard.writeText ) {
 				navigator.clipboard.writeText( source.value ).then(

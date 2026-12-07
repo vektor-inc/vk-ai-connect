@@ -78,8 +78,11 @@ msgstr "コピーできませんでした。文章を選択して、手動でコ
 msgid "Claude app"
 msgstr "Claude のアプリ"
 
-msgid "Add this address as a connector yourself. The AI in a chat cannot add it."
-msgstr "このアドレスを、ご自身でコネクタとして追加してください。チャットの中の AI は追加できません。"
+msgid "In claude.ai or the desktop app, add this address as a connector yourself. The AI in a chat cannot add it."
+msgstr "claude.ai・デスクトップアプリで、このアドレスをご自身でコネクタとして追加してください。チャットの中の AI は追加できません。"
+
+msgid "After connecting"
+msgstr "つないだあと"
 
 msgid "Personal (Pro, Max): In \"Settings > Connectors > Add custom connector\", paste the address. Then choose \"Connect\", log in and allow."
 msgstr "個人（Pro・Max）: 「設定 > コネクタ > カスタムコネクタを追加」にアドレスを貼ります。そのあと「連携」を押して、ログインして許可します。"
@@ -88,25 +91,25 @@ msgid "Team (Team, Enterprise): An administrator adds the address in \"Organizat
 msgstr "チーム（Team・Enterprise）: 管理者が「組織の設定 > コネクタ」にアドレスを追加し、そのあと各メンバーが「連携」を押します。"
 
 msgid "To reduce the approvals asked for each use of a tool, an administrator can set it in \"Organization settings > Connectors > the connector > Tools\"."
-msgstr "道具を使うたびの承認を減らしたいときは、管理者が「組織の設定 > コネクタ > 対象のコネクタ > ツール」で設定します。"
+msgstr "ツールを使うたびの承認を減らしたいときは、管理者が「組織の設定 > コネクタ > 対象のコネクタ > ツール」で設定します。"
 
 msgid "After you allow, if a screen such as \"Authentication complete\" appears in the browser, you can close it."
 msgstr "許可のあと、ブラウザに「Authentication complete」などの画面が出たら、閉じて構いません。"
 
 msgid "Right after connecting, restart the AI or start a new conversation to use the tools."
-msgstr "つないだ直後は、AI を起動し直すか、新しい会話を始めると、道具が使えます。"
+msgstr "つないだ直後は、AI を起動し直すか、新しい会話を始めると、ツールが使えます。"
 
 msgid "I want to connect my WordPress site \"%s\" as an MCP server so that I can use it."
 msgstr "WordPress サイト「%s」を、MCP サーバーとしてつないで使えるようにしたいです。"
 
 msgid "Server address: %s"
-msgstr "窓口のアドレス: %s"
+msgstr "MCP サーバーのアドレス: %s"
 
 msgid "Authentication is OAuth (log in to WordPress in the browser and press \"Allow\")."
 msgstr "認証は OAuth です（ブラウザで WordPress にログインして「許可する」を押す方式）。"
 
 msgid "After connecting, use the tools of this MCP server, not browser operation, to read and write posts on this site."
-msgstr "つないだあと、このサイトの記事の読み書きには、ブラウザ操作ではなく、この MCP サーバーの道具を使ってください。"
+msgstr "つないだあと、このサイトの記事の読み書きには、ブラウザ操作ではなく、この MCP サーバーのツールを使ってください。"
 
 msgid "This site is in a subdirectory, so the authentication information may not be found automatically. In that case, specify %s as the location of the authentication information (oauth.authServerMetadataUrl in Claude Code)."
 msgstr "このサイトはサブディレクトリにあるため、認証情報が自動で見つからないことがあります。その場合は、認証情報の場所として %s を指定してください（Claude Code では oauth.authServerMetadataUrl）。"
