@@ -206,7 +206,7 @@ function vk_ai_connect_register_post_abilities() {
 				' ',
 				array(
 					__( 'Publishes a post that is a draft or pending review, and returns its ID, status, edit URL, preview URL and public URL.', 'vk-ai-connect' ),
-					__( 'The post goes live on the site immediately. Posts that are already published, scheduled, private or in the trash are refused.', 'vk-ai-connect' ),
+					__( 'The post goes live on the site immediately. Posts that are already published, scheduled, private or in the trash are refused, and so is a draft whose date is set in the future.', 'vk-ai-connect' ),
 					__( 'It cannot schedule a post or unpublish one. If the post has no date yet, WordPress sets the publish date to now.', 'vk-ai-connect' ),
 					__( 'The connected user must be allowed to edit the post and to publish posts of its type; for example a Contributor cannot.', 'vk-ai-connect' ),
 					__( 'Confirm with the person before calling it, and call get-post first to check the content.', 'vk-ai-connect' ),
@@ -538,6 +538,19 @@ function vk_ai_connect_publish_post( $input ) {
 		);
 	}
 
+	// 日時が未来に設定された記事は、公開すると WordPress 本体が予約投稿に変えてしまう。予約はしない仕様のため、変更せずに断る.
+	if ( vk_ai_connect_is_scheduled_date( $post ) ) {
+		return vk_ai_connect_error(
+			'post_date_in_future',
+			sprintf(
+				/* translators: 1: post ID, 2: publish date (UTC). */
+				__( 'The post %1$d has its date set in the future (%2$s UTC), so publishing it would only schedule it, and this tool does not schedule posts. Nothing was changed. Ask a person to schedule it or change its date in the editor.', 'vk-ai-connect' ),
+				$post->ID,
+				$post->post_date_gmt
+			)
+		);
+	}
+
 	// 日付が未設定の下書きの公開日時は、WordPress 本体に任せる.
 	$result = wp_update_post(
 		array(
@@ -550,11 +563,40 @@ function vk_ai_connect_publish_post( $input ) {
 		return $result;
 	}
 
+	// 他のプラグインのフィルターなどで公開されなかったときに、成功と報告しない.
+	if ( 'publish' !== get_post_status( $post->ID ) ) {
+		return vk_ai_connect_error(
+			'publish_failed',
+			sprintf(
+				/* translators: %d: post ID. */
+				__( 'The post %d could not be confirmed as published. Check the post in the admin screen, or ask a person to publish it.', 'vk-ai-connect' ),
+				$post->ID
+			),
+			500
+		);
+	}
+
 	$permalink = get_permalink( $post->ID );
 	return array_merge(
 		vk_ai_connect_format_post_summary( $post->ID ),
 		array( 'permalink' => $permalink ? $permalink : '' )
 	);
+}
+
+/**
+ * 記事の日時が、公開すると予約投稿になる未来に設定されているかを返す.
+ *
+ * 日付が未設定の下書き（post_date_gmt が 0000-00-00 00:00:00）は、公開時に WordPress が今の日時を入れるため対象外.
+ *
+ * @param WP_Post $post 記事.
+ * @return bool 予約投稿になる日時なら true.
+ */
+function vk_ai_connect_is_scheduled_date( $post ) {
+	if ( empty( $post->post_date_gmt ) || 0 === strpos( $post->post_date_gmt, '0000-00-00' ) ) {
+		return false;
+	}
+	$timestamp = strtotime( $post->post_date_gmt . ' UTC' );
+	return false !== $timestamp && $timestamp - time() >= MINUTE_IN_SECONDS;
 }
 
 /**
@@ -571,14 +613,15 @@ function vk_ai_connect_can_trash_post_input( $input = null ) {
 /**
  * 現在のユーザーが削除してよい、AI の扱える対象の記事を取得する.
  *
- * 添付ファイルなど、AI の扱える投稿タイプでない記事は対象外.
+ * 添付ファイル（許可リストに加えられていても）と、AI の扱える投稿タイプでない記事は対象外.
  *
  * @param int $post_id 記事 ID.
  * @return WP_Post|WP_Error 記事。無い・対象外・削除の権限が無いときは同じ文言のエラー.
  */
 function vk_ai_connect_get_trashable_post( $post_id ) {
 	$post = get_post( (int) $post_id );
-	if ( ! $post || ! vk_ai_connect_is_allowed_post_type( $post->post_type ) || ! current_user_can( 'delete_post', $post->ID ) ) {
+	// 添付ファイルは、許可リストの設定にかかわらずゴミ箱の対象外にする.
+	if ( ! $post || 'attachment' === $post->post_type || ! vk_ai_connect_is_allowed_post_type( $post->post_type ) || ! current_user_can( 'delete_post', $post->ID ) ) {
 		return vk_ai_connect_error(
 			'post_not_deletable',
 			sprintf(
@@ -630,7 +673,7 @@ function vk_ai_connect_trash_post( $input ) {
 			'post_in_trash',
 			sprintf(
 				/* translators: %d: post ID. */
-				__( 'The post %d is already in the trash. Nothing was changed.', 'vk-ai-connect' ),
+				__( 'The post %d is already in the trash. Nothing was changed and no action is needed.', 'vk-ai-connect' ),
 				$post->ID
 			)
 		);
@@ -643,13 +686,15 @@ function vk_ai_connect_trash_post( $input ) {
 	}
 
 	$previous_status = $post->post_status;
-	$trashed         = wp_trash_post( $post->ID );
-	if ( ! $trashed ) {
+	wp_trash_post( $post->ID );
+
+	// フィルターなどで移されなかったときに、成功と報告しないよう、実際の状態を読み直して確かめる.
+	if ( 'trash' !== get_post_status( $post->ID ) ) {
 		return vk_ai_connect_error(
 			'trash_failed',
 			sprintf(
 				/* translators: %d: post ID. */
-				__( 'The post %d could not be moved to the trash. Nothing was changed.', 'vk-ai-connect' ),
+				__( 'The post %d could not be confirmed as moved to the trash. Check the post in the admin screen, or ask a person to move it to the trash.', 'vk-ai-connect' ),
 				$post->ID
 			),
 			500

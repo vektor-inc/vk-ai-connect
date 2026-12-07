@@ -22,15 +22,16 @@ AI ができることは、つないだ WordPress ユーザーが管理画面で
   - 必要な権限: その記事を編集する権限（`edit_post`）
 - `publish-post`: 下書き・レビュー待ちの記事を公開する。入力は記事の ID だけ
   - 必要な権限: その記事を編集する権限（`edit_post`）と、その投稿タイプの記事を公開する権限（投稿タイプの `cap->publish_posts`。投稿・固定ページでは `publish_posts`・`publish_pages`）。寄稿者は、この権限が無いため公開できない
-  - 状態が下書き（`draft`）・レビュー待ち（`pending`）の記事だけ公開する。公開済み・予約・非公開・ゴミ箱の記事は、理由を添えて断る
+  - 状態が下書き（`draft`）・レビュー待ち（`pending`）の記事だけ公開する。公開済み・予約・非公開・ゴミ箱の記事は、理由を添えて断る。日時が未来に設定された下書き・レビュー待ち（公開すると予約投稿になるもの）も、変更せずに断る
   - 公開は `wp_update_post` で状態を `publish` にするだけ。日付が未設定の下書きの公開日時は WordPress 本体に任せる
   - 返すもの: ID・投稿タイプ・状態・編集画面 URL・プレビュー URL・公開 URL（`permalink`）
   - 印（annotations）: `destructive: true`、`idempotent: true`
 - `trash-post`: 記事をゴミ箱に移す。入力は記事の ID だけ
   - 必要な権限: その記事を削除する権限（`delete_post`）
-  - このプラグインが扱う投稿タイプ（`vk_ai_connect_get_allowed_post_types()`）の記事だけ。添付ファイル（画像など）は対象外
+  - このプラグインが扱う投稿タイプ（`vk_ai_connect_get_allowed_post_types()`）の記事だけ。添付ファイル（画像など）は、許可リスト（フィルター `vk_ai_connect_allowed_post_types`）の設定にかかわらず対象外
   - すでにゴミ箱にある記事は断る
   - サイトの設定でゴミ箱が無効（`EMPTY_TRASH_DAYS` が 0）だと、WordPress の `wp_trash_post()` は記事を完全に削除してしまう。そのため、移さずに断る。判定は `vk_ai_connect_check_trash_enabled()`（テストでは日数を引数で渡せる）
+  - 移したあとに状態を読み直し、実際にゴミ箱にあるときだけ成功を返す（フィルターなどで移されなかったときは失敗として返す）
   - 返すもの: ID・投稿タイプ・移す前の状態・移したあとの状態（`trash`）・元に戻す方法の案内（管理画面のゴミ箱から復元すると、下書きとして戻る）
   - 印（annotations）: `destructive: true`、`idempotent: false`
 - `upload-media` / `request-media-upload`: 画像を登録する（小さい画像は直接、大きい画像は送り先の URL を発行して送る）

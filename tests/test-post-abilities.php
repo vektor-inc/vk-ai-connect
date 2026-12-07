@@ -870,4 +870,148 @@ class PostAbilitiesTest extends WP_UnitTestCase {
 			$this->assertSame( $case['expected'], $this->error_code( vk_ai_connect_check_trash_enabled( ...$case['args'] ) ), $case['test_condition_name'] );
 		}
 	}
+
+	/**
+	 * 道具 publish-post のテスト（日時・状態・入力・権限の境界）.
+	 *
+	 * @return void
+	 */
+	public function test_vk_ai_connect_publish_post_boundaries() {
+		$this->login_as( 'editor' );
+		$future = gmdate( 'Y-m-d H:i:s', time() + DAY_IN_SECONDS );
+
+		// 日時が未来の下書き・レビュー待ちは、変更せずに断る.
+		foreach ( array( 'draft', 'pending' ) as $status ) {
+			$post_id = self::factory()->post->create(
+				array(
+					'post_status'   => $status,
+					'post_date'     => get_date_from_gmt( $future ),
+					'post_date_gmt' => $future,
+				)
+			);
+			$result  = $this->run_ability( 'vk-ai-connect/publish-post', array( 'id' => $post_id ) );
+			$this->assertSame( 'vk_ai_connect_post_date_in_future', $this->error_code( $result ), '未来の日時の ' . $status . ' => 断る' );
+			$this->assertSame( $status, get_post_status( $post_id ), '未来の日時の ' . $status . ' => 状態は変わらない' );
+			$this->assertSame( $future, get_post( $post_id )->post_date_gmt, '未来の日時の ' . $status . ' => 日時は変わらない' );
+		}
+
+		// 日付が未設定の下書きは、今の日時で即時に公開される.
+		$post_id = self::factory()->post->create(
+			array(
+				'post_status'   => 'draft',
+				'post_date_gmt' => '0000-00-00 00:00:00',
+			)
+		);
+		$result  = $this->run_ability( 'vk-ai-connect/publish-post', array( 'id' => $post_id ) );
+		$this->assertSame( '', $this->error_code( $result ), '日付未設定の下書き => 公開できる' );
+		$this->assertSame( 'publish', get_post_status( $post_id ), '日付未設定の下書き => 公開された' );
+
+		// 自動保存の下書き（auto-draft）は断る.
+		$auto_id = self::factory()->post->create( array( 'post_status' => 'auto-draft' ) );
+		$this->assertSame( 'vk_ai_connect_post_not_publishable', $this->error_code( $this->run_ability( 'vk-ai-connect/publish-post', array( 'id' => $auto_id ) ) ), 'auto-draft => 断る' );
+		$this->assertSame( 'auto-draft', get_post_status( $auto_id ), 'auto-draft => 状態は変わらない' );
+
+		// 入力の検証: id の欠落・0・配列・余分なプロパティ.
+		$draft_id = self::factory()->post->create( array( 'post_status' => 'draft' ) );
+		$inputs   = array(
+			'id の欠落'   => array(),
+			'id が 0'   => array( 'id' => 0 ),
+			'id が配列'   => array( 'id' => array( $draft_id ) ),
+			'余分なプロパティ' => array(
+				'id'     => $draft_id,
+				'status' => 'future',
+			),
+		);
+		foreach ( array( 'vk-ai-connect/publish-post', 'vk-ai-connect/trash-post' ) as $name ) {
+			foreach ( $inputs as $label => $input ) {
+				$this->assertWPError( $this->run_ability( $name, $input ), $name . ' : ' . $label . ' => 断る' );
+			}
+		}
+		$this->assertSame( 'draft', get_post_status( $draft_id ), '不正な入力 => 記事は変わらない' );
+
+		// 公開の権限と編集の権限を分けた投稿タイプ.
+		register_post_type(
+			'vkac_caps',
+			array(
+				'public'          => true,
+				'show_in_rest'    => true,
+				'supports'        => array( 'title', 'editor' ),
+				'capability_type' => array( 'vkcap', 'vkcaps' ),
+				'map_meta_cap'    => true,
+			)
+		);
+		try {
+			$editor_only = self::factory()->user->create( array( 'role' => 'subscriber' ) );
+			$publisher   = self::factory()->user->create( array( 'role' => 'subscriber' ) );
+			foreach ( array( 'edit_vkcaps', 'edit_others_vkcaps' ) as $cap ) {
+				get_userdata( $editor_only )->add_cap( $cap );
+				get_userdata( $publisher )->add_cap( $cap );
+			}
+			get_userdata( $publisher )->add_cap( 'publish_vkcaps' );
+
+			$post_id = self::factory()->post->create(
+				array(
+					'post_type'   => 'vkac_caps',
+					'post_status' => 'draft',
+				)
+			);
+			wp_set_current_user( $editor_only );
+			$this->assertSame( 'vk_ai_connect_forbidden', $this->error_code( $this->run_ability( 'vk-ai-connect/publish-post', array( 'id' => $post_id ) ) ), '編集はできるが公開の権限が無い => 断る' );
+			$this->assertSame( 'draft', get_post_status( $post_id ), '公開の権限が無い => 状態は変わらない' );
+			wp_set_current_user( $publisher );
+			$this->assertSame( '', $this->error_code( $this->run_ability( 'vk-ai-connect/publish-post', array( 'id' => $post_id ) ) ), '編集と公開の権限がある => 公開できる' );
+
+			// 削除の権限を分けた場合.
+			$trash_id = self::factory()->post->create(
+				array(
+					'post_type'   => 'vkac_caps',
+					'post_status' => 'draft',
+				)
+			);
+			wp_set_current_user( $publisher );
+			$this->assertSame( 'vk_ai_connect_post_not_deletable', $this->error_code( $this->run_ability( 'vk-ai-connect/trash-post', array( 'id' => $trash_id ) ) ), '編集・公開はできるが削除の権限が無い => 断る' );
+			$this->assertSame( 'draft', get_post_status( $trash_id ), '削除の権限が無い => 状態は変わらない' );
+			// 現在のユーザーのオブジェクトに、削除の権限を足す.
+			wp_get_current_user()->add_cap( 'delete_vkcaps' );
+			wp_get_current_user()->add_cap( 'delete_others_vkcaps' );
+			$this->assertSame( '', $this->error_code( $this->run_ability( 'vk-ai-connect/trash-post', array( 'id' => $trash_id ) ) ), '削除の権限がある => 移せる' );
+		} finally {
+			unregister_post_type( 'vkac_caps' );
+		}
+	}
+
+	/**
+	 * 道具 trash-post のテスト（移せたか確かめる・添付ファイルは許可リストにかかわらず断る）.
+	 *
+	 * @return void
+	 */
+	public function test_vk_ai_connect_trash_post_guards() {
+		$this->login_as( 'administrator' );
+
+		// pre_trash_post が移動を止めたら、成功と報告しない.
+		$post_id = self::factory()->post->create( array( 'post_status' => 'publish' ) );
+		add_filter( 'pre_trash_post', '__return_true' );
+		$result = $this->run_ability( 'vk-ai-connect/trash-post', array( 'id' => $post_id ) );
+		remove_filter( 'pre_trash_post', '__return_true' );
+		$this->assertSame( 'vk_ai_connect_trash_failed', $this->error_code( $result ), '移動が止められた => 失敗として返す' );
+		$this->assertSame( 'publish', get_post_status( $post_id ), '移動が止められた => 公開のまま' );
+
+		// 添付ファイルを許可リストに足しても、断る.
+		$attachment_id = $this->create_attachment( 'image/png' );
+		$before_status = get_post_status( $attachment_id );
+		$add           = static function ( $allowed ) {
+			$allowed[] = 'attachment';
+			return $allowed;
+		};
+		add_filter( 'vk_ai_connect_allowed_post_types', $add );
+		$permission = vk_ai_connect_can_trash_post_input( array( 'id' => $attachment_id ) );
+		$executed   = vk_ai_connect_trash_post( array( 'id' => $attachment_id ) );
+		$ran        = $this->run_ability( 'vk-ai-connect/trash-post', array( 'id' => $attachment_id ) );
+		remove_filter( 'vk_ai_connect_allowed_post_types', $add );
+
+		$this->assertSame( 'vk_ai_connect_post_not_deletable', $this->error_code( $permission ), '許可リストに足した添付ファイル => 権限チェックで断る' );
+		$this->assertSame( 'vk_ai_connect_post_not_deletable', $this->error_code( $executed ), '許可リストに足した添付ファイル => 実行でも断る' );
+		$this->assertSame( 'vk_ai_connect_post_not_deletable', $this->error_code( $ran ), '許可リストに足した添付ファイル => 道具としても断る' );
+		$this->assertSame( $before_status, get_post_status( $attachment_id ), '添付ファイルは変わらない' );
+	}
 }

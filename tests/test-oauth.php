@@ -138,7 +138,7 @@ class OauthTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( '画像の登録', $text, '画像の登録ができると伝える' );
 		$this->assertStringContainsString( 'サイト名と WordPress のバージョンの取得', $text, 'サイト情報の取得ができると伝える' );
 		$this->assertStringContainsString( '公開中の記事も書き換えられ、書き換えた内容はすぐにサイトに反映されます', $text, '公開中の記事にも及ぶと伝える' );
-		$this->assertStringContainsString( '下書きの公開と、記事のゴミ箱への移動もできます。ただし、完全に削除することはできません。', $text, '公開とゴミ箱への移動ができ、完全な削除はできないと伝える' );
+		$this->assertStringContainsString( '下書きの公開（公開するとすぐにサイトに表示されます）と、記事のゴミ箱への移動もできます。ただし、完全に削除することはできません。', $text, '公開とゴミ箱への移動ができ、完全な削除はできないと伝える' );
 		$this->assertStringContainsString( 'あなたのユーザーの権限の範囲', $text, '権限の範囲を伝える' );
 		$this->assertStringNotContainsString( 'MCP', $text, '専門用語を使わない' );
 		$this->assertStringNotContainsString( 'アプリケーションパスワード', $text, '専門用語を使わない' );
@@ -175,7 +175,7 @@ class OauthTest extends WP_UnitTestCase {
 
 		// 日本語以外でも、公開中の記事に及ぶことは英語で伝わる.
 		$this->assertStringContainsString( 'Published posts can also be rewritten, and the changes appear on your site immediately.', vk_ai_connect_get_consent_text(), '英語の説明文にも書いてある' );
-		$this->assertStringContainsString( 'It can also publish drafts and move posts to the trash, but it cannot delete anything permanently.', vk_ai_connect_get_consent_text(), '公開とゴミ箱への移動も英語で伝わる' );
+		$this->assertStringContainsString( 'It can also publish drafts (a published post appears on your site immediately) and move posts to the trash, but it cannot delete anything permanently.', vk_ai_connect_get_consent_text(), '公開とゴミ箱への移動も英語で伝わる' );
 	}
 
 	/**
