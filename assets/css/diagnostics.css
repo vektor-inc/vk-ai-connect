@@ -43,11 +43,16 @@
 /* 項目の一覧
    ========================================================================== */
 
-/* 枠は一覧全体（情報のまとまり）にだけ付け、項目は区切り線で分ける */
+/* 枠は一覧全体（情報のまとまり）にだけ付け、項目どうしは間隔で分ける。
+   状態の列は一覧全体で共有し（subgrid）、どの状態・どの言語でも見出しの開始位置がそろう */
 .vk-ai-connect-diagnose-list {
+	display: grid;
+	grid-template-columns: max-content minmax(0, 1fr);
+	column-gap: 12px;
+	align-items: start;
 	max-width: 720px;
 	margin: 0 0 16px;
-	padding: 0;
+	padding: 12px 16px;
 	border: 1px solid #c3c4c7;
 	background: #fff;
 	list-style: none;
@@ -58,27 +63,26 @@
 }
 
 .vk-ai-connect-diagnose-item {
+	display: grid;
+	grid-template-columns: subgrid;
+	grid-column: 1 / -1;
 	margin: 0;
-	padding: 12px 16px;
 }
 
 .vk-ai-connect-diagnose-item + .vk-ai-connect-diagnose-item {
-	border-top: 1px solid #dcdcde;
+	margin-top: 16px;
 }
 
+/* 状態と見出しは、項目の列にそのまま並べる */
 .vk-ai-connect-diagnose-head {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: 4px 12px;
-	line-height: 1.4;
+	display: contents;
 }
 
 .vk-ai-connect-diagnose-state {
 	display: inline-flex;
 	align-items: center;
 	gap: 4px;
-	min-width: 11em;
+	line-height: 1.4;
 	white-space: nowrap;
 }
 
@@ -98,12 +102,14 @@
 
 .vk-ai-connect-diagnose-title {
 	min-width: 0;
+	line-height: 1.4;
 	word-break: auto-phrase;
 }
 
 /* 要確認の行の説明。何が起きているか → 次にやること の順に、見出しの行から少し離して並べる */
 .vk-ai-connect-diagnose-problem,
 .vk-ai-connect-diagnose-action {
+	grid-column: 1 / -1;
 	max-width: 640px;
 	margin: 8px 0 0;
 	line-height: 1.7;
@@ -134,17 +140,18 @@
 	display: none;
 }
 
-/* 高さは JavaScript が中身に合わせて決める（field-sizing は使わない）。長いときだけ欄の中をスクロールさせる */
+/* 高さは JavaScript が中身に合わせて決める（field-sizing の対応に頼らない）。診断の中身には上限があるので、欄の中のスクロールは作らない */
 .vk-ai-connect-diagnose-copy textarea {
 	field-sizing: fixed;
-	max-height: 40em;
-	overflow-y: auto;
 }
 
 /* 狭い幅では、状態を見出しの上の行にして、見出しを幅いっぱいに使う */
 @media screen and (max-width: 781px) {
+	.vk-ai-connect-diagnose-list {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
 	.vk-ai-connect-diagnose-state {
-		min-width: 0;
-		flex: 1 1 100%;
+		margin-bottom: 4px;
 	}
 }

@@ -85,7 +85,9 @@
 	function renderSummary( result ) {
 		summary.textContent = '';
 		var notice = createElement( 'div', 'notice inline notice-' + ( 'ok' === result.summary.status ? 'success' : 'warning' ) );
-		var paragraph = createElement( 'p', '', result.summary.message );
+		// まとめの文の {link} の位置に、画面名のリンクを入れる（要確認の行の「次にやること」と同じ仕組み）。
+		var paragraph = createElement( 'p' );
+		appendAction( paragraph, result.summary.message, result.summary.link );
 		var titles = {};
 		result.items.forEach( function ( item ) {
 			titles[ item.id ] = item.title;

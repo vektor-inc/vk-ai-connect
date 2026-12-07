@@ -42,6 +42,9 @@ msgstr "パーマリンク設定が「基本」のままだと、AI はつなげ
 msgid "Permalink Settings"
 msgstr "パーマリンク設定"
 
+msgid "General Settings"
+msgstr "一般設定"
+
 msgid "AI cannot connect while the permalink setting is \"Plain\". Please tell the site administrator."
 msgstr "パーマリンク設定が「基本」のままだと、AI はつなげません。サイトの管理者に伝えてください。"
 
@@ -454,8 +457,8 @@ msgstr[0] "この管理画面のアドレスとサイトのアドレスが違う
 msgid "This admin screen is open at %1$s, but the site is at %2$s, so this screen cannot send checks to the site."
 msgstr "この管理画面は %1$s で開いていますが、サイトのアドレスは %2$s なので、この画面からサイトへ確認を送れません。"
 
-msgid "Please open this admin screen at the same address as the site and run the diagnosis again. Also check that \"WordPress Address (URL)\" and \"Site Address (URL)\" in \"Settings > General\" are not different."
-msgstr "サイトのアドレスと同じアドレスでこの管理画面を開き直して、もう一度診断してください。あわせて、「設定 > 一般」の「WordPress アドレス (URL)」と「サイトアドレス (URL)」が食い違っていないかも見てください。"
+msgid "Please open this admin screen at the same address as the site and run the diagnosis again. Also check on the {link} screen that \"WordPress Address (URL)\" and \"Site Address (URL)\" are not different."
+msgstr "サイトのアドレスと同じアドレスでこの管理画面を開き直して、もう一度診断してください。あわせて、{link} の画面で、「WordPress アドレス (URL)」と「サイトアドレス (URL)」が食い違っていないかも見てください。"
 
 msgid "The address of the admin screen (%1$s) differs from the address of the site (%2$s), so it could not be checked from this screen."
 msgstr "管理画面のアドレス（%1$s）とサイトのアドレス（%2$s）が違うため、この画面からは確認できませんでした。"

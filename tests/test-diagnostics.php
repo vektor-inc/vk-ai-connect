@@ -1484,6 +1484,11 @@ class DiagnosticsTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'http://www.example.com', $message );
 		$this->assertStringContainsString( 'https://example.com', $message );
 		$this->assertStringContainsString( '"WordPress Address (URL)"', $message );
+		$this->assertStringContainsString( '{link}', $message, '一般設定へのリンクの位置を持つ' );
+		$this->assertStringContainsString( 'options-general.php', $result['summary']['link']['url'] );
+		$this->assertStringContainsString( 'ask the person who built the site', $message, '自分で直せないときの行き先を伝える' );
+		$this->assertStringNotContainsString( '{link}', $result['copy_text'], 'コピー用の文は画面名と URL に置き換える' );
+		$this->assertStringContainsString( 'options-general.php', $result['copy_text'] );
 		$this->assertStringNotContainsString( 'communication', $message );
 		$this->assertSame( 'warning', $result['summary']['status'] );
 
@@ -1566,5 +1571,17 @@ class DiagnosticsTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'cross_origin: true', $script, '別のアドレスへは送らない' );
 		$this->assertStringContainsString( 'window.location.origin + evaluateUrl.pathname', $script, '判定の送り先はこの画面のアドレス' );
 		$this->assertStringContainsString( 'fitCopyField();', $script, 'コピー欄の高さを中身に合わせる' );
+	}
+
+	/**
+	 * 項目の一覧の CSS が、状態の列を一覧で共有し、項目に枠を付けず、コピー欄の高さに上限を付けていないことのテスト.
+	 *
+	 * @return void
+	 */
+	public function test_diagnostics_stylesheet_layout() {
+		$css = file_get_contents( VK_AI_CONNECT_PATH . 'assets/css/diagnostics.css' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- 同梱の CSS を読むだけ。
+		$this->assertStringContainsString( 'subgrid', $css, '状態の列は一覧全体で共有する' );
+		$this->assertStringNotContainsString( 'border-top', $css, '項目の要素に枠を付けない' );
+		$this->assertStringNotContainsString( 'max-height', $css, 'コピー欄の高さに上限を付けない' );
 	}
 }

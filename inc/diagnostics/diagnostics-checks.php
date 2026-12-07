@@ -115,7 +115,7 @@ function vk_ai_connect_build_cross_origin_result( $id, $observation, $site_url )
 /**
  * 管理画面の画面へのリンク（ラベルと URL）を返す.
  *
- * @param string $screen 画面。permalink（パーマリンク設定）・plugins（プラグイン）.
+ * @param string $screen 画面。permalink（パーマリンク設定）・plugins（プラグイン）・general（一般設定）.
  * @return array label と url を持つ配列.
  */
 function vk_ai_connect_get_diagnostic_link( $screen ) {
@@ -123,6 +123,12 @@ function vk_ai_connect_get_diagnostic_link( $screen ) {
 		return array(
 			'label' => __( 'Plugins', 'vk-ai-connect' ),
 			'url'   => admin_url( 'plugins.php' ),
+		);
+	}
+	if ( 'general' === $screen ) {
+		return array(
+			'label' => __( 'General Settings', 'vk-ai-connect' ),
+			'url'   => admin_url( 'options-general.php' ),
 		);
 	}
 	return array(
@@ -629,7 +635,7 @@ function vk_ai_connect_check_authorization( $observation, $anonymous, $endpoint 
  * 診断の結果から、まとめの文と状態を作る.
  *
  * @param array[] $items 項目ごとの結果.
- * @return array status（ok か warning）・message・warning_ids（要確認の項目の ID）を持つ配列.
+ * @return array status（ok か warning）・message・warning_ids（要確認の項目の ID）・link（message の {link} の行き先。無ければ null）を持つ配列.
  */
 function vk_ai_connect_build_diagnostic_summary( $items ) {
 	$total       = count( $items );
@@ -676,7 +682,8 @@ function vk_ai_connect_build_diagnostic_summary( $items ) {
 			/* translators: 1: address of this admin screen, 2: address of the site. */
 			$sentences[] = sprintf( __( 'This admin screen is open at %1$s, but the site is at %2$s, so this screen cannot send checks to the site.', 'vk-ai-connect' ), $origins['admin'], $origins['site'] );
 		}
-		$sentences[] = __( 'Please open this admin screen at the same address as the site and run the diagnosis again. Also check that "WordPress Address (URL)" and "Site Address (URL)" in "Settings > General" are not different.', 'vk-ai-connect' );
+		$sentences[] = __( 'Please open this admin screen at the same address as the site and run the diagnosis again. Also check on the {link} screen that "WordPress Address (URL)" and "Site Address (URL)" are not different.', 'vk-ai-connect' );
+		$sentences[] = __( 'If you cannot change it yourself, please ask the person who built the site or manages it for you to look at this screen.', 'vk-ai-connect' );
 	}
 	if ( $unknown['unreachable'] > 0 ) {
 		$sentences[] = __( 'The "Login information (Authorization)" item can be checked after the "REST API (the entrance AI uses)" item is fixed.', 'vk-ai-connect' );
@@ -691,7 +698,22 @@ function vk_ai_connect_build_diagnostic_summary( $items ) {
 		'status'      => ( empty( $warning_ids ) && 0 === array_sum( $unknown ) ) ? 'ok' : 'warning',
 		'message'     => vk_ai_connect_join_sentences( $sentences ),
 		'warning_ids' => $warning_ids,
+		'link'        => $unknown['cross_origin'] > 0 ? vk_ai_connect_get_diagnostic_link( 'general' ) : null,
 	);
+}
+
+/**
+ * 文の中の {link} を、画面名と URL に置き換える（コピー用の文字列に使う）.
+ *
+ * @param string     $text 文。{link} を含むことがある.
+ * @param array|null $link label と url を持つリンク.
+ * @return string 置き換えた文.
+ */
+function vk_ai_connect_replace_link_placeholder( $text, $link ) {
+	if ( empty( $link ) ) {
+		return $text;
+	}
+	return str_replace( '{link}', $link['label'] . ' (' . $link['url'] . ')', $text );
 }
 
 /**
@@ -740,10 +762,7 @@ function vk_ai_connect_build_diagnostic_copy_text( $items, $summary, $site ) {
 	foreach ( $items as $item ) {
 		$lines[] = sprintf( '- [%1$s] %2$s', $labels[ $item['status'] ], $item['title'] );
 		if ( 'warning' === $item['status'] ) {
-			$action = $item['action'];
-			if ( ! empty( $item['link'] ) ) {
-				$action = str_replace( '{link}', $item['link']['label'] . ' (' . $item['link']['url'] . ')', $action );
-			}
+			$action  = vk_ai_connect_replace_link_placeholder( $item['action'], $item['link'] );
 			$lines[] = '  ' . $item['problem'];
 			$lines[] = '  ' . $action;
 		} elseif ( 'unknown' === $item['status'] ) {
@@ -779,6 +798,6 @@ function vk_ai_connect_evaluate_diagnostics( $observations, $state ) {
 	return array(
 		'items'     => $items,
 		'summary'   => $summary,
-		'copy_text' => vk_ai_connect_build_diagnostic_copy_text( $items, $summary['message'], $state['home_url'] ),
+		'copy_text' => vk_ai_connect_build_diagnostic_copy_text( $items, vk_ai_connect_replace_link_placeholder( $summary['message'], $summary['link'] ), $state['home_url'] ),
 	);
 }
