@@ -51,6 +51,7 @@ function vk_ai_connect_get_consent_text() {
 			__( 'If you choose "Allow", %1$s can do the following, within the permissions of your user.', 'vk-ai-connect' ),
 			__( 'Read posts (including drafts), create drafts, rewrite posts, upload images, and get the site name and WordPress version.', 'vk-ai-connect' ),
 			__( 'Published posts can also be rewritten, and the changes appear on your site immediately.', 'vk-ai-connect' ),
+			__( 'It can also publish drafts and move posts to the trash, but it cannot delete anything permanently.', 'vk-ai-connect' ),
 			__( 'You can disconnect it at any time from "Users" > "AI Connections" in the admin screen.', 'vk-ai-connect' ),
 			__( 'If you do not recognize this request, choose "Deny".', 'vk-ai-connect' ),
 		)

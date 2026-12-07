@@ -6,7 +6,7 @@
  */
 
 /**
- * 記事の取得・下書きの作成・記事の書き換え（get-post・create-draft・update-post）のテスト.
+ * 記事の取得・下書きの作成・書き換え・公開・ゴミ箱への移動（get-post・create-draft・update-post・publish-post・trash-post）のテスト.
  */
 class PostAbilitiesTest extends WP_UnitTestCase {
 
@@ -621,5 +621,253 @@ class PostAbilitiesTest extends WP_UnitTestCase {
 
 		$this->assertSame( $content, $result['content'], '更新して取得 => バックスラッシュがそのまま' );
 		$this->assertInstanceOf( stdClass::class, $result['terms'], '分類が無い場合も terms はオブジェクト' );
+	}
+
+	/**
+	 * 道具 publish-post のテスト.
+	 *
+	 * @return void
+	 */
+	public function test_vk_ai_connect_publish_post() {
+		$author_id = self::factory()->user->create( array( 'role' => 'author' ) );
+
+		// テストの配列.
+		$test_cases = array(
+			array(
+				'test_condition_name' => '投稿者が自分の下書きを公開 => 公開できる',
+				'role'                => '',
+				'user_id'             => $author_id,
+				'post_status'         => 'draft',
+				'expected'            => '',
+				'expected_status'     => 'publish',
+			),
+			array(
+				'test_condition_name' => '編集者が他人のレビュー待ちを公開 => 公開できる',
+				'role'                => 'editor',
+				'user_id'             => 0,
+				'post_status'         => 'pending',
+				'expected'            => '',
+				'expected_status'     => 'publish',
+			),
+			array(
+				'test_condition_name' => '寄稿者が自分の下書きを公開 => 公開の権限が無いので断る',
+				'role'                => 'contributor',
+				'user_id'             => 0,
+				'post_status'         => 'draft',
+				'expected'            => 'vk_ai_connect_forbidden',
+				'expected_status'     => 'draft',
+				'author_is_current'   => true,
+			),
+			array(
+				'test_condition_name' => '投稿者が他人の下書きを公開 => 編集できないので断る',
+				'role'                => 'author',
+				'user_id'             => 0,
+				'post_status'         => 'draft',
+				'expected'            => 'vk_ai_connect_post_not_editable',
+				'expected_status'     => 'draft',
+			),
+			array(
+				'test_condition_name' => '公開済みの記事 => 断る',
+				'role'                => 'editor',
+				'user_id'             => 0,
+				'post_status'         => 'publish',
+				'expected'            => 'vk_ai_connect_post_not_publishable',
+				'expected_status'     => 'publish',
+			),
+			array(
+				'test_condition_name' => '予約の記事 => 断る',
+				'role'                => 'editor',
+				'user_id'             => 0,
+				'post_status'         => 'future',
+				'expected'            => 'vk_ai_connect_post_not_publishable',
+				'expected_status'     => 'future',
+			),
+			array(
+				'test_condition_name' => '非公開の記事 => 断る',
+				'role'                => 'editor',
+				'user_id'             => 0,
+				'post_status'         => 'private',
+				'expected'            => 'vk_ai_connect_post_not_publishable',
+				'expected_status'     => 'private',
+			),
+			array(
+				'test_condition_name' => 'ゴミ箱の記事 => 断る',
+				'role'                => 'editor',
+				'user_id'             => 0,
+				'post_status'         => 'trash',
+				'expected'            => 'vk_ai_connect_post_not_publishable',
+				'expected_status'     => 'trash',
+			),
+		);
+
+		foreach ( $test_cases as $case ) {
+			$args = array(
+				'post_author' => $author_id,
+				'post_status' => $case['post_status'],
+			);
+			if ( 'future' === $case['post_status'] ) {
+				$args['post_date'] = gmdate( 'Y-m-d H:i:s', time() + DAY_IN_SECONDS );
+			}
+			if ( $case['user_id'] ) {
+				wp_set_current_user( $case['user_id'] );
+			} else {
+				$current_id = $this->login_as( $case['role'] );
+				if ( ! empty( $case['author_is_current'] ) ) {
+					$args['post_author'] = $current_id;
+				}
+			}
+			$post_id = self::factory()->post->create( $args );
+
+			$result = $this->run_ability( 'vk-ai-connect/publish-post', array( 'id' => $post_id ) );
+			$this->assertSame( $case['expected'], $this->error_code( $result ), $case['test_condition_name'] );
+			$this->assertSame( $case['expected_status'], get_post_status( $post_id ), $case['test_condition_name'] . ' : 記事の状態' );
+			if ( '' === $case['expected'] ) {
+				$this->assertSame( 'publish', $result['status'], $case['test_condition_name'] . ' : 戻り値の状態' );
+				$this->assertSame( get_permalink( $post_id ), $result['permalink'], $case['test_condition_name'] . ' : 公開 URL' );
+				$this->assertNotSame( '', $result['edit_url'], $case['test_condition_name'] . ' : 編集画面 URL' );
+			}
+		}
+
+		// 存在しない ID、対象外の投稿タイプ、入力の検証.
+		$this->login_as( 'administrator' );
+		$block_id = self::factory()->post->create(
+			array(
+				'post_type'   => 'wp_block',
+				'post_status' => 'draft',
+			)
+		);
+		$this->assertSame( 'vk_ai_connect_post_not_editable', $this->error_code( $this->run_ability( 'vk-ai-connect/publish-post', array( 'id' => 99999999 ) ) ), '存在しない ID => 断る' );
+		$this->assertSame( 'vk_ai_connect_post_not_editable', $this->error_code( $this->run_ability( 'vk-ai-connect/publish-post', array( 'id' => $block_id ) ) ), '対象外の投稿タイプ => 断る' );
+		$this->assertSame( 'draft', get_post_status( $block_id ), '対象外の投稿タイプ => 公開されない' );
+	}
+
+	/**
+	 * 道具 trash-post のテスト.
+	 *
+	 * @return void
+	 */
+	public function test_vk_ai_connect_trash_post() {
+		$author_id     = self::factory()->user->create( array( 'role' => 'author' ) );
+		$attachment_id = $this->create_attachment( 'image/png' );
+
+		// テストの配列.
+		$test_cases = array(
+			array(
+				'test_condition_name' => '投稿者が自分の公開済みの記事を移す => 移せる',
+				'role'                => '',
+				'user_id'             => $author_id,
+				'post_status'         => 'publish',
+				'expected'            => '',
+			),
+			array(
+				'test_condition_name' => '投稿者が自分の下書きを移す => 移せる',
+				'role'                => '',
+				'user_id'             => $author_id,
+				'post_status'         => 'draft',
+				'expected'            => '',
+			),
+			array(
+				'test_condition_name' => '編集者が他人の記事を移す => 移せる',
+				'role'                => 'editor',
+				'user_id'             => 0,
+				'post_status'         => 'publish',
+				'expected'            => '',
+			),
+			array(
+				'test_condition_name' => '投稿者が他人の記事を移す => 削除の権限が無いので断る',
+				'role'                => 'author',
+				'user_id'             => 0,
+				'post_status'         => 'draft',
+				'expected'            => 'vk_ai_connect_post_not_deletable',
+			),
+			array(
+				'test_condition_name' => '寄稿者が自分の公開済みの記事を移す => 削除の権限が無いので断る',
+				'role'                => 'contributor',
+				'user_id'             => 0,
+				'post_status'         => 'publish',
+				'expected'            => 'vk_ai_connect_post_not_deletable',
+				'author_is_current'   => true,
+			),
+			array(
+				'test_condition_name' => 'すでにゴミ箱の記事 => 断る',
+				'role'                => 'editor',
+				'user_id'             => 0,
+				'post_status'         => 'trash',
+				'expected'            => 'vk_ai_connect_post_in_trash',
+			),
+		);
+
+		foreach ( $test_cases as $case ) {
+			$post_args = array(
+				'post_author' => $author_id,
+				'post_status' => $case['post_status'],
+			);
+			if ( $case['user_id'] ) {
+				wp_set_current_user( $case['user_id'] );
+			} else {
+				$current_id = $this->login_as( $case['role'] );
+				if ( ! empty( $case['author_is_current'] ) ) {
+					$post_args['post_author'] = $current_id;
+				}
+			}
+			$post_id = self::factory()->post->create( $post_args );
+
+			$result = $this->run_ability( 'vk-ai-connect/trash-post', array( 'id' => $post_id ) );
+			$this->assertSame( $case['expected'], $this->error_code( $result ), $case['test_condition_name'] );
+			if ( '' === $case['expected'] ) {
+				$this->assertSame( 'trash', get_post_status( $post_id ), $case['test_condition_name'] . ' : ゴミ箱にある' );
+				$this->assertSame( $case['post_status'], $result['previous_status'], $case['test_condition_name'] . ' : 移す前の状態' );
+				$this->assertSame( 'trash', $result['status'], $case['test_condition_name'] . ' : 戻り値の状態' );
+				$this->assertNotSame( '', $result['restore'], $case['test_condition_name'] . ' : 元に戻し方の案内' );
+			} elseif ( 'trash' !== $case['post_status'] ) {
+				$this->assertSame( $case['post_status'], get_post_status( $post_id ), $case['test_condition_name'] . ' : 記事の状態は変わらない' );
+			}
+		}
+
+		// 添付ファイル・存在しない ID は断り、完全には削除しない.
+		$this->login_as( 'administrator' );
+		$this->assertSame( 'vk_ai_connect_post_not_deletable', $this->error_code( $this->run_ability( 'vk-ai-connect/trash-post', array( 'id' => $attachment_id ) ) ), '添付ファイル => 断る' );
+		$this->assertNotNull( get_post( $attachment_id ), '添付ファイル => 削除されない' );
+		$this->assertSame( 'vk_ai_connect_post_not_deletable', $this->error_code( $this->run_ability( 'vk-ai-connect/trash-post', array( 'id' => 99999999 ) ) ), '存在しない ID => 断る' );
+
+		// ゴミ箱に移した記事は、完全には削除されていない.
+		$post_id = self::factory()->post->create();
+		$this->run_ability( 'vk-ai-connect/trash-post', array( 'id' => $post_id ) );
+		$this->assertNotNull( get_post( $post_id ), '移した記事は残っている' );
+	}
+
+	/**
+	 * 関数 vk_ai_connect_check_trash_enabled() のテスト.
+	 *
+	 * @return void
+	 */
+	public function test_vk_ai_connect_check_trash_enabled() {
+		// テストの配列.
+		$test_cases = array(
+			array(
+				'test_condition_name' => '30 日 => 使える',
+				'args'                => array( 30 ),
+				'expected'            => '',
+			),
+			array(
+				'test_condition_name' => '1 日 => 使える',
+				'args'                => array( 1 ),
+				'expected'            => '',
+			),
+			array(
+				'test_condition_name' => '0 日（ゴミ箱が無効） => 断る',
+				'args'                => array( 0 ),
+				'expected'            => 'vk_ai_connect_trash_disabled',
+			),
+			array(
+				'test_condition_name' => '引数なし => 定数 EMPTY_TRASH_DAYS に従う',
+				'args'                => array(),
+				'expected'            => EMPTY_TRASH_DAYS > 0 ? '' : 'vk_ai_connect_trash_disabled',
+			),
+		);
+
+		foreach ( $test_cases as $case ) {
+			$this->assertSame( $case['expected'], $this->error_code( vk_ai_connect_check_trash_enabled( ...$case['args'] ) ), $case['test_condition_name'] );
+		}
 	}
 }

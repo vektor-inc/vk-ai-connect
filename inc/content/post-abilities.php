@@ -1,6 +1,6 @@
 <?php
 /**
- * 記事を取得する・下書きを作る・記事を書き換える道具（Ability）.
+ * 記事を取得する・下書きを作る・記事を書き換える・公開する・ゴミ箱に移す道具（Ability）.
  *
  * @package vk-ai-connect
  */
@@ -23,7 +23,17 @@ const VK_AI_CONNECT_CREATE_DRAFT_ABILITY = 'vk-ai-connect/create-draft';
 const VK_AI_CONNECT_UPDATE_POST_ABILITY = 'vk-ai-connect/update-post';
 
 /**
- * 記事の取得・下書きの作成・記事の書き換えの3つの道具を登録する.
+ * 道具の名前（下書き・レビュー待ちの記事の公開）.
+ */
+const VK_AI_CONNECT_PUBLISH_POST_ABILITY = 'vk-ai-connect/publish-post';
+
+/**
+ * 道具の名前（記事をゴミ箱に移す）.
+ */
+const VK_AI_CONNECT_TRASH_POST_ABILITY = 'vk-ai-connect/trash-post';
+
+/**
+ * 記事の取得・下書きの作成・記事の書き換え・公開・ゴミ箱への移動の5つの道具を登録する.
  *
  * @return void
  */
@@ -183,6 +193,101 @@ function vk_ai_connect_register_post_abilities() {
 					'readonly'    => false,
 					'destructive' => true,
 					'idempotent'  => true,
+				),
+			),
+		)
+	);
+
+	vk_ai_connect_register_ability(
+		VK_AI_CONNECT_PUBLISH_POST_ABILITY,
+		array(
+			'label'               => __( 'Publish post', 'vk-ai-connect' ),
+			'description'         => implode(
+				' ',
+				array(
+					__( 'Publishes a post that is a draft or pending review, and returns its ID, status, edit URL, preview URL and public URL.', 'vk-ai-connect' ),
+					__( 'The post goes live on the site immediately. Posts that are already published, scheduled, private or in the trash are refused.', 'vk-ai-connect' ),
+					__( 'It cannot schedule a post or unpublish one. If the post has no date yet, WordPress sets the publish date to now.', 'vk-ai-connect' ),
+					__( 'The connected user must be allowed to edit the post and to publish posts of its type; for example a Contributor cannot.', 'vk-ai-connect' ),
+					__( 'Confirm with the person before calling it, and call get-post first to check the content.', 'vk-ai-connect' ),
+				)
+			),
+			'input_schema'        => array(
+				'type'                 => 'object',
+				'additionalProperties' => false,
+				'required'             => array( 'id' ),
+				'properties'           => array(
+					'id' => array(
+						'type'        => 'integer',
+						'minimum'     => 1,
+						'description' => 'ID of the draft or pending post to publish.',
+					),
+				),
+			),
+			'output_schema'       => array(
+				'type'       => 'object',
+				'properties' => array_merge(
+					$summary_properties,
+					array(
+						'permalink' => array( 'type' => 'string' ),
+					)
+				),
+			),
+			'execute_callback'    => 'vk_ai_connect_publish_post',
+			'permission_callback' => 'vk_ai_connect_can_publish_post_input',
+			'meta'                => array(
+				'annotations' => array(
+					'readonly'    => false,
+					'destructive' => true,
+					'idempotent'  => true,
+				),
+			),
+		)
+	);
+
+	vk_ai_connect_register_ability(
+		VK_AI_CONNECT_TRASH_POST_ABILITY,
+		array(
+			'label'               => __( 'Move post to trash', 'vk-ai-connect' ),
+			'description'         => implode(
+				' ',
+				array(
+					__( 'Moves a post to the trash and returns its ID, the status it had before, and how to restore it.', 'vk-ai-connect' ),
+					__( 'It never deletes a post permanently. A person can restore it from the trash in the admin screen; it comes back as a draft.', 'vk-ai-connect' ),
+					__( 'If the post was published, it disappears from the site. Posts already in the trash and media files are refused.', 'vk-ai-connect' ),
+					__( 'It is refused when the site has the trash disabled, because the post would be deleted for good.', 'vk-ai-connect' ),
+					__( 'The connected user must be allowed to delete the post. Confirm with the person before calling it.', 'vk-ai-connect' ),
+				)
+			),
+			'input_schema'        => array(
+				'type'                 => 'object',
+				'additionalProperties' => false,
+				'required'             => array( 'id' ),
+				'properties'           => array(
+					'id' => array(
+						'type'        => 'integer',
+						'minimum'     => 1,
+						'description' => 'ID of the post to move to the trash.',
+					),
+				),
+			),
+			'output_schema'       => array(
+				'type'       => 'object',
+				'properties' => array(
+					'id'              => array( 'type' => 'integer' ),
+					'post_type'       => array( 'type' => 'string' ),
+					'previous_status' => array( 'type' => 'string' ),
+					'status'          => array( 'type' => 'string' ),
+					'restore'         => array( 'type' => 'string' ),
+				),
+			),
+			'execute_callback'    => 'vk_ai_connect_trash_post',
+			'permission_callback' => 'vk_ai_connect_can_trash_post_input',
+			'meta'                => array(
+				'annotations' => array(
+					'readonly'    => false,
+					'destructive' => true,
+					'idempotent'  => false,
 				),
 			),
 		)
@@ -376,4 +481,186 @@ function vk_ai_connect_update_post_keeping_status( $postarr, $post ) {
 	} finally {
 		remove_filter( 'wp_insert_post_data', $keep_status, 100 );
 	}
+}
+
+/**
+ * 入力の id の記事を公開してよいユーザーかを返す（公開の権限チェック）.
+ *
+ * その記事を編集でき、かつ投稿タイプの公開の権限（publish_posts）を持つときだけ許す.
+ *
+ * @param array<string, mixed>|null $input 道具の入力.
+ * @return true|WP_Error 公開できるなら true。記事が無い・権限が無いときはエラー.
+ */
+function vk_ai_connect_can_publish_post_input( $input = null ) {
+	$post = vk_ai_connect_get_editable_post( isset( $input['id'] ) ? (int) $input['id'] : 0 );
+	if ( is_wp_error( $post ) ) {
+		return $post;
+	}
+
+	$post_type_object = get_post_type_object( $post->post_type );
+	if ( ! $post_type_object || ! current_user_can( $post_type_object->cap->publish_posts ) ) {
+		return vk_ai_connect_error(
+			'forbidden',
+			sprintf(
+				/* translators: 1: roles of the connected user, 2: post type. */
+				__( 'The connected user (roles: %1$s) is not allowed to publish posts of the type "%2$s". A person with a role that can publish, such as Editor, must publish it, or connect with such a user.', 'vk-ai-connect' ),
+				vk_ai_connect_get_current_roles_label(),
+				$post->post_type
+			),
+			403
+		);
+	}
+	return true;
+}
+
+/**
+ * 下書き・レビュー待ちの記事を公開する.
+ *
+ * @param array<string, mixed> $input id（記事 ID）を含む入力.
+ * @return array<string, mixed>|WP_Error 記事の ID・状態・URL と公開 URL。公開できなければエラー.
+ */
+function vk_ai_connect_publish_post( $input ) {
+	$post = vk_ai_connect_get_editable_post( isset( $input['id'] ) ? (int) $input['id'] : 0 );
+	if ( is_wp_error( $post ) ) {
+		return $post;
+	}
+
+	// 下書きとレビュー待ちだけを公開する。それ以外は、状態を添えて断る.
+	if ( ! in_array( $post->post_status, array( 'draft', 'pending' ), true ) ) {
+		return vk_ai_connect_error(
+			'post_not_publishable',
+			sprintf(
+				/* translators: 1: post ID, 2: current post status. */
+				__( 'The post %1$d has the status "%2$s", so it cannot be published with this tool. Only posts that are a draft or pending review can be published; scheduling, unpublishing and restoring from the trash are done by a person in the editor.', 'vk-ai-connect' ),
+				$post->ID,
+				$post->post_status
+			)
+		);
+	}
+
+	// 日付が未設定の下書きの公開日時は、WordPress 本体に任せる.
+	$result = wp_update_post(
+		array(
+			'ID'          => $post->ID,
+			'post_status' => 'publish',
+		),
+		true
+	);
+	if ( is_wp_error( $result ) ) {
+		return $result;
+	}
+
+	$permalink = get_permalink( $post->ID );
+	return array_merge(
+		vk_ai_connect_format_post_summary( $post->ID ),
+		array( 'permalink' => $permalink ? $permalink : '' )
+	);
+}
+
+/**
+ * 入力の id の記事を、ゴミ箱に移してよいユーザーかを返す（権限チェック）.
+ *
+ * @param array<string, mixed>|null $input 道具の入力.
+ * @return true|WP_Error 移せるなら true。記事が無い・対象外・権限が無いときは同じ文言のエラー.
+ */
+function vk_ai_connect_can_trash_post_input( $input = null ) {
+	$post = vk_ai_connect_get_trashable_post( isset( $input['id'] ) ? (int) $input['id'] : 0 );
+	return is_wp_error( $post ) ? $post : true;
+}
+
+/**
+ * 現在のユーザーが削除してよい、AI の扱える対象の記事を取得する.
+ *
+ * 添付ファイルなど、AI の扱える投稿タイプでない記事は対象外.
+ *
+ * @param int $post_id 記事 ID.
+ * @return WP_Post|WP_Error 記事。無い・対象外・削除の権限が無いときは同じ文言のエラー.
+ */
+function vk_ai_connect_get_trashable_post( $post_id ) {
+	$post = get_post( (int) $post_id );
+	if ( ! $post || ! vk_ai_connect_is_allowed_post_type( $post->post_type ) || ! current_user_can( 'delete_post', $post->ID ) ) {
+		return vk_ai_connect_error(
+			'post_not_deletable',
+			sprintf(
+				/* translators: %d: post ID. */
+				__( 'No post with ID %d exists, or the connected user is not allowed to delete it. Check the ID, or connect with a user whose role can delete this post (for example Editor).', 'vk-ai-connect' ),
+				(int) $post_id
+			),
+			404
+		);
+	}
+	return $post;
+}
+
+/**
+ * このサイトでゴミ箱が使えるかを確かめる.
+ *
+ * ゴミ箱が無効（EMPTY_TRASH_DAYS が 0）だと、WordPress の wp_trash_post() は記事を完全に削除してしまう.
+ *
+ * @param int|null $trash_days ゴミ箱に置く日数。null なら定数 EMPTY_TRASH_DAYS を使う（テストで値を渡すための引数）.
+ * @return true|WP_Error 使えるなら true。無効ならエラー.
+ */
+function vk_ai_connect_check_trash_enabled( $trash_days = null ) {
+	if ( null === $trash_days ) {
+		$trash_days = defined( 'EMPTY_TRASH_DAYS' ) ? (int) EMPTY_TRASH_DAYS : 0;
+	}
+	if ( (int) $trash_days > 0 ) {
+		return true;
+	}
+	return vk_ai_connect_error(
+		'trash_disabled',
+		__( 'This site has the trash disabled, so a post moved to the trash would be deleted permanently. Nothing was changed. Ask a person to delete it in the admin screen if that is really intended.', 'vk-ai-connect' )
+	);
+}
+
+/**
+ * 記事をゴミ箱に移す。完全な削除はしない.
+ *
+ * @param array<string, mixed> $input id（記事 ID）を含む入力.
+ * @return array<string, mixed>|WP_Error 記事の ID・移す前の状態・元に戻す方法。移せなければエラー.
+ */
+function vk_ai_connect_trash_post( $input ) {
+	$post = vk_ai_connect_get_trashable_post( isset( $input['id'] ) ? (int) $input['id'] : 0 );
+	if ( is_wp_error( $post ) ) {
+		return $post;
+	}
+
+	if ( 'trash' === $post->post_status ) {
+		return vk_ai_connect_error(
+			'post_in_trash',
+			sprintf(
+				/* translators: %d: post ID. */
+				__( 'The post %d is already in the trash. Nothing was changed.', 'vk-ai-connect' ),
+				$post->ID
+			)
+		);
+	}
+
+	// ゴミ箱が無効だと wp_trash_post() が完全に削除するため、呼ぶ前に断る.
+	$enabled = vk_ai_connect_check_trash_enabled();
+	if ( is_wp_error( $enabled ) ) {
+		return $enabled;
+	}
+
+	$previous_status = $post->post_status;
+	$trashed         = wp_trash_post( $post->ID );
+	if ( ! $trashed ) {
+		return vk_ai_connect_error(
+			'trash_failed',
+			sprintf(
+				/* translators: %d: post ID. */
+				__( 'The post %d could not be moved to the trash. Nothing was changed.', 'vk-ai-connect' ),
+				$post->ID
+			),
+			500
+		);
+	}
+
+	return array(
+		'id'              => (int) $post->ID,
+		'post_type'       => $post->post_type,
+		'previous_status' => $previous_status,
+		'status'          => 'trash',
+		'restore'         => __( 'A person can restore it from the trash in the admin screen. It comes back as a draft, and must be published again.', 'vk-ai-connect' ),
+	);
 }

@@ -45,6 +45,20 @@ class AbilitiesRegistrationTest extends WP_UnitTestCase {
 				'destructive'         => true,
 			),
 			array(
+				'test_condition_name' => 'publish-post => 書き込み・破壊的',
+				'name'                => 'vk-ai-connect/publish-post',
+				'readonly'            => false,
+				'destructive'         => true,
+				'idempotent'          => true,
+			),
+			array(
+				'test_condition_name' => 'trash-post => 書き込み・破壊的・繰り返すと結果が変わる',
+				'name'                => 'vk-ai-connect/trash-post',
+				'readonly'            => false,
+				'destructive'         => true,
+				'idempotent'          => false,
+			),
+			array(
 				'test_condition_name' => 'upload-media => 書き込み・破壊的ではない',
 				'name'                => 'vk-ai-connect/upload-media',
 				'readonly'            => false,
@@ -67,6 +81,9 @@ class AbilitiesRegistrationTest extends WP_UnitTestCase {
 			$this->assertTrue( $meta['mcp']['public'], $case['test_condition_name'] . ' : meta.mcp.public' );
 			$this->assertSame( $case['readonly'], $meta['annotations']['readonly'], $case['test_condition_name'] . ' : readonly' );
 			$this->assertSame( $case['destructive'], $meta['annotations']['destructive'], $case['test_condition_name'] . ' : destructive' );
+			if ( isset( $case['idempotent'] ) ) {
+				$this->assertSame( $case['idempotent'], $meta['annotations']['idempotent'], $case['test_condition_name'] . ' : idempotent' );
+			}
 			$this->assertFalse( $schema['additionalProperties'], $case['test_condition_name'] . ' : additionalProperties false' );
 			$this->assertArrayNotHasKey( 'status', $schema['properties'], $case['test_condition_name'] . ' : 公開状態を受け取らない' );
 		}

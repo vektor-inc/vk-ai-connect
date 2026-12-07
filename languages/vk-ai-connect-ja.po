@@ -196,6 +196,9 @@ msgstr "記事の読み取り（下書きを含む）、下書きの作成、記
 msgid "Published posts can also be rewritten, and the changes appear on your site immediately."
 msgstr "公開中の記事も書き換えられ、書き換えた内容はすぐにサイトに反映されます。"
 
+msgid "It can also publish drafts and move posts to the trash, but it cannot delete anything permanently."
+msgstr "下書きの公開と、記事のゴミ箱への移動もできます。ただし、完全に削除することはできません。"
+
 msgid "You can disconnect it at any time from \"Users\" > \"AI Connections\" in the admin screen."
 msgstr "接続は、管理画面の「ユーザー」>「AI との接続」から、いつでも切れます。"
 
