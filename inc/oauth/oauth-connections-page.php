@@ -38,6 +38,16 @@ function vk_ai_connect_get_connect_address() {
 }
 
 /**
+ * このサイトのホスト名（home_url() のホスト部分）を返す.
+ *
+ * @return string ホスト名。取れないときは空文字.
+ */
+function vk_ai_connect_get_site_host() {
+	$host = wp_parse_url( home_url(), PHP_URL_HOST );
+	return is_string( $host ) ? $host : '';
+}
+
+/**
  * アドレスが、暗号化されていない（http で、かつ自分のパソコンの中ではない）かを返す.
  *
  * @param string $url 確かめるアドレス.
@@ -377,10 +387,19 @@ function vk_ai_connect_render_connections_page() {
 				<span class="vk-ai-connect-copy-status" role="status" aria-live="polite"></span>
 			</div>
 			<ul class="ul-disc vk-ai-connect-steps">
-				<li><?php esc_html_e( 'Personal (Pro, Max): In "Settings > Connectors > Add custom connector", paste the address. Then choose "Connect", log in and allow.', 'vk-ai-connect' ); ?></li>
-				<li><?php esc_html_e( 'Team (Team, Enterprise): An administrator adds the address in "Organization settings > Connectors", and then each member chooses "Connect".', 'vk-ai-connect' ); ?></li>
+				<li><?php esc_html_e( 'Personal account: Open "Plugins" in the left menu, choose "Add > Custom connector", and paste the address. Then choose "Connect" on the added connector, log in and allow.', 'vk-ai-connect' ); ?></li>
+				<li><?php esc_html_e( 'Team (organization) account: An administrator registers the address in "Organization settings > Connectors > Add connector > Add custom connector". The administrator connects from "Connect" in the "Tool permissions" tab of the added connector, and each member then chooses "Connect" on their own.', 'vk-ai-connect' ); ?></li>
 			</ul>
-			<p class="vk-ai-connect-description"><?php esc_html_e( 'To reduce the approvals asked for each use of a tool, an administrator can set it in "Organization settings > Connectors > the connector > Tools".', 'vk-ai-connect' ); ?></p>
+			<p class="vk-ai-connect-description"><?php esc_html_e( 'To reduce the approvals asked for each use of a tool, set it to "Always allow". On a personal account, use "Plugins > the added connector > Permissions". On a team account, an administrator sets it in "Organization settings > Connectors > the added connector > Tool permissions".', 'vk-ai-connect' ); ?></p>
+			<p class="vk-ai-connect-description">
+				<?php
+				printf(
+					/* translators: %s: the host name of this site (for example, example.com). */
+					esc_html__( 'On a personal account, to have Claude register a large image such as a photo (about 100 KB or more), add this site\'s domain (for example, %s) to "Settings > Capabilities > Allowed websites" in Claude. Registration may take a few minutes.', 'vk-ai-connect' ),
+					esc_html( vk_ai_connect_get_site_host() )
+				);
+				?>
+			</p>
 		</section>
 
 		<section class="vk-ai-connect-section vk-ai-connect-section-last">

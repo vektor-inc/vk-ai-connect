@@ -562,6 +562,21 @@ class OauthConnectionsTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * 関数 vk_ai_connect_get_site_host() のテスト.
+	 *
+	 * @return void
+	 */
+	public function test_vk_ai_connect_get_site_host() {
+		$callback = static function () {
+			return 'https://demo.dev3.biz/sub';
+		};
+		add_filter( 'home_url', $callback );
+		$this->assertSame( 'demo.dev3.biz', vk_ai_connect_get_site_host(), 'home_url() のホスト名だけを返す' );
+		remove_filter( 'home_url', $callback );
+		$this->assertSame( wp_parse_url( home_url(), PHP_URL_HOST ), vk_ai_connect_get_site_host(), '既定でも home_url() のホスト名' );
+	}
+
+	/**
 	 * 管理画面のメニュー・プラグイン一覧のリンク・読み込みのテスト.
 	 *
 	 * @return void
@@ -614,6 +629,8 @@ class OauthConnectionsTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( rest_url( 'mcp/mcp-oauth-server' ), $html, 'AI に伝えるアドレスが出る' );
 		$this->assertStringContainsString( 'vk-ai-connect-copy', $html, 'コピーボタンが出る' );
 		$this->assertStringContainsString( 'No AI is connected yet.', $html, '空の状態の文言が出る' );
+		$this->assertStringContainsString( 'Allowed websites', $html, '許可ウェブサイトの案内が出る' );
+		$this->assertStringContainsString( '(for example, ' . wp_parse_url( home_url(), PHP_URL_HOST ) . ')', $html, '案内にこのサイトのドメインが出る' );
 		$this->assertStringNotContainsString( 'vk_ai_connect_revoke_own_connections', $html, '接続が無ければ「すべて切る」は出ない' );
 
 		// つないである AI があるとき。自分の分だけなら、ユーザーの列は出ない.
