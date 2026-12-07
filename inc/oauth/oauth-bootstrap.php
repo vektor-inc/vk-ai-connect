@@ -142,6 +142,7 @@ function vk_ai_connect_skip_oauth_canonical_redirect( $redirect_url, $requested_
 	$oauth_paths = array(
 		'/.well-known/oauth-protected-resource',
 		'/.well-known/oauth-authorization-server',
+		'/.well-known/openid-configuration',
 		'/oauth/authorize',
 		'/oauth/authorize-callback',
 		'/oauth/token',

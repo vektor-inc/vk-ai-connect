@@ -29,6 +29,11 @@ AI（Claude Code・Claude のアプリ・Codex）が、このサイトにつな�
 - 道具を使うときの権限は、つないだユーザーの権限で判定される。このため、既存の道具（下書きの作成など）は変更しない
 - 窓口は、MCP Adapter 標準の窓口（`/wp-json/mcp/mcp-adapter-default-server`、アプリケーションパスワードでつなぐ）とは別に、認証つきの窓口 `/wp-json/mcp/mcp-oauth-server` が増える。AI に伝えるのは、こちらのアドレス
 - 手続き用の URL（`/oauth/authorize` など）と発見用の文書（`/.well-known/oauth-protected-resource`・`/.well-known/oauth-authorization-server`）は、書き換えルールで動く。パーマリンク設定が「基本」のままだと動かないため、「投稿名」など「基本」以外にする
+- WordPress をサブディレクトリに設置したサイト（例: `https://example.com/site`）では、発行元（issuer）にパスが付く。MCP の仕様（2025-11-25 の Authorization Server Metadata Discovery）では、AI は次の3つの URL だけを順に探す。1・2 はドメイン直下で WordPress の外にあり、プラグインからは応答できない（サーバーの設定でしか対応できない）。3 はサイトの中なので、このプラグインが応答する
+  1. `https://example.com/.well-known/oauth-authorization-server/site`
+  2. `https://example.com/.well-known/openid-configuration/site`
+  3. `https://example.com/site/.well-known/openid-configuration`
+- 3 の `/.well-known/openid-configuration` は、`/.well-known/oauth-authorization-server` と同じ文書（OAuth の Authorization Server Metadata）を返す。OpenID Connect の文書ではないため、`jwks_uri` などは足さない。ドメイン直下に設置したサイトでも、同じ URL で同じ文書が返る
 
 ## このプラグインがすること
 
@@ -45,9 +50,14 @@ AI（Claude Code・Claude のアプリ・Codex）が、このサイトにつな�
 
 - サイト全体で使えない（https でない・プラグインや設定で無効）場合と、ユーザー単位で使えない場合は、許可の手続き（`authorize`・`authorize-callback`・`consent`）の前に止めて、理由を画面に出す。ライブラリが、使えない設定でも許可の手続きを進めてしまう（wp-media/mcp-oauth の issue #73）ため
 
+### OpenID Connect 用の発見用の文書の URL
+
+- `inc/oauth/oauth-discovery.php` が、書き換えルール `^\.well-known/openid-configuration$` を足し、ライブラリが `/.well-known/oauth-authorization-server` を返すときと同じクエリ変数（`mcp_oauth_discovery=authorization-server`）に向ける。文書そのものはライブラリが返すため、このプラグインでは組み立てない（二重に持たない）
+- 既に有効化済みのサイトでは、ライブラリは自分のルールが無いときしか書き換えルールを保存し直さない。そこでこのプラグインが、自分のルールの版の番号（オプション `vk_ai_connect_oauth_openid_rewrite_version`）と、保存済みのルールの一覧にあるかを `init` の優先度 20 で確かめ、足りなければ 1 回だけ保存し直す。ライブラリと同じく、「基本」のパーマリンクでは版の番号だけで判断する
+
 ### 末尾のスラッシュの転送
 
-- パーマリンクが「/投稿名/」の形だと、WordPress が `/.well-known/oauth-protected-resource` を末尾にスラッシュを付けた URL へ 301 で転送する。AI は、サーバーが知らせた URL のまま取りに来るため、ライブラリが登録するパスと完全に一致する URL（サブディレクトリ設置ではサイトのパスを除いた形で照合）だけ、この転送をしない。`/news/oauth/token` のような通常のページの URL は止めない
+- パーマリンクが「/投稿名/」の形だと、WordPress が `/.well-known/oauth-protected-resource` を末尾にスラッシュを付けた URL へ 301 で転送する。`/.well-known/openid-configuration` も同じ扱いで止める。AI は、サーバーが知らせた URL のまま取りに来るため、ライブラリが登録するパスと完全に一致する URL（サブディレクトリ設置ではサイトのパスを除いた形で照合）だけ、この転送をしない。`/news/oauth/token` のような通常のページの URL は止めない
 
 ### 許可画面
 
@@ -102,5 +112,6 @@ AI（Claude Code・Claude のアプリ・Codex）が、このサイトにつな�
 ## 対応しないこと・保留
 
 - `/.well-known/` がサーバーの設定で WordPress に届かない環境への対応: #5（公開したテストサイトでの確認）の結果を見て決める
+- サブディレクトリ設置で、ドメイン直下の `/.well-known/oauth-authorization-server/<サイトのパス>` と `/.well-known/openid-configuration/<サイトのパス>` への応答: WordPress の外なので、プラグインからは対応できない。必要ならサーバーの設定（リダイレクトや同じ文書の配置）で対応する
 - 同じ AI を 2 台のパソコンでつないだときの見分け: 許可した日時で区別する。AI の名前が同じ接続が並ぶ
 - 英語以外・日本語以外の言語の訳: 許可画面の文言は英語になる（公開中の記事に及ぶことは英語でも伝わる）

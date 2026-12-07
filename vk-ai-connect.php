@@ -34,6 +34,7 @@ require_once VK_AI_CONNECT_PATH . 'inc/media/image-upload.php';
 require_once VK_AI_CONNECT_PATH . 'inc/media/upload-token.php';
 require_once VK_AI_CONNECT_PATH . 'inc/media/upload-endpoint.php';
 require_once VK_AI_CONNECT_PATH . 'inc/oauth/oauth-bootstrap.php';
+require_once VK_AI_CONNECT_PATH . 'inc/oauth/oauth-discovery.php';
 require_once VK_AI_CONNECT_PATH . 'inc/oauth/oauth-consent-text.php';
 require_once VK_AI_CONNECT_PATH . 'inc/oauth/oauth-connections.php';
 require_once VK_AI_CONNECT_PATH . 'inc/oauth/oauth-connections-page.php';
