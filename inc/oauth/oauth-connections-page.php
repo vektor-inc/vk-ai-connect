@@ -61,6 +61,59 @@ function vk_ai_connect_is_insecure_address( $url ) {
 }
 
 /**
+ * OAuth の issuer（認証サーバーの名前になる URL）を返す.
+ *
+ * ライブラリ wp-media/mcp-oauth が、認証情報（AS Metadata）の issuer に出す値と同じく home_url() を使う.
+ *
+ * @return string issuer の URL（末尾のスラッシュなし）.
+ */
+function vk_ai_connect_get_oauth_issuer() {
+	return untrailingslashit( home_url() );
+}
+
+/**
+ * OAuth の issuer にパスがあるか（サブディレクトリに設置されているか）を返す.
+ *
+ * @param string $issuer issuer の URL.
+ * @return bool パスがあれば true.
+ */
+function vk_ai_connect_issuer_has_path( $issuer ) {
+	$path = wp_parse_url( (string) $issuer, PHP_URL_PATH );
+	return is_string( $path ) && '' !== trim( $path, '/' );
+}
+
+/**
+ * Claude Code・Codex など、自分でつなげる AI に貼るメッセージを組み立てる.
+ *
+ * サブディレクトリのサイトでは、認証情報の場所を指定する行を足す.
+ *
+ * @param string $site_name サイト名.
+ * @param string $address   窓口のアドレス.
+ * @param string $issuer    OAuth の issuer.
+ * @return string メッセージ（行ごとに改行で区切る）.
+ */
+function vk_ai_connect_build_connect_message( $site_name, $address, $issuer ) {
+	$lines = array(
+		/* translators: %s: site name. */
+		sprintf( __( 'I want to connect my WordPress site "%s" as an MCP server so that I can use it.', 'vk-ai-connect' ), $site_name ),
+		/* translators: %s: MCP server address. */
+		sprintf( __( 'Server address: %s', 'vk-ai-connect' ), $address ),
+		__( 'Authentication is OAuth (log in to WordPress in the browser and press "Allow").', 'vk-ai-connect' ),
+		__( 'After connecting, use the tools of this MCP server, not browser operation, to read and write posts on this site.', 'vk-ai-connect' ),
+	);
+
+	if ( vk_ai_connect_issuer_has_path( $issuer ) ) {
+		$lines[] = sprintf(
+			/* translators: %s: URL of the OAuth authorization server metadata. */
+			__( 'This site is in a subdirectory, so the authentication information may not be found automatically. In that case, specify %s as the location of the authentication information (oauth.authServerMetadataUrl in Claude Code).', 'vk-ai-connect' ),
+			untrailingslashit( $issuer ) . '/.well-known/oauth-authorization-server'
+		);
+	}
+
+	return implode( "\n", $lines );
+}
+
+/**
  * メニュー「ユーザー > AI との接続」を登録する.
  *
  * @return void
@@ -255,6 +308,7 @@ function vk_ai_connect_get_connections_page_warnings() {
  */
 function vk_ai_connect_render_connections_page() {
 	$address     = vk_ai_connect_get_connect_address();
+	$message     = vk_ai_connect_build_connect_message( wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES ), $address, vk_ai_connect_get_oauth_issuer() );
 	$connections = vk_ai_connect_get_connections();
 	$notice      = vk_ai_connect_pop_connections_notice();
 
@@ -285,19 +339,7 @@ function vk_ai_connect_render_connections_page() {
 			</div>
 		<?php endif; ?>
 
-		<h2><?php esc_html_e( 'Address to give to the AI', 'vk-ai-connect' ); ?></h2>
-		<p class="vk-ai-connect-description">
-		<?php
-				echo esc_html(
-					vk_ai_connect_join_sentences(
-						array(
-							__( 'In the AI screen such as Claude, add this address.', 'vk-ai-connect' ),
-							__( 'Then choose "Allow" on the screen that appears in your browser, and it will be connected.', 'vk-ai-connect' ),
-						)
-					)
-				);
-		?>
-				</p>
+		<h2><?php esc_html_e( 'Connect an AI', 'vk-ai-connect' ); ?></h2>
 		<?php if ( vk_ai_connect_is_insecure_address( $address ) ) : ?>
 			<div class="notice notice-warning inline"><p>
 			<?php
@@ -312,12 +354,38 @@ function vk_ai_connect_render_connections_page() {
 			?>
 					</p></div>
 		<?php endif; ?>
-		<div class="vk-ai-connect-copy-row">
-			<label for="vk-ai-connect-address" class="screen-reader-text"><?php esc_html_e( 'Address to give to the AI', 'vk-ai-connect' ); ?></label>
-			<input type="text" id="vk-ai-connect-address" class="regular-text code" readonly value="<?php echo esc_url( $address ); ?>">
-			<button type="button" class="button vk-ai-connect-copy" data-copied="<?php esc_attr_e( 'Copied.', 'vk-ai-connect' ); ?>" data-failed="<?php esc_attr_e( 'Could not copy. Please select the address and copy it.', 'vk-ai-connect' ); ?>"><?php esc_html_e( 'Copy', 'vk-ai-connect' ); ?></button>
-			<span class="vk-ai-connect-copy-status" role="status" aria-live="polite"></span>
-		</div>
+
+		<section class="vk-ai-connect-section">
+			<h3><?php esc_html_e( 'Claude Code, Codex and similar AI', 'vk-ai-connect' ); ?></h3>
+			<p class="vk-ai-connect-description"><?php esc_html_e( 'Paste this message into the AI. The AI connects itself, and you only choose "Allow" in your browser.', 'vk-ai-connect' ); ?></p>
+			<div class="vk-ai-connect-copy-row">
+				<label for="vk-ai-connect-message" class="screen-reader-text"><?php esc_html_e( 'Message to paste into the AI', 'vk-ai-connect' ); ?></label>
+				<textarea id="vk-ai-connect-message" class="large-text code" rows="9" readonly><?php echo esc_textarea( $message ); ?></textarea>
+				<button type="button" class="button vk-ai-connect-copy" data-target="vk-ai-connect-message" data-copied="<?php esc_attr_e( 'Copied.', 'vk-ai-connect' ); ?>" data-failed="<?php esc_attr_e( 'Could not copy. Please select the text and copy it.', 'vk-ai-connect' ); ?>"><?php esc_html_e( 'Copy', 'vk-ai-connect' ); ?></button>
+				<span class="vk-ai-connect-copy-status" role="status" aria-live="polite"></span>
+			</div>
+		</section>
+
+		<section class="vk-ai-connect-section">
+			<h3><?php esc_html_e( 'Claude app', 'vk-ai-connect' ); ?></h3>
+			<p class="vk-ai-connect-description"><?php esc_html_e( 'Add this address as a connector yourself. The AI in a chat cannot add it.', 'vk-ai-connect' ); ?></p>
+			<div class="vk-ai-connect-copy-row">
+				<label for="vk-ai-connect-address" class="screen-reader-text"><?php esc_html_e( 'Address to give to the AI', 'vk-ai-connect' ); ?></label>
+				<input type="text" id="vk-ai-connect-address" class="regular-text code" readonly value="<?php echo esc_url( $address ); ?>">
+				<button type="button" class="button vk-ai-connect-copy" data-target="vk-ai-connect-address" data-copied="<?php esc_attr_e( 'Copied.', 'vk-ai-connect' ); ?>" data-failed="<?php esc_attr_e( 'Could not copy. Please select the address and copy it.', 'vk-ai-connect' ); ?>"><?php esc_html_e( 'Copy', 'vk-ai-connect' ); ?></button>
+				<span class="vk-ai-connect-copy-status" role="status" aria-live="polite"></span>
+			</div>
+			<ul class="ul-disc vk-ai-connect-steps">
+				<li><?php esc_html_e( 'Personal (Pro, Max): In "Settings > Connectors > Add custom connector", paste the address. Then choose "Connect", log in and allow.', 'vk-ai-connect' ); ?></li>
+				<li><?php esc_html_e( 'Team (Team, Enterprise): An administrator adds the address in "Organization settings > Connectors", and then each member chooses "Connect".', 'vk-ai-connect' ); ?></li>
+			</ul>
+			<p class="vk-ai-connect-description"><?php esc_html_e( 'To reduce the approvals asked for each use of a tool, an administrator can set it in "Organization settings > Connectors > the connector > Tools".', 'vk-ai-connect' ); ?></p>
+		</section>
+
+		<ul class="ul-disc vk-ai-connect-notes">
+			<li><?php esc_html_e( 'After you allow, if a screen such as "Authentication complete" appears in the browser, you can close it.', 'vk-ai-connect' ); ?></li>
+			<li><?php esc_html_e( 'Right after connecting, restart the AI or start a new conversation to use the tools.', 'vk-ai-connect' ); ?></li>
+		</ul>
 
 		<h2><?php esc_html_e( 'Connected AI', 'vk-ai-connect' ); ?></h2>
 		<?php if ( empty( $connections ) ) : ?>
@@ -327,7 +395,7 @@ function vk_ai_connect_render_connections_page() {
 					vk_ai_connect_join_sentences(
 						array(
 							__( 'No AI is connected yet.', 'vk-ai-connect' ),
-							__( 'Give the address above to the AI to connect it.', 'vk-ai-connect' ),
+							__( 'Use the message or address above to connect an AI.', 'vk-ai-connect' ),
 						)
 					)
 				);

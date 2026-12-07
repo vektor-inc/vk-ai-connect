@@ -54,17 +54,65 @@ msgstr "%1$d 件の接続を切りましたが、%2$d 件は切れませんで�
 msgid "Address to give to the AI"
 msgstr "AI に伝えるアドレス"
 
-msgid "In the AI screen such as Claude, add this address."
-msgstr "Claude などの AI の画面で、このアドレスを追加してください。"
-
-msgid "Then choose \"Allow\" on the screen that appears in your browser, and it will be connected."
-msgstr "そのあとブラウザに出る画面で「許可する」を押すと、つながります。"
-
 msgid "This site is not served over HTTPS, so the connection is not encrypted."
 msgstr "このサイトは https ではないため、通信が暗号化されません。"
 
 msgid "Unless you are only trying it on your own computer, please use a site served over HTTPS."
 msgstr "自分のパソコンの中だけで試す場合を除き、https のサイトで使ってください。"
+
+msgid "Connect an AI"
+msgstr "AI をつなぐ"
+
+msgid "Claude Code, Codex and similar AI"
+msgstr "Claude Code・Codex など"
+
+msgid "Paste this message into the AI. The AI connects itself, and you only choose \"Allow\" in your browser."
+msgstr "このメッセージを AI に貼ってください。AI が自分でつなぎ、あなたはブラウザで「許可する」を押すだけです。"
+
+msgid "Message to paste into the AI"
+msgstr "AI に貼るメッセージ"
+
+msgid "Could not copy. Please select the text and copy it."
+msgstr "コピーできませんでした。文章を選択して、手動でコピーしてください。"
+
+msgid "Claude app"
+msgstr "Claude のアプリ"
+
+msgid "Add this address as a connector yourself. The AI in a chat cannot add it."
+msgstr "このアドレスを、ご自身でコネクタとして追加してください。チャットの中の AI は追加できません。"
+
+msgid "Personal (Pro, Max): In \"Settings > Connectors > Add custom connector\", paste the address. Then choose \"Connect\", log in and allow."
+msgstr "個人（Pro・Max）: 「設定 > コネクタ > カスタムコネクタを追加」にアドレスを貼ります。そのあと「連携」を押して、ログインして許可します。"
+
+msgid "Team (Team, Enterprise): An administrator adds the address in \"Organization settings > Connectors\", and then each member chooses \"Connect\"."
+msgstr "チーム（Team・Enterprise）: 管理者が「組織の設定 > コネクタ」にアドレスを追加し、そのあと各メンバーが「連携」を押します。"
+
+msgid "To reduce the approvals asked for each use of a tool, an administrator can set it in \"Organization settings > Connectors > the connector > Tools\"."
+msgstr "道具を使うたびの承認を減らしたいときは、管理者が「組織の設定 > コネクタ > 対象のコネクタ > ツール」で設定します。"
+
+msgid "After you allow, if a screen such as \"Authentication complete\" appears in the browser, you can close it."
+msgstr "許可のあと、ブラウザに「Authentication complete」などの画面が出たら、閉じて構いません。"
+
+msgid "Right after connecting, restart the AI or start a new conversation to use the tools."
+msgstr "つないだ直後は、AI を起動し直すか、新しい会話を始めると、道具が使えます。"
+
+msgid "I want to connect my WordPress site \"%s\" as an MCP server so that I can use it."
+msgstr "WordPress サイト「%s」を、MCP サーバーとしてつないで使えるようにしたいです。"
+
+msgid "Server address: %s"
+msgstr "窓口のアドレス: %s"
+
+msgid "Authentication is OAuth (log in to WordPress in the browser and press \"Allow\")."
+msgstr "認証は OAuth です（ブラウザで WordPress にログインして「許可する」を押す方式）。"
+
+msgid "After connecting, use the tools of this MCP server, not browser operation, to read and write posts on this site."
+msgstr "つないだあと、このサイトの記事の読み書きには、ブラウザ操作ではなく、この MCP サーバーの道具を使ってください。"
+
+msgid "This site is in a subdirectory, so the authentication information may not be found automatically. In that case, specify %s as the location of the authentication information (oauth.authServerMetadataUrl in Claude Code)."
+msgstr "このサイトはサブディレクトリにあるため、認証情報が自動で見つからないことがあります。その場合は、認証情報の場所として %s を指定してください（Claude Code では oauth.authServerMetadataUrl）。"
+
+msgid "Use the message or address above to connect an AI."
+msgstr "上のメッセージかアドレスを使って、AI をつなげます。"
 
 msgid "Copied."
 msgstr "コピーしました。"
@@ -80,9 +128,6 @@ msgstr "つないである AI"
 
 msgid "No AI is connected yet."
 msgstr "まだ AI はつながっていません。"
-
-msgid "Give the address above to the AI to connect it."
-msgstr "上のアドレスを AI に伝えると、つなげます。"
 
 msgid "List of connected AI"
 msgstr "つないである AI の一覧"
