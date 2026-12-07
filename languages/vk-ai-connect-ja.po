@@ -446,3 +446,25 @@ msgstr[0] "通信そのものが失敗したため、%d 項目を確認できま
 msgid "%d item could not be checked because the response was not what was expected."
 msgid_plural "%d items could not be checked because the response was not what was expected."
 msgstr[0] "返ってきた応答が想定と違ったため、%d 項目を確認できませんでした。"
+
+msgid "%d item could not be checked because the address of this admin screen differs from the address of the site."
+msgid_plural "%d items could not be checked because the address of this admin screen differs from the address of the site."
+msgstr[0] "この管理画面のアドレスとサイトのアドレスが違うため、%d 項目を確認できませんでした。"
+
+msgid "This admin screen is open at %1$s, but the site is at %2$s, so this screen cannot send checks to the site."
+msgstr "この管理画面は %1$s で開いていますが、サイトのアドレスは %2$s なので、この画面からサイトへ確認を送れません。"
+
+msgid "Please open this admin screen at the same address as the site and run the diagnosis again. Also check that \"WordPress Address (URL)\" and \"Site Address (URL)\" in \"Settings > General\" are not different."
+msgstr "サイトのアドレスと同じアドレスでこの管理画面を開き直して、もう一度診断してください。あわせて、「設定 > 一般」の「WordPress アドレス (URL)」と「サイトアドレス (URL)」が食い違っていないかも見てください。"
+
+msgid "The address of the admin screen (%1$s) differs from the address of the site (%2$s), so it could not be checked from this screen."
+msgstr "管理画面のアドレス（%1$s）とサイトのアドレス（%2$s）が違うため、この画面からは確認できませんでした。"
+
+msgid "It could not be checked because the REST API did not answer as expected."
+msgstr "REST API が想定どおりに応答しなかったため、確認できませんでした。"
+
+msgid "It could not be checked because the response was not what was expected."
+msgstr "返ってきた応答が想定と違ったため、確認できませんでした。"
+
+msgid "It could not be checked because the communication itself failed."
+msgstr "通信そのものが失敗したため、確認できませんでした。"

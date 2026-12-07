@@ -54,14 +54,62 @@ function vk_ai_connect_build_diagnostic_result( $id, $status, $problem = '', $ac
  *
  * 理由によって、まとめに出す文が変わる。通信が失敗したときだけ、通信を止めている可能性を伝える.
  *
- * @param string $id     項目の ID.
- * @param string $reason 理由。failed（通信が失敗した）・unreachable（窓口に届いておらず判定できない）・unjudged（応答は届いたが判定できない）.
- * @return array 結果（reason を足した vk_ai_connect_build_diagnostic_result() の形）.
+ * @param string     $id      項目の ID.
+ * @param string     $reason  理由。failed（通信が失敗した）・unreachable（窓口に届いておらず判定できない）・unjudged（応答は届いたが判定できない）・cross_origin（管理画面とサイトのアドレスが違い、送らなかった）.
+ * @param array|null $origins 比べた 2 つのアドレス（admin・site）。cross_origin のとき.
+ * @return array 結果（reason を足した vk_ai_connect_build_diagnostic_result() の形。origins があれば足す）.
  */
-function vk_ai_connect_build_unknown_result( $id, $reason ) {
+function vk_ai_connect_build_unknown_result( $id, $reason, $origins = null ) {
 	$result           = vk_ai_connect_build_diagnostic_result( $id, 'unknown' );
 	$result['reason'] = $reason;
+	if ( is_array( $origins ) ) {
+		$result['origins'] = $origins;
+	}
 	return $result;
+}
+
+/**
+ * URL から、アドレスの頭の部分（スキーム・ホスト・ポート）を返す.
+ *
+ * ブラウザの origin（https://example.com）と同じ形にそろえる。標準のポート（http の 80・https の 443）は省く.
+ *
+ * @param string $url URL.
+ * @return string origin。http・https 以外や読めないときは空文字.
+ */
+function vk_ai_connect_get_origin( $url ) {
+	$parts = wp_parse_url( (string) $url );
+	if ( empty( $parts['scheme'] ) || empty( $parts['host'] ) ) {
+		return '';
+	}
+	$scheme = strtolower( $parts['scheme'] );
+	if ( ! in_array( $scheme, array( 'http', 'https' ), true ) ) {
+		return '';
+	}
+	$origin = $scheme . '://' . strtolower( $parts['host'] );
+	if ( ! empty( $parts['port'] ) && ! ( 'http' === $scheme && 80 === (int) $parts['port'] ) && ! ( 'https' === $scheme && 443 === (int) $parts['port'] ) ) {
+		$origin .= ':' . (int) $parts['port'];
+	}
+	return $origin;
+}
+
+/**
+ * 管理画面とサイトのアドレスが違い、送らなかった確認の結果を組み立てる.
+ *
+ * @param string $id          項目の ID.
+ * @param mixed  $observation 観測結果（origin に、ブラウザが開いている管理画面のアドレスを持つ）.
+ * @param string $site_url    確かめるはずだった先の URL.
+ * @return array 結果（reason は cross_origin）.
+ */
+function vk_ai_connect_build_cross_origin_result( $id, $observation, $site_url ) {
+	$admin = is_array( $observation ) && ! empty( $observation['origin'] ) ? (string) $observation['origin'] : vk_ai_connect_get_origin( admin_url() );
+	return vk_ai_connect_build_unknown_result(
+		$id,
+		'cross_origin',
+		array(
+			'admin' => $admin,
+			'site'  => vk_ai_connect_get_origin( $site_url ),
+		)
+	);
 }
 
 /**
@@ -100,11 +148,14 @@ function vk_ai_connect_get_diagnostic_hand_over_text() {
 /**
  * ブラウザが送ってきた 1 件の観測結果を、判定しやすい種類に分ける.
  *
- * @param mixed $observation 観測結果。failed（送信そのものの失敗）・redirected（転送された）・status・www_authenticate・body を持つ配列.
- * @return string 種類。failed・redirect・basic_auth・bearer_invalid_token・bearer・rest_no_route・rest_error・json・not_json・forbidden・not_found・other.
+ * @param mixed $observation 観測結果。cross_origin（管理画面とサイトのアドレスが違うので送らなかった）・failed（送信そのものの失敗）・redirected（転送された）・status・www_authenticate・body を持つ配列.
+ * @return string 種類。cross_origin・failed・redirect・basic_auth・bearer_invalid_token・bearer・rest_no_route・rest_error・json・not_json・forbidden・not_found・other.
  */
 function vk_ai_connect_classify_diagnostic_observation( $observation ) {
-	// 送信できなかった・転送された場合は、中身を見ずに決まる.
+	// 送らなかった・送信できなかった・転送された場合は、中身を見ずに決まる.
+	if ( is_array( $observation ) && ! empty( $observation['cross_origin'] ) ) {
+		return 'cross_origin';
+	}
 	if ( ! is_array( $observation ) || ! empty( $observation['failed'] ) ) {
 		return 'failed';
 	}
@@ -320,12 +371,16 @@ function vk_ai_connect_check_application_passwords( $blocked_scope ) {
  *
  * ログイン情報なしで窓口に送った結果を見る。窓口に届いていれば、ログインを求める 401（Bearer）が返る.
  *
- * @param mixed $observation ログイン情報なしで窓口に送った結果.
+ * @param mixed  $observation ログイン情報なしで窓口に送った結果.
+ * @param string $endpoint    窓口のアドレス.
  * @return array 結果.
  */
-function vk_ai_connect_check_rest_api( $observation ) {
+function vk_ai_connect_check_rest_api( $observation, $endpoint = '' ) {
 	$kind = vk_ai_connect_classify_diagnostic_observation( $observation );
 
+	if ( 'cross_origin' === $kind ) {
+		return vk_ai_connect_build_cross_origin_result( 'rest_api', $observation, $endpoint );
+	}
 	if ( 'failed' === $kind ) {
 		return vk_ai_connect_build_unknown_result( 'rest_api', 'failed' );
 	}
@@ -422,16 +477,22 @@ function vk_ai_connect_get_well_known_problem( $key, $kind, $observation, $issue
  * @param array  $observations ブラウザが確かめた結果（protected_resource・authorization_server・openid_configuration）.
  * @param string $issuer       サイトの発行元（OAuth の issuer）.
  * @param string $endpoint     窓口のアドレス.
+ * @param string $home_url     サイトのアドレス（案内を読みに行く先）.
  * @return array 結果.
  */
-function vk_ai_connect_check_well_known( $observations, $issuer, $endpoint ) {
+function vk_ai_connect_check_well_known( $observations, $issuer, $endpoint, $home_url = '' ) {
 	// サブディレクトリのサイトは openid-configuration、それ以外は oauth-authorization-server を見る.
 	$keys = array( 'protected_resource', vk_ai_connect_issuer_has_path( $issuer ) ? 'openid_configuration' : 'authorization_server' );
 
-	$has_failed = false;
+	$has_failed   = false;
+	$cross_origin = null;
 	foreach ( $keys as $key ) {
 		$observation = isset( $observations[ $key ] ) ? $observations[ $key ] : null;
 		$kind        = vk_ai_connect_classify_diagnostic_observation( $observation );
+		if ( 'cross_origin' === $kind ) {
+			$cross_origin = $observation;
+			continue;
+		}
 		if ( 'failed' === $kind ) {
 			$has_failed = true;
 			continue;
@@ -443,6 +504,10 @@ function vk_ai_connect_check_well_known( $observations, $issuer, $endpoint ) {
 		return vk_ai_connect_build_well_known_warning( $problem );
 	}
 
+	// 要確認が無く、送らなかったものがあれば、確認できませんでしたにする.
+	if ( null !== $cross_origin ) {
+		return vk_ai_connect_build_cross_origin_result( 'well_known', $cross_origin, $home_url );
+	}
 	return $has_failed ? vk_ai_connect_build_unknown_result( 'well_known', 'failed' ) : vk_ai_connect_build_diagnostic_result( 'well_known', 'ok' );
 }
 
@@ -517,13 +582,17 @@ function vk_ai_connect_build_well_known_warning( $problem ) {
  * 試しのトークンを付けて窓口に送った結果を見る。ヘッダーが届いていれば、窓口は「トークンが無効」を示して 401 を返す.
  * ヘッダーが削られていると、トークンが無いときと同じ 401 になる.
  *
- * @param mixed $observation 試しのトークンを付けて窓口に送った結果.
- * @param mixed $anonymous   ログイン情報なしで窓口に送った結果。窓口に届いていないときは判定できない.
+ * @param mixed  $observation 試しのトークンを付けて窓口に送った結果.
+ * @param mixed  $anonymous   ログイン情報なしで窓口に送った結果。窓口に届いていないときは判定できない.
+ * @param string $endpoint    窓口のアドレス.
  * @return array 結果.
  */
-function vk_ai_connect_check_authorization( $observation, $anonymous ) {
+function vk_ai_connect_check_authorization( $observation, $anonymous, $endpoint = '' ) {
 	$kind = vk_ai_connect_classify_diagnostic_observation( $observation );
 
+	if ( 'cross_origin' === $kind ) {
+		return vk_ai_connect_build_cross_origin_result( 'authorization', $observation, $endpoint );
+	}
 	if ( 'failed' === $kind ) {
 		return vk_ai_connect_build_unknown_result( 'authorization', 'failed' );
 	}
@@ -566,10 +635,12 @@ function vk_ai_connect_build_diagnostic_summary( $items ) {
 	$total       = count( $items );
 	$warning_ids = array();
 	$unknown     = array(
-		'failed'      => 0,
-		'unreachable' => 0,
-		'unjudged'    => 0,
+		'failed'       => 0,
+		'unreachable'  => 0,
+		'unjudged'     => 0,
+		'cross_origin' => 0,
 	);
+	$origins     = null;
 	foreach ( $items as $item ) {
 		if ( 'warning' === $item['status'] ) {
 			$warning_ids[] = $item['id'];
@@ -577,6 +648,9 @@ function vk_ai_connect_build_diagnostic_summary( $items ) {
 			// 理由が分からないときは、通信の失敗として数える.
 			$reason = isset( $item['reason'] ) && isset( $unknown[ $item['reason'] ] ) ? $item['reason'] : 'failed';
 			++$unknown[ $reason ];
+			if ( 'cross_origin' === $reason && null === $origins && ! empty( $item['origins'] ) ) {
+				$origins = $item['origins'];
+			}
 		}
 	}
 
@@ -595,6 +669,15 @@ function vk_ai_connect_build_diagnostic_summary( $items ) {
 		$sentences[] = sprintf( _n( '%d item could not be checked because the communication itself failed.', '%d items could not be checked because the communication itself failed.', $unknown['failed'], 'vk-ai-connect' ), $unknown['failed'] );
 		$sentences[] = __( 'The site or the server may be blocking communication from this browser, so please check again after checking the other items.', 'vk-ai-connect' );
 	}
+	if ( $unknown['cross_origin'] > 0 ) {
+		/* translators: %d: number of items that could not be checked. */
+		$sentences[] = sprintf( _n( '%d item could not be checked because the address of this admin screen differs from the address of the site.', '%d items could not be checked because the address of this admin screen differs from the address of the site.', $unknown['cross_origin'], 'vk-ai-connect' ), $unknown['cross_origin'] );
+		if ( ! empty( $origins['admin'] ) && ! empty( $origins['site'] ) ) {
+			/* translators: 1: address of this admin screen, 2: address of the site. */
+			$sentences[] = sprintf( __( 'This admin screen is open at %1$s, but the site is at %2$s, so this screen cannot send checks to the site.', 'vk-ai-connect' ), $origins['admin'], $origins['site'] );
+		}
+		$sentences[] = __( 'Please open this admin screen at the same address as the site and run the diagnosis again. Also check that "WordPress Address (URL)" and "Site Address (URL)" in "Settings > General" are not different.', 'vk-ai-connect' );
+	}
 	if ( $unknown['unreachable'] > 0 ) {
 		$sentences[] = __( 'The "Login information (Authorization)" item can be checked after the "REST API (the entrance AI uses)" item is fixed.', 'vk-ai-connect' );
 	}
@@ -609,6 +692,29 @@ function vk_ai_connect_build_diagnostic_summary( $items ) {
 		'message'     => vk_ai_connect_join_sentences( $sentences ),
 		'warning_ids' => $warning_ids,
 	);
+}
+
+/**
+ * 「確認できませんでした」の項目の理由を、1 行の短い文にして返す.
+ *
+ * @param array $item 項目の結果（reason・origins を持つことがある）.
+ * @return string 理由の文。reason が無いときは通信の失敗として扱う.
+ */
+function vk_ai_connect_get_unknown_reason_text( $item ) {
+	$reason = isset( $item['reason'] ) ? $item['reason'] : 'failed';
+	if ( 'cross_origin' === $reason ) {
+		$admin = ! empty( $item['origins']['admin'] ) ? $item['origins']['admin'] : '';
+		$site  = ! empty( $item['origins']['site'] ) ? $item['origins']['site'] : '';
+		/* translators: 1: address of the admin screen, 2: address of the site. */
+		return sprintf( __( 'The address of the admin screen (%1$s) differs from the address of the site (%2$s), so it could not be checked from this screen.', 'vk-ai-connect' ), $admin, $site );
+	}
+	if ( 'unreachable' === $reason ) {
+		return __( 'It could not be checked because the REST API did not answer as expected.', 'vk-ai-connect' );
+	}
+	if ( 'unjudged' === $reason ) {
+		return __( 'It could not be checked because the response was not what was expected.', 'vk-ai-connect' );
+	}
+	return __( 'It could not be checked because the communication itself failed.', 'vk-ai-connect' );
 }
 
 /**
@@ -640,6 +746,8 @@ function vk_ai_connect_build_diagnostic_copy_text( $items, $summary, $site ) {
 			}
 			$lines[] = '  ' . $item['problem'];
 			$lines[] = '  ' . $action;
+		} elseif ( 'unknown' === $item['status'] ) {
+			$lines[] = '  ' . vk_ai_connect_get_unknown_reason_text( $item );
 		}
 	}
 	return implode( "\n", $lines );
@@ -662,9 +770,9 @@ function vk_ai_connect_evaluate_diagnostics( $observations, $state ) {
 		vk_ai_connect_check_https( $state['home_url'], $state['is_ssl'], $state['behind_cloudflare'] ),
 		vk_ai_connect_check_permalink( $state['permalink_structure'] ),
 		vk_ai_connect_check_application_passwords( $state['app_passwords_blocked_scope'] ),
-		vk_ai_connect_check_rest_api( $anonymous ),
-		vk_ai_connect_check_well_known( $observations, $state['issuer'], $state['endpoint'] ),
-		vk_ai_connect_check_authorization( $token, $anonymous ),
+		vk_ai_connect_check_rest_api( $anonymous, $state['endpoint'] ),
+		vk_ai_connect_check_well_known( $observations, $state['issuer'], $state['endpoint'], $state['home_url'] ),
+		vk_ai_connect_check_authorization( $token, $anonymous, $state['endpoint'] ),
 	);
 
 	$summary = vk_ai_connect_build_diagnostic_summary( $items );

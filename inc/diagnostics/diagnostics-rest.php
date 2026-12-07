@@ -112,6 +112,9 @@ function vk_ai_connect_sanitize_diagnostic_observations( $observations ) {
 		}
 		$observation  = $observations[ $id ];
 		$clean[ $id ] = array(
+			'cross_origin'     => ! empty( $observation['cross_origin'] ),
+			// ブラウザが開いている管理画面のアドレス。表示に使うので、アドレスの形のものだけ通す.
+			'origin'           => isset( $observation['origin'] ) ? vk_ai_connect_get_origin( esc_url_raw( (string) $observation['origin'] ) ) : '',
 			'failed'           => ! empty( $observation['failed'] ),
 			'redirected'       => ! empty( $observation['redirected'] ),
 			'status'           => isset( $observation['status'] ) ? absint( $observation['status'] ) : 0,

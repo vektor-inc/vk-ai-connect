@@ -105,18 +105,31 @@
 		summary.appendChild( notice );
 	}
 
+	// コピー欄の高さを、中身に合わせる。見える状態で呼ぶ。上限は CSS の max-height で、超えたときだけ欄の中をスクロールする。
+	// field-sizing に頼らず高さを自分で決めるので、使えないブラウザでも見切れない。
+	function fitCopyField() {
+		copyField.style.height = 'auto';
+		copyField.style.height = copyField.scrollHeight + copyField.offsetHeight - copyField.clientHeight + 'px';
+	}
+
 	// 結果（まとめ・一覧・コピー欄・前回の日時）を表示する。
 	function renderResult( result ) {
 		renderSummary( result );
 		renderList( result.items );
 		copyField.value = result.copy_text;
 		copyRow.hidden = false;
+		fitCopyField();
 		lastRun.textContent = data.i18n.lastRun.replace( '%s', result.time_label );
 		runButton.textContent = data.i18n.runAgain;
 	}
 
 	// 1 か所へ送って、状態コード・ヘッダー・本文の頭を集める。時間切れ・通信の失敗は failed にする。
+	// 送り先がこの管理画面と別のアドレス（origin）だと、ブラウザが Authorization 付きの送信を止めて、実際の原因が見えなくなる。
+	// その場合は送らず、cross_origin と管理画面のアドレスを返す。
 	function probe( target ) {
+		if ( new window.URL( target.url, window.location.href ).origin !== window.location.origin ) {
+			return Promise.resolve( { cross_origin: true, origin: window.location.origin } );
+		}
 		var controller = new AbortController();
 		var timer = window.setTimeout( function () {
 			controller.abort();
@@ -158,9 +171,11 @@
 	}
 
 	// 判定用の REST API へ集めた結果を送り、判定を受け取る。
+	// 判定用の REST API は、サイトのアドレスではなく、この管理画面と同じアドレスに送る（アドレスが違うと、ログインの情報が付かず止められるため）。
 	function evaluate( observations ) {
+		var evaluateUrl = new window.URL( data.evaluateUrl, window.location.href );
 		return window
-			.fetch( data.evaluateUrl, {
+			.fetch( window.location.origin + evaluateUrl.pathname + evaluateUrl.search, {
 				method: 'POST',
 				headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': data.nonce },
 				credentials: 'same-origin',
@@ -206,6 +221,12 @@
 	}
 
 	runButton.addEventListener( 'click', run );
+	// 幅が変わると折り返しが変わるので、見えているときは高さを合わせ直す。
+	window.addEventListener( 'resize', function () {
+		if ( ! copyRow.hidden ) {
+			fitCopyField();
+		}
+	} );
 
 	// 前回の結果があれば、最初から表示する。
 	if ( data.last ) {

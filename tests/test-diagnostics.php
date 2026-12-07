@@ -166,6 +166,11 @@ class DiagnosticsTest extends WP_UnitTestCase {
 				'expected'            => 'failed',
 			),
 			array(
+				'test_condition_name' => '管理画面とサイトのアドレスが違い送らなかった => cross_origin',
+				'observation'         => array( 'cross_origin' => true ),
+				'expected'            => 'cross_origin',
+			),
+			array(
 				'test_condition_name' => '転送された => redirect',
 				'observation'         => array( 'redirected' => true ),
 				'expected'            => 'redirect',
@@ -1215,6 +1220,23 @@ class DiagnosticsTest extends WP_UnitTestCase {
 		$this->assertSame( 20000, strlen( $clean['endpoint_anonymous']['body'] ), '本文は 20000 文字までにする' );
 		$this->assertArrayNotHasKey( 'unexpected', $clean['endpoint_anonymous'], '知らないキーは捨てる' );
 		$this->assertSame( array(), vk_ai_connect_sanitize_diagnostic_observations( 'text' ), '配列でない入力 => 空配列' );
+
+		// 送らなかった印と、管理画面のアドレスを受け取る。アドレスは origin の形のものだけ通す.
+		$clean = vk_ai_connect_sanitize_diagnostic_observations(
+			array(
+				'endpoint_anonymous' => array(
+					'cross_origin' => true,
+					'origin'       => 'http://www.example.com/path',
+				),
+				'endpoint_token'     => array(
+					'cross_origin' => true,
+					'origin'       => 'javascript:alert(1)',
+				),
+			)
+		);
+		$this->assertTrue( $clean['endpoint_anonymous']['cross_origin'] );
+		$this->assertSame( 'http://www.example.com', $clean['endpoint_anonymous']['origin'] );
+		$this->assertSame( '', $clean['endpoint_token']['origin'], 'アドレスでない値は捨てる' );
 	}
 
 	/**
@@ -1379,5 +1401,170 @@ class DiagnosticsTest extends WP_UnitTestCase {
 				$this->assertStringNotContainsString( $needle, $html, $case['test_condition_name'] );
 			}
 		}
+	}
+
+	/**
+	 * 関数 vk_ai_connect_get_origin() のテスト.
+	 *
+	 * @return void
+	 */
+	public function test_vk_ai_connect_get_origin() {
+		// テストの配列.
+		$test_cases = array(
+			array(
+				'test_condition_name' => 'パスは落とす',
+				'url'                 => 'https://example.com/wp-json/mcp/x?a=1',
+				'expected'            => 'https://example.com',
+			),
+			array(
+				'test_condition_name' => '標準のポートは省き、ホストは小文字にする',
+				'url'                 => 'HTTPS://Example.com:443/',
+				'expected'            => 'https://example.com',
+			),
+			array(
+				'test_condition_name' => 'http の 80 も省く',
+				'url'                 => 'http://example.com:80',
+				'expected'            => 'http://example.com',
+			),
+			array(
+				'test_condition_name' => '標準でないポートは残す',
+				'url'                 => 'http://localhost:9516/x',
+				'expected'            => 'http://localhost:9516',
+			),
+			array(
+				'test_condition_name' => 'www の有無は別のアドレス',
+				'url'                 => 'https://www.example.com',
+				'expected'            => 'https://www.example.com',
+			),
+			array(
+				'test_condition_name' => 'http・https 以外は空',
+				'url'                 => 'javascript:alert(1)',
+				'expected'            => '',
+			),
+			array(
+				'test_condition_name' => '読めない値は空',
+				'url'                 => 'not a url',
+				'expected'            => '',
+			),
+		);
+
+		foreach ( $test_cases as $case ) {
+			$this->assertSame( $case['expected'], vk_ai_connect_get_origin( $case['url'] ), $case['test_condition_name'] );
+		}
+	}
+
+	/**
+	 * 管理画面とサイトのアドレスが違い、送らなかった（cross_origin）ときの判定と説明のテスト.
+	 *
+	 * @return void
+	 */
+	public function test_evaluate_diagnostics_explains_cross_origin() {
+		$case = $this->healthy_case();
+		$skip = array(
+			'cross_origin' => true,
+			'origin'       => 'http://www.example.com',
+		);
+		foreach ( array( 'endpoint_anonymous', 'endpoint_token', 'protected_resource', 'authorization_server' ) as $id ) {
+			$case['observations'][ $id ] = $skip;
+		}
+
+		$result = vk_ai_connect_evaluate_diagnostics( $case['observations'], $case['state'] );
+		$items  = array_column( $result['items'], null, 'id' );
+
+		// 確かめられない 3 項目が、理由 cross_origin の「確認できませんでした」になる.
+		foreach ( array( 'rest_api', 'well_known', 'authorization' ) as $id ) {
+			$this->assertSame( 'unknown', $items[ $id ]['status'], $id );
+			$this->assertSame( 'cross_origin', $items[ $id ]['reason'], $id );
+		}
+		$this->assertSame( 'http://www.example.com', $items['rest_api']['origins']['admin'] );
+		$this->assertSame( 'https://example.com', $items['well_known']['origins']['site'] );
+
+		// まとめには、比べた 2 つのアドレスと、次にやることが出る。通信を止めている説明は出さない.
+		$message = $result['summary']['message'];
+		$this->assertStringContainsString( 'http://www.example.com', $message );
+		$this->assertStringContainsString( 'https://example.com', $message );
+		$this->assertStringContainsString( '"WordPress Address (URL)"', $message );
+		$this->assertStringNotContainsString( 'communication', $message );
+		$this->assertSame( 'warning', $result['summary']['status'] );
+
+		// コピー用の文にも、確認できなかった理由が入る.
+		$this->assertStringContainsString( 'differs from the address of the site', $result['copy_text'] );
+	}
+
+	/**
+	 * 一部だけ送らなかった（cross_origin）とき、要確認の項目はそのまま要確認になることのテスト.
+	 *
+	 * @return void
+	 */
+	public function test_check_well_known_prefers_warning_over_cross_origin() {
+		$observations = array(
+			'protected_resource'   => array( 'cross_origin' => true ),
+			'authorization_server' => array( 'redirected' => true ),
+		);
+		$result       = vk_ai_connect_check_well_known( $observations, 'https://example.com', self::ENDPOINT, 'https://example.com' );
+		$this->assertSame( 'warning', $result['status'] );
+	}
+
+	/**
+	 * 関数 vk_ai_connect_get_unknown_reason_text() のテスト（コピー用の文に入る 1 行）.
+	 *
+	 * @return void
+	 */
+	public function test_vk_ai_connect_get_unknown_reason_text() {
+		// テストの配列.
+		$test_cases = array(
+			array(
+				'test_condition_name' => 'failed',
+				'item'                => array( 'reason' => 'failed' ),
+				'expected'            => 'communication itself failed',
+			),
+			array(
+				'test_condition_name' => 'reason が無い => 通信の失敗',
+				'item'                => array(),
+				'expected'            => 'communication itself failed',
+			),
+			array(
+				'test_condition_name' => 'unreachable',
+				'item'                => array( 'reason' => 'unreachable' ),
+				'expected'            => 'REST API did not answer',
+			),
+			array(
+				'test_condition_name' => 'unjudged',
+				'item'                => array( 'reason' => 'unjudged' ),
+				'expected'            => 'response was not what was expected',
+			),
+			array(
+				'test_condition_name' => 'cross_origin => 2 つのアドレスを含む',
+				'item'                => array(
+					'reason'  => 'cross_origin',
+					'origins' => array(
+						'admin' => 'http://a.example',
+						'site'  => 'https://b.example',
+					),
+				),
+				'expected'            => 'http://a.example',
+			),
+		);
+
+		foreach ( $test_cases as $case ) {
+			$this->assertStringContainsString( $case['expected'], vk_ai_connect_get_unknown_reason_text( $case['item'] ), $case['test_condition_name'] );
+		}
+
+		// コピー用の文に、確認できなかった項目の理由が入る.
+		$text = vk_ai_connect_build_diagnostic_copy_text( array( vk_ai_connect_build_unknown_result( 'rest_api', 'unreachable' ) ), 'SUMMARY', 'https://example.com' );
+		$this->assertStringContainsString( '[Could not be checked] REST API', $text );
+		$this->assertStringContainsString( 'REST API did not answer', $text );
+	}
+
+	/**
+	 * 診断の画面の JavaScript が、サイトと別のアドレスへ送らず、判定用の送り先をこの画面のアドレスに合わせていることのテスト.
+	 *
+	 * @return void
+	 */
+	public function test_diagnostics_script_guards_origin_and_fits_copy_field() {
+		$script = file_get_contents( VK_AI_CONNECT_PATH . 'assets/js/diagnostics.js' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- 同梱の JavaScript を読むだけ。
+		$this->assertStringContainsString( 'cross_origin: true', $script, '別のアドレスへは送らない' );
+		$this->assertStringContainsString( 'window.location.origin + evaluateUrl.pathname', $script, '判定の送り先はこの画面のアドレス' );
+		$this->assertStringContainsString( 'fitCopyField();', $script, 'コピー欄の高さを中身に合わせる' );
 	}
 }

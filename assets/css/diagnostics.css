@@ -134,6 +134,13 @@
 	display: none;
 }
 
+/* 高さは JavaScript が中身に合わせて決める（field-sizing は使わない）。長いときだけ欄の中をスクロールさせる */
+.vk-ai-connect-diagnose-copy textarea {
+	field-sizing: fixed;
+	max-height: 40em;
+	overflow-y: auto;
+}
+
 /* 狭い幅では、状態を見出しの上の行にして、見出しを幅いっぱいに使う */
 @media screen and (max-width: 781px) {
 	.vk-ai-connect-diagnose-state {
