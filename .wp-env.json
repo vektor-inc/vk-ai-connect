@@ -5,5 +5,8 @@
 		"WP_DEBUG": true,
 		"WP_DEBUG_DISPLAY": true,
 		"SCRIPT_DEBUG": true
+	},
+	"lifecycleScripts": {
+		"afterStart": "wp-env run cli wp rewrite structure '/%postname%/' --hard && wp-env run tests-cli wp rewrite structure '/%postname%/' --hard"
 	}
 }

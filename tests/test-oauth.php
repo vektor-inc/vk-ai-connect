@@ -1,0 +1,355 @@
+<?php
+/**
+ * ファイル inc/oauth/ のテスト（起動・信頼する発行元・文言・つなげない場合の停止）.
+ *
+ * @package vk-ai-connect
+ */
+
+// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped,WordPress.WP.I18n.TextDomainMismatch -- テストでは、例外の文を画面に出さず、検知のためだけに使う。ライブラリの文言（mcp-oauth）を直接引くため。
+
+/**
+ * OAuth の起動と、許可画面の文言・つなぐ前のチェックのテスト.
+ */
+class OauthTest extends WP_UnitTestCase {
+
+	/**
+	 * 各テストのあとに、読み込んだ翻訳と、設定した値を元に戻す.
+	 *
+	 * @return void
+	 */
+	public function tear_down() {
+		unload_textdomain( 'vk-ai-connect' );
+		set_query_var( 'mcp_oauth_endpoint', '' );
+		parent::tear_down();
+	}
+
+	/**
+	 * Wp_die を例外にして、止まったことを検知できるようにする.
+	 *
+	 * @return void
+	 */
+	private function make_wp_die_throw() {
+		add_filter(
+			'wp_die_handler',
+			static function () {
+				return static function ( $message ) {
+					throw new RuntimeException( wp_strip_all_tags( (string) $message ) );
+				};
+			}
+		);
+	}
+
+	/**
+	 * 日本語の翻訳ファイルを読み込む.
+	 *
+	 * @return void
+	 */
+	private function load_japanese() {
+		load_textdomain( 'vk-ai-connect', VK_AI_CONNECT_PATH . 'languages/vk-ai-connect-ja.mo' );
+	}
+
+	/**
+	 * 関数 vk_ai_connect_boot_oauth() の配線のテスト.
+	 *
+	 * @return void
+	 */
+	public function test_vk_ai_connect_boot_oauth() {
+		// MCP Adapter の読み込み（優先度 10）より後の 11 で起動する.
+		$this->assertSame( 11, has_action( 'plugins_loaded', 'vk_ai_connect_boot_oauth' ), '起動は plugins_loaded の優先度 11' );
+		$this->assertTrue( vk_ai_connect_boot_oauth(), 'ライブラリがあれば起動できる' );
+
+		// ライブラリが自分の手続きを WordPress に結びつけている.
+		$this->assertNotFalse( has_action( 'wp_delete_application_password' ), '接続を消したときの後始末が結びついている' );
+		$this->assertContains( 'mcp_oauth_endpoint', apply_filters( 'query_vars', array() ), '手続き用の URL の目印がある' );
+		$this->assertSame( 5, has_action( 'template_redirect', 'vk_ai_connect_block_oauth_when_unavailable' ), '停止の確認はライブラリより先に動く' );
+	}
+
+	/**
+	 * 窓口（認証つきの MCP サーバー）が登録されることのテスト.
+	 *
+	 * @return void
+	 */
+	public function test_oauth_server_is_registered() {
+		do_action( 'rest_api_init' );
+		$this->assertArrayHasKey( '/mcp/mcp-oauth-server', rest_get_server()->get_routes(), '認証つきの窓口が登録されている' );
+	}
+
+	/**
+	 * 関数 vk_ai_connect_add_trusted_publishers() のテスト.
+	 *
+	 * @return void
+	 */
+	public function test_vk_ai_connect_add_trusted_publishers() {
+		$publishers = apply_filters( 'wpmedia_mcp_oauth_trusted_publishers', array() );
+		$this->assertSame( 'chatgpt.com', $publishers['openai-codex']['host'], 'Codex の発行元が加わる' );
+		$this->assertSame( array( 'https://chatgpt.com/oauth/codex/client.json' ), $publishers['openai-codex']['client_ids'], 'Codex の client_id が加わる' );
+
+		// 既にある発行元は消さない。配列以外が来ても壊れない.
+		$kept = vk_ai_connect_add_trusted_publishers( array( 'claude' => array( 'host' => 'claude.ai' ) ) );
+		$this->assertArrayHasKey( 'claude', $kept, '既存の発行元は残る' );
+		$this->assertArrayHasKey( 'openai-codex', vk_ai_connect_add_trusted_publishers( null ), '配列以外でも加わる' );
+
+		// ライブラリが実際に Codex を信頼する.
+		$verifier = new \WPMedia\MCP\OAuth\Auth\ClaudeClientVerifier();
+		$this->assertTrue( $verifier->is_trusted_host( 'https://chatgpt.com/oauth/codex/client.json' ), 'Codex を信頼する' );
+		$this->assertTrue( $verifier->is_trusted_host( 'https://claude.ai/oauth/claude-code-client-metadata' ), 'Claude Code も信頼したまま' );
+		$this->assertFalse( $verifier->is_trusted_host( 'https://example.com/client.json' ), '知らない発行元は信頼しない' );
+	}
+
+	/**
+	 * 関数 vk_ai_connect_filter_oauth_text() のテスト（日本語）.
+	 *
+	 * @return void
+	 */
+	public function test_vk_ai_connect_filter_oauth_text_japanese() {
+		$this->load_japanese();
+
+		$consent = '%1$s is requesting access to the MCP tools of %2$s on your behalf. If you approve this request, an application password (%3$s) will be created for your user and securely shared with %1$s. %1$s will then inherit your user\'s permissions on this website. You can revoke this access at any time by revoking the application password.';
+
+		// テストの配列.
+		$test_cases = array(
+			array(
+				'test_condition_name' => '許可ボタン => 許可する',
+				'text'                => 'Allow',
+				'expected'            => '許可する',
+			),
+			array(
+				'test_condition_name' => '拒否ボタン => 拒否する',
+				'text'                => 'Deny',
+				'expected'            => '拒否する',
+			),
+			array(
+				'test_condition_name' => '見出し => 日本語',
+				'text'                => 'Authorize access to your site?',
+				'expected'            => 'この AI をつなぎますか？',
+			),
+		);
+
+		foreach ( $test_cases as $case ) {
+			$this->assertSame( $case['expected'], __( $case['text'], 'mcp-oauth' ), $case['test_condition_name'] ); // phpcs:ignore WordPress.WP.I18n.NonSingularStringLiteralText -- テストで原文を変数で渡すため.
+		}
+
+		// 説明文は、AI の名前・サイトの名前を差し込め、できることと公開中の記事への影響を伝える.
+		$text = sprintf( __( $consent, 'mcp-oauth' ), 'Claude', 'サンプル工務店', 'Claude' ); // phpcs:ignore WordPress.WP.I18n.NonSingularStringLiteralText,WordPress.WP.I18n.MissingTranslatorsComment -- テストで原文を変数で渡すため.
+		$this->assertStringContainsString( 'Claude が、あなたの代わりに サンプル工務店 へつなぐ', $text, '許可を求めている AI の名前とサイトの名前が入る' );
+		$this->assertStringContainsString( '記事の読み取り（下書きを含む）', $text, '読み取りができると伝える' );
+		$this->assertStringContainsString( '下書きの作成', $text, '下書きの作成ができると伝える' );
+		$this->assertStringContainsString( '記事の書き換え', $text, '書き換えができると伝える' );
+		$this->assertStringContainsString( '画像の登録', $text, '画像の登録ができると伝える' );
+		$this->assertStringContainsString( 'サイト名と WordPress のバージョンの取得', $text, 'サイト情報の取得ができると伝える' );
+		$this->assertStringContainsString( '公開中の記事も書き換えられ、書き換えた内容はすぐにサイトに反映されます', $text, '公開中の記事にも及ぶと伝える' );
+		$this->assertStringContainsString( 'あなたのユーザーの権限の範囲', $text, '権限の範囲を伝える' );
+		$this->assertStringNotContainsString( 'MCP', $text, '専門用語を使わない' );
+		$this->assertStringNotContainsString( 'アプリケーションパスワード', $text, '専門用語を使わない' );
+	}
+
+	/**
+	 * 関数 vk_ai_connect_filter_oauth_text() のテスト（対象外・英語）.
+	 *
+	 * @return void
+	 */
+	public function test_vk_ai_connect_filter_oauth_text_other() {
+		// テストの配列.
+		$test_cases = array(
+			array(
+				'test_condition_name' => '別のテキストドメイン => そのまま',
+				'args'                => array( 'そのまま', 'Allow', 'other-domain' ),
+				'expected'            => 'そのまま',
+			),
+			array(
+				'test_condition_name' => 'ライブラリの対象外の文言 => そのまま',
+				'args'                => array( 'そのまま', 'Method not allowed.', 'mcp-oauth' ),
+				'expected'            => 'そのまま',
+			),
+			array(
+				'test_condition_name' => '翻訳が無い言語の許可ボタン => 英語のまま',
+				'args'                => array( 'Allow', 'Allow', 'mcp-oauth' ),
+				'expected'            => 'Allow',
+			),
+		);
+
+		foreach ( $test_cases as $case ) {
+			$this->assertSame( $case['expected'], vk_ai_connect_filter_oauth_text( ...$case['args'] ), $case['test_condition_name'] );
+		}
+
+		// 日本語以外でも、公開中の記事に及ぶことは英語で伝わる.
+		$this->assertStringContainsString( 'Published posts can also be rewritten, and the changes appear on your site immediately.', vk_ai_connect_get_consent_text(), '英語の説明文にも書いてある' );
+	}
+
+	/**
+	 * 関数 vk_ai_connect_join_sentences() のテスト.
+	 *
+	 * @return void
+	 */
+	public function test_vk_ai_connect_join_sentences() {
+		$this->assertSame( 'A. B.', vk_ai_connect_join_sentences( array( 'A.', 'B.' ) ), '英語は半角スペースでつなぐ' );
+		$this->assertSame( '', vk_ai_connect_join_sentences( array() ), '空なら空文字' );
+
+		// 日本語のサイトでは、区切りなしでつなぐ.
+		add_filter(
+			'locale',
+			static function () {
+				return 'ja';
+			}
+		);
+		$this->assertSame( 'あ。い。', vk_ai_connect_join_sentences( array( 'あ。', 'い。' ) ), '日本語は区切りなしでつなぐ' );
+	}
+
+	/**
+	 * 関数 vk_ai_connect_skip_oauth_canonical_redirect() のテスト.
+	 *
+	 * @return void
+	 */
+	public function test_vk_ai_connect_skip_oauth_canonical_redirect() {
+		$to = 'http://example.org/x/';
+
+		// テストの配列.
+		$test_cases = array(
+			array(
+				'test_condition_name' => '発見用の文書（protected-resource） => 転送しない',
+				'requested'           => 'http://example.org/.well-known/oauth-protected-resource',
+				'expected'            => false,
+			),
+			array(
+				'test_condition_name' => '発見用の文書（authorization-server） => 転送しない',
+				'requested'           => 'http://example.org/.well-known/oauth-authorization-server',
+				'expected'            => false,
+			),
+			array(
+				'test_condition_name' => '許可の手続き（authorize） => 転送しない',
+				'requested'           => 'http://example.org/oauth/authorize?state=x',
+				'expected'            => false,
+			),
+			array(
+				'test_condition_name' => '通常のページの下の同じ名前（/news/oauth/token） => 転送先のまま',
+				'requested'           => 'http://example.org/news/oauth/token',
+				'expected'            => $to,
+			),
+			array(
+				'test_condition_name' => '通常のページの下の同じ名前（/archive/.well-known/oauth-protected-resource） => 転送先のまま',
+				'requested'           => 'http://example.org/archive/.well-known/oauth-protected-resource',
+				'expected'            => $to,
+			),
+			array(
+				'test_condition_name' => '末尾にスラッシュが付いた形 => 転送先のまま',
+				'requested'           => 'http://example.org/oauth/token/',
+				'expected'            => $to,
+			),
+			array(
+				'test_condition_name' => '通常のページ => 転送先のまま',
+				'requested'           => 'http://example.org/about',
+				'expected'            => $to,
+			),
+			array(
+				'test_condition_name' => '似た名前のページ => 転送先のまま',
+				'requested'           => 'http://example.org/my-oauth/token',
+				'expected'            => $to,
+			),
+		);
+
+		foreach ( $test_cases as $case ) {
+			$this->assertSame( $case['expected'], vk_ai_connect_skip_oauth_canonical_redirect( $to, $case['requested'] ), $case['test_condition_name'] );
+		}
+
+		// サブディレクトリに設置したサイトでは、サイトのパスを除いたパスで照合する.
+		add_filter(
+			'home_url',
+			static function () {
+				return 'http://example.org/blog';
+			}
+		);
+		$this->assertFalse( vk_ai_connect_skip_oauth_canonical_redirect( $to, 'http://example.org/blog/oauth/token' ), 'サブディレクトリの手続き => 転送しない' );
+		$this->assertFalse( vk_ai_connect_skip_oauth_canonical_redirect( $to, 'http://example.org/blog/.well-known/oauth-protected-resource' ), 'サブディレクトリの発見用の文書 => 転送しない' );
+		$this->assertSame( $to, vk_ai_connect_skip_oauth_canonical_redirect( $to, 'http://example.org/blog/news/oauth/token' ), 'サブディレクトリの通常のページ => 転送先のまま' );
+		$this->assertSame( $to, vk_ai_connect_skip_oauth_canonical_redirect( $to, 'http://example.org/oauth/token' ), 'サイトの外のパス => 転送先のまま' );
+		$this->assertSame( 10, has_filter( 'redirect_canonical', 'vk_ai_connect_skip_oauth_canonical_redirect' ), 'redirect_canonical に結びついている' );
+	}
+
+	/**
+	 * 関数 vk_ai_connect_load_textdomain() のテスト.
+	 *
+	 * @return void
+	 */
+	public function test_vk_ai_connect_load_textdomain() {
+		$this->assertSame( 10, has_action( 'init', 'vk_ai_connect_load_textdomain' ), '起動時に翻訳を読み込む' );
+
+		// 日本語のサイトでは、翻訳ファイルを読み込む.
+		add_filter(
+			'plugin_locale',
+			static function () {
+				return 'ja';
+			}
+		);
+		$this->assertTrue( vk_ai_connect_load_textdomain(), '日本語の翻訳ファイルが読み込める' );
+	}
+
+	/**
+	 * 関数 vk_ai_connect_get_oauth_blocked_reason() のテスト.
+	 *
+	 * @return void
+	 */
+	public function test_vk_ai_connect_get_oauth_blocked_reason() {
+		$user_id = self::factory()->user->create( array( 'role' => 'administrator' ) );
+
+		// アプリケーションパスワードが使えるとき.
+		add_filter( 'wp_is_application_passwords_available', '__return_true' );
+		$this->assertSame( '', vk_ai_connect_get_oauth_blocked_reason( 0 ), 'サイトで使える => 理由なし' );
+		$this->assertSame( '', vk_ai_connect_get_oauth_blocked_reason( $user_id ), 'ユーザーでも使える => 理由なし' );
+
+		// ユーザー単位で使えないとき.
+		add_filter( 'wp_is_application_passwords_available_for_user', '__return_false' );
+		$this->assertSame( '', vk_ai_connect_get_oauth_blocked_reason( 0 ), 'ユーザーを指定しなければ、ユーザー単位は見ない' );
+		$this->assertStringContainsString( 'あなたのユーザー', $this->japanese_reason( $user_id ), 'ユーザーで使えない => その理由' );
+
+		// サイト全体で使えないとき.
+		add_filter( 'wp_is_application_passwords_available', '__return_false', 20 );
+		$this->assertStringContainsString( 'このサイトでは', $this->japanese_reason( 0 ), 'サイトで使えない => その理由' );
+		$this->assertNotSame( '', vk_ai_connect_get_oauth_blocked_reason( $user_id ), '英語でも理由が出る' );
+	}
+
+	/**
+	 * 日本語に切り替えて、つなげない理由を返す.
+	 *
+	 * @param int $user_id ユーザー ID.
+	 * @return string 理由.
+	 */
+	private function japanese_reason( $user_id ) {
+		$this->load_japanese();
+		return vk_ai_connect_get_oauth_blocked_reason( $user_id );
+	}
+
+	/**
+	 * 関数 vk_ai_connect_block_oauth_when_unavailable() のテスト.
+	 *
+	 * @return void
+	 */
+	public function test_vk_ai_connect_block_oauth_when_unavailable() {
+		$this->make_wp_die_throw();
+		add_filter( 'wp_is_application_passwords_available', '__return_false' );
+
+		// 許可の手続きの画面では、止めて理由を出す.
+		foreach ( array( 'authorize', 'authorize-callback', 'consent' ) as $endpoint ) {
+			set_query_var( 'mcp_oauth_endpoint', $endpoint );
+			try {
+				vk_ai_connect_block_oauth_when_unavailable();
+				$this->fail( $endpoint . ' は止まるはず' );
+			} catch ( RuntimeException $e ) {
+				$this->assertStringContainsString( 'application passwords', $e->getMessage(), $endpoint . ' => 理由が出る' );
+			}
+		}
+
+		// トークンの受け渡しや、手続きと関係のない画面は止めない.
+		foreach ( array( 'token', 'revoke', '' ) as $endpoint ) {
+			set_query_var( 'mcp_oauth_endpoint', $endpoint );
+			vk_ai_connect_block_oauth_when_unavailable();
+		}
+		$this->assertTrue( true, '手続きと関係のない画面は止めない' );
+
+		// 使える設定なら、止めない.
+		remove_filter( 'wp_is_application_passwords_available', '__return_false' );
+		add_filter( 'wp_is_application_passwords_available', '__return_true' );
+		set_query_var( 'mcp_oauth_endpoint', 'authorize' );
+		vk_ai_connect_block_oauth_when_unavailable();
+		$this->assertTrue( true, '使える設定なら止めない' );
+	}
+}

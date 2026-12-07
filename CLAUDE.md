@@ -6,6 +6,9 @@ Claude や Codex などの AI から WordPress サイトの記事を直接編集
 
 - `vk-ai-connect.php`: プラグイン本体。定数定義と `inc/` のファイルの `require` だけを書く。処理は書かない
 - `inc/<機能名>/`: 処理の本体。機能ごとにディレクトリを分ける（例: `inc/core/plugin-info.php`）
+- `assets/`: 管理画面の CSS・JavaScript（「ユーザー > AI との接続」画面用）
+- `languages/`: 翻訳ファイル（日本語。`.po` を直したら `msgfmt` で `.mo` も作り直す）
+- `bin/`: 手元の確認用スクリプト（`oauth-smoke-test.sh`）
 - `tests/`: PHPUnit テスト（`bootstrap.php` と `test-*.php`）
 
 ## コマンド

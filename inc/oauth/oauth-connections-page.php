@@ -1,0 +1,416 @@
+<?php
+/**
+ * 管理画面「ユーザー > AI との接続」: AI に伝えるアドレスと、つないである AI の一覧・切断.
+ *
+ * @package vk-ai-connect
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * 「ユーザー > AI との接続」のページのスラッグ.
+ *
+ * @return string ページのスラッグ.
+ */
+function vk_ai_connect_get_connections_page_slug() {
+	return 'vk-ai-connect-connections';
+}
+
+/**
+ * 「AI との接続」画面の URL を返す.
+ *
+ * ユーザーの管理ができない人には、メニューが「ユーザー」でなく「プロフィール」になるため、親の画面を切り替える.
+ *
+ * @return string 管理画面の URL.
+ */
+function vk_ai_connect_get_connections_page_url() {
+	$parent = current_user_can( 'edit_users' ) ? 'users.php' : 'profile.php';
+	return admin_url( $parent . '?page=' . vk_ai_connect_get_connections_page_slug() );
+}
+
+/**
+ * AI に伝えるアドレス（OAuth でつなぐ窓口の URL）を返す.
+ *
+ * @return string 窓口の URL.
+ */
+function vk_ai_connect_get_connect_address() {
+	return rest_url( 'mcp/mcp-oauth-server' );
+}
+
+/**
+ * アドレスが、暗号化されていない（http で、かつ自分のパソコンの中ではない）かを返す.
+ *
+ * @param string $url 確かめるアドレス.
+ * @return bool http かつ localhost 系でなければ true.
+ */
+function vk_ai_connect_is_insecure_address( $url ) {
+	$parts  = wp_parse_url( (string) $url );
+	$scheme = isset( $parts['scheme'] ) ? strtolower( $parts['scheme'] ) : '';
+	$host   = isset( $parts['host'] ) ? strtolower( trim( $parts['host'], '[]' ) ) : '';
+
+	// https なら問題なし.
+	if ( 'http' !== $scheme ) {
+		return false;
+	}
+
+	// 自分のパソコンの中のアドレスは許す.
+	if ( in_array( $host, array( 'localhost', '127.0.0.1', '::1' ), true ) || '.localhost' === substr( $host, -10 ) ) {
+		return false;
+	}
+	return true;
+}
+
+/**
+ * メニュー「ユーザー > AI との接続」を登録する.
+ *
+ * @return void
+ */
+function vk_ai_connect_register_connections_page() {
+	add_users_page(
+		__( 'AI Connections', 'vk-ai-connect' ),
+		__( 'AI Connections', 'vk-ai-connect' ),
+		'read',
+		vk_ai_connect_get_connections_page_slug(),
+		'vk_ai_connect_render_connections_page'
+	);
+}
+add_action( 'admin_menu', 'vk_ai_connect_register_connections_page' );
+
+/**
+ * 「AI との接続」画面でだけ、画面用の CSS と JavaScript を読み込む.
+ *
+ * @param string $hook_suffix 表示中の管理画面のフック名.
+ * @return void
+ */
+function vk_ai_connect_enqueue_connections_assets( $hook_suffix ) {
+	$slug = vk_ai_connect_get_connections_page_slug();
+	if ( ! in_array( $hook_suffix, array( 'users_page_' . $slug, 'profile_page_' . $slug ), true ) ) {
+		return;
+	}
+	wp_enqueue_style( 'vk-ai-connect-connections', VK_AI_CONNECT_URL . 'assets/css/connections.css', array(), VK_AI_CONNECT_VERSION );
+	wp_enqueue_script( 'vk-ai-connect-connections', VK_AI_CONNECT_URL . 'assets/js/connections.js', array(), VK_AI_CONNECT_VERSION, true );
+}
+add_action( 'admin_enqueue_scripts', 'vk_ai_connect_enqueue_connections_assets' );
+
+/**
+ * プラグイン一覧の行に「AI との接続」へのリンクを足す.
+ *
+ * @param string[] $links 既存のリンクの HTML の配列.
+ * @return string[] リンクを足した配列.
+ */
+function vk_ai_connect_add_plugin_action_link( $links ) {
+	$link = sprintf(
+		'<a href="%1$s">%2$s</a>',
+		esc_url( vk_ai_connect_get_connections_page_url() ),
+		esc_html__( 'AI Connections', 'vk-ai-connect' )
+	);
+	array_unshift( $links, $link );
+	return $links;
+}
+add_filter( 'plugin_action_links_' . plugin_basename( VK_AI_CONNECT_PATH . 'vk-ai-connect.php' ), 'vk_ai_connect_add_plugin_action_link' );
+
+/**
+ * 切断のあとに出すお知らせを、次の画面表示のために保存する.
+ *
+ * @param string $message お知らせの文.
+ * @param string $type    お知らせの種類（success か error）.
+ * @return void
+ */
+function vk_ai_connect_set_connections_notice( $message, $type = 'success' ) {
+	set_transient(
+		'vk_ai_connect_notice_' . get_current_user_id(),
+		array(
+			'message' => $message,
+			'type'    => $type,
+		),
+		MINUTE_IN_SECONDS
+	);
+}
+
+/**
+ * 保存してあるお知らせを取り出して消す.
+ *
+ * @return array|null message と type を持つ配列。無ければ null.
+ */
+function vk_ai_connect_pop_connections_notice() {
+	$key    = 'vk_ai_connect_notice_' . get_current_user_id();
+	$notice = get_transient( $key );
+	if ( ! is_array( $notice ) ) {
+		return null;
+	}
+	delete_transient( $key );
+	return $notice;
+}
+
+/**
+ * 接続を 1 件切る送信（POST）を受け取る.
+ *
+ * 不正な送信（nonce の不一致）と権限の無い送信は、切らずに断る。切ったあとは画面へ戻してお知らせを出す.
+ *
+ * @return void
+ */
+function vk_ai_connect_handle_revoke_connection() {
+	// 送信された値を取り出す.
+	$user_id = isset( $_POST['user_id'] ) ? absint( wp_unslash( $_POST['user_id'] ) ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- 次の行で nonce を確かめる（nonce には UUID を含めるため先に取り出す）.
+	$uuid    = isset( $_POST['uuid'] ) ? sanitize_text_field( wp_unslash( $_POST['uuid'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- 次の行で nonce を確かめる.
+
+	// nonce を確かめる.
+	check_admin_referer( 'vk_ai_connect_revoke_' . $uuid );
+
+	// 切って、結果をお知らせにする.
+	$result = vk_ai_connect_revoke_connection( $user_id, $uuid );
+	if ( is_wp_error( $result ) ) {
+		vk_ai_connect_set_connections_notice( $result->get_error_message(), 'error' );
+	} else {
+		/* translators: %s: AI name. */
+		vk_ai_connect_set_connections_notice( sprintf( __( 'Disconnected %s. To use it again, connect it again from the AI.', 'vk-ai-connect' ), $result ) );
+	}
+
+	wp_safe_redirect( vk_ai_connect_get_connections_page_url() );
+	exit;
+}
+add_action( 'admin_post_vk_ai_connect_revoke_connection', 'vk_ai_connect_handle_revoke_connection' );
+
+/**
+ * 自分の接続をすべて切る送信（POST）を受け取る.
+ *
+ * @return void
+ */
+function vk_ai_connect_handle_revoke_own_connections() {
+	// nonce を確かめる.
+	check_admin_referer( 'vk_ai_connect_revoke_own_connections' );
+
+	// 切って、結果をお知らせにする.
+	$result = vk_ai_connect_revoke_own_connections();
+	if ( is_wp_error( $result ) ) {
+		vk_ai_connect_set_connections_notice( $result->get_error_message(), 'error' );
+	} elseif ( $result['failed'] > 0 && 0 === $result['revoked'] ) {
+		vk_ai_connect_set_connections_notice( __( 'Could not disconnect the connections. Please try again.', 'vk-ai-connect' ), 'error' );
+	} elseif ( $result['failed'] > 0 ) {
+		/* translators: 1: number of connections disconnected, 2: number of connections that could not be disconnected. */
+		vk_ai_connect_set_connections_notice( sprintf( __( 'Disconnected %1$d, but %2$d could not be disconnected. Please try again.', 'vk-ai-connect' ), $result['revoked'], $result['failed'] ), 'error' );
+	} elseif ( 0 === $result['revoked'] ) {
+		vk_ai_connect_set_connections_notice( __( 'There was no connection to disconnect.', 'vk-ai-connect' ), 'info' );
+	} else {
+		/* translators: %d: number of connections. */
+		vk_ai_connect_set_connections_notice( sprintf( _n( 'Disconnected %d AI. To use it again, connect it again from the AI.', 'Disconnected %d AIs. To use them again, connect them again from the AI.', $result['revoked'], 'vk-ai-connect' ), $result['revoked'] ) );
+	}
+
+	wp_safe_redirect( vk_ai_connect_get_connections_page_url() );
+	exit;
+}
+add_action( 'admin_post_vk_ai_connect_revoke_own_connections', 'vk_ai_connect_handle_revoke_own_connections' );
+
+/**
+ * 日時（UNIX 時間）を、サイトの設定の書式にした文字列を返す.
+ *
+ * @param int $timestamp UNIX 時間.
+ * @return string 書式にした日時.
+ */
+function vk_ai_connect_format_datetime( $timestamp ) {
+	return wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), (int) $timestamp );
+}
+
+/**
+ * 「AI との接続」画面の上に出す、つなげない理由・設定の注意を返す.
+ *
+ * @return array[] 注意の配列。各要素は type（error か warning）と message を持つ.
+ */
+function vk_ai_connect_get_connections_page_warnings() {
+	$warnings = array();
+
+	// アプリケーションパスワードが使えないと、AI はつなげない.
+	$reason = vk_ai_connect_get_oauth_blocked_reason( get_current_user_id() );
+	if ( '' !== $reason ) {
+		$warnings[] = array(
+			'type'    => 'error',
+			'message' => $reason,
+		);
+	}
+
+	// パーマリンクが「基本」だと、許可の手続きの URL が動かない。直せる人にはその画面へのリンクを、直せない人には管理者へ伝えるよう出す.
+	if ( '' === (string) get_option( 'permalink_structure' ) ) {
+		if ( current_user_can( 'manage_options' ) ) {
+			$message = sprintf(
+				/* translators: %s: link to the permalink settings screen. */
+				__( 'AI cannot connect while the permalink setting is "Plain". Please choose another setting on the %s screen.', 'vk-ai-connect' ),
+				'<a href="' . esc_url( admin_url( 'options-permalink.php' ) ) . '">' . esc_html__( 'Permalink Settings', 'vk-ai-connect' ) . '</a>'
+			);
+		} else {
+			$message = __( 'AI cannot connect while the permalink setting is "Plain". Please tell the site administrator.', 'vk-ai-connect' );
+		}
+		$warnings[] = array(
+			'type'    => 'error',
+			'message' => $message,
+		);
+	}
+
+	return $warnings;
+}
+
+/**
+ * 画面「ユーザー > AI との接続」を表示する.
+ *
+ * @return void
+ */
+function vk_ai_connect_render_connections_page() {
+	$address     = vk_ai_connect_get_connect_address();
+	$connections = vk_ai_connect_get_connections();
+	$notice      = vk_ai_connect_pop_connections_notice();
+
+	// 他人の接続を含むときだけ、ユーザーの列を出す.
+	$show_user = false;
+	$own_count = 0;
+	foreach ( $connections as $connection ) {
+		if ( get_current_user_id() !== $connection['user_id'] ) {
+			$show_user = true;
+		} else {
+			++$own_count;
+		}
+	}
+	?>
+	<div class="wrap vk-ai-connect-connections">
+		<h1><?php esc_html_e( 'AI Connections', 'vk-ai-connect' ); ?></h1>
+
+		<?php if ( $notice ) : ?>
+			<div class="notice notice-<?php echo esc_attr( $notice['type'] ); ?> is-dismissible" role="status"><p><?php echo esc_html( $notice['message'] ); ?></p></div>
+		<?php endif; ?>
+
+		<?php $warnings = vk_ai_connect_get_connections_page_warnings(); ?>
+		<?php if ( ! empty( $warnings ) ) : ?>
+			<div class="vk-ai-connect-warnings">
+				<?php foreach ( $warnings as $warning ) : ?>
+					<div class="notice inline notice-<?php echo esc_attr( $warning['type'] ); ?>"><p><?php echo wp_kses( $warning['message'], array( 'a' => array( 'href' => array() ) ) ); ?></p></div>
+				<?php endforeach; ?>
+			</div>
+		<?php endif; ?>
+
+		<h2><?php esc_html_e( 'Address to give to the AI', 'vk-ai-connect' ); ?></h2>
+		<p class="vk-ai-connect-description">
+		<?php
+				echo esc_html(
+					vk_ai_connect_join_sentences(
+						array(
+							__( 'In the AI screen such as Claude, add this address.', 'vk-ai-connect' ),
+							__( 'Then choose "Allow" on the screen that appears in your browser, and it will be connected.', 'vk-ai-connect' ),
+						)
+					)
+				);
+		?>
+				</p>
+		<?php if ( vk_ai_connect_is_insecure_address( $address ) ) : ?>
+			<div class="notice notice-warning inline"><p>
+			<?php
+					echo esc_html(
+						vk_ai_connect_join_sentences(
+							array(
+								__( 'This site is not served over HTTPS, so the connection is not encrypted.', 'vk-ai-connect' ),
+								__( 'Unless you are only trying it on your own computer, please use a site served over HTTPS.', 'vk-ai-connect' ),
+							)
+						)
+					);
+			?>
+					</p></div>
+		<?php endif; ?>
+		<div class="vk-ai-connect-copy-row">
+			<label for="vk-ai-connect-address" class="screen-reader-text"><?php esc_html_e( 'Address to give to the AI', 'vk-ai-connect' ); ?></label>
+			<input type="text" id="vk-ai-connect-address" class="regular-text code" readonly value="<?php echo esc_url( $address ); ?>">
+			<button type="button" class="button vk-ai-connect-copy" data-copied="<?php esc_attr_e( 'Copied.', 'vk-ai-connect' ); ?>" data-failed="<?php esc_attr_e( 'Could not copy. Please select the address and copy it.', 'vk-ai-connect' ); ?>"><?php esc_html_e( 'Copy', 'vk-ai-connect' ); ?></button>
+			<span class="vk-ai-connect-copy-status" role="status" aria-live="polite"></span>
+		</div>
+
+		<h2><?php esc_html_e( 'Connected AI', 'vk-ai-connect' ); ?></h2>
+		<?php if ( empty( $connections ) ) : ?>
+			<p>
+			<?php
+				echo esc_html(
+					vk_ai_connect_join_sentences(
+						array(
+							__( 'No AI is connected yet.', 'vk-ai-connect' ),
+							__( 'Give the address above to the AI to connect it.', 'vk-ai-connect' ),
+						)
+					)
+				);
+			?>
+				</p>
+		<?php else : ?>
+			<div class="vk-ai-connect-table-wrap" role="region" tabindex="0" aria-label="<?php esc_attr_e( 'List of connected AI', 'vk-ai-connect' ); ?>">
+				<table class="widefat striped vk-ai-connect-table">
+					<caption class="screen-reader-text"><?php esc_html_e( 'List of connected AI', 'vk-ai-connect' ); ?></caption>
+					<thead>
+						<tr>
+							<th scope="col"><?php esc_html_e( 'AI name', 'vk-ai-connect' ); ?></th>
+							<?php if ( $show_user ) : ?>
+								<th scope="col"><?php esc_html_e( 'User', 'vk-ai-connect' ); ?></th>
+							<?php endif; ?>
+							<th scope="col"><?php esc_html_e( 'Allowed on', 'vk-ai-connect' ); ?></th>
+							<th scope="col"><?php esc_html_e( 'Last used', 'vk-ai-connect' ); ?></th>
+							<th scope="col"><?php esc_html_e( 'Action', 'vk-ai-connect' ); ?></th>
+						</tr>
+					</thead>
+					<tbody>
+						<?php foreach ( $connections as $connection ) : ?>
+							<?php vk_ai_connect_render_connection_row( $connection, $show_user ); ?>
+						<?php endforeach; ?>
+					</tbody>
+				</table>
+			</div>
+		<?php endif; ?>
+
+		<?php if ( $own_count > 0 ) : ?>
+			<form class="vk-ai-connect-revoke-own" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" data-confirm="<?php esc_attr_e( 'Disconnect all of your AI connections? These AI will no longer be able to use your site.', 'vk-ai-connect' ); ?>">
+				<input type="hidden" name="action" value="vk_ai_connect_revoke_own_connections">
+				<input type="hidden" name="_wpnonce" value="<?php echo esc_attr( wp_create_nonce( 'vk_ai_connect_revoke_own_connections' ) ); ?>">
+				<button type="submit" class="button vk-ai-connect-revoke"><?php esc_html_e( 'Disconnect all of my connections', 'vk-ai-connect' ); ?></button>
+			</form>
+		<?php endif; ?>
+	</div>
+	<?php
+}
+
+/**
+ * つないである AI の表の 1 行を表示する.
+ *
+ * @param array $connection 接続 1 件分（vk_ai_connect_get_connections() の要素）.
+ * @param bool  $show_user  ユーザーの列を出すか.
+ * @return void
+ */
+function vk_ai_connect_render_connection_row( $connection, $show_user ) {
+	$is_own = get_current_user_id() === $connection['user_id'];
+
+	// ボタンの読み上げ名と、確認の文を作る。ほかの人の分は、誰の接続かも含める.
+	if ( $is_own ) {
+		/* translators: %s: AI name. */
+		$label = sprintf( __( 'Disconnect %s', 'vk-ai-connect' ), $connection['name'] );
+	} else {
+		/* translators: 1: AI name, 2: user name. */
+		$label = sprintf( __( 'Disconnect %1$s (%2$s)', 'vk-ai-connect' ), $connection['name'], $connection['user_name'] );
+	}
+	/* translators: %s: AI name. */
+	$confirm = sprintf( __( 'Disconnect "%s"? This AI will no longer be able to use your site.', 'vk-ai-connect' ), $connection['name'] );
+	?>
+	<tr>
+		<th scope="row" class="vk-ai-connect-name" data-label="<?php echo esc_attr__( 'AI name', 'vk-ai-connect' ); ?>"><?php echo esc_html( $connection['name'] ); ?></th>
+		<?php if ( $show_user ) : ?>
+			<td data-label="<?php echo esc_attr__( 'User', 'vk-ai-connect' ); ?>"><?php echo esc_html( $connection['user_name'] ); ?></td>
+		<?php endif; ?>
+		<td data-label="<?php echo esc_attr__( 'Allowed on', 'vk-ai-connect' ); ?>"><time datetime="<?php echo esc_attr( gmdate( 'c', $connection['created'] ) ); ?>"><?php echo esc_html( vk_ai_connect_format_datetime( $connection['created'] ) ); ?></time></td>
+		<td data-label="<?php echo esc_attr__( 'Last used', 'vk-ai-connect' ); ?>">
+			<?php if ( $connection['last_used'] > 0 ) : ?>
+				<time datetime="<?php echo esc_attr( gmdate( 'c', $connection['last_used'] ) ); ?>"><?php echo esc_html( vk_ai_connect_format_datetime( $connection['last_used'] ) ); ?></time>
+			<?php else : ?>
+				<span class="vk-ai-connect-muted"><?php esc_html_e( 'Not used yet', 'vk-ai-connect' ); ?></span>
+			<?php endif; ?>
+		</td>
+		<td class="vk-ai-connect-action">
+			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="vk-ai-connect-revoke-form" data-confirm="<?php echo esc_attr( $confirm ); ?>">
+				<input type="hidden" name="action" value="vk_ai_connect_revoke_connection">
+				<input type="hidden" name="user_id" value="<?php echo esc_attr( (string) $connection['user_id'] ); ?>">
+				<input type="hidden" name="uuid" value="<?php echo esc_attr( $connection['uuid'] ); ?>">
+				<input type="hidden" name="_wpnonce" value="<?php echo esc_attr( wp_create_nonce( 'vk_ai_connect_revoke_' . $connection['uuid'] ) ); ?>">
+				<button type="submit" class="button vk-ai-connect-revoke" aria-label="<?php echo esc_attr( $label ); ?>"><?php esc_html_e( 'Disconnect', 'vk-ai-connect' ); ?></button>
+			</form>
+		</td>
+	</tr>
+	<?php
+}

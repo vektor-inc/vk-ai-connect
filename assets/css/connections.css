@@ -1,0 +1,132 @@
+/* 「ユーザー > AI との接続」画面の見た目。WordPress 管理画面の標準クラスに足りない分だけを書く。 */
+.vk-ai-connect-connections .vk-ai-connect-description {
+	max-width: 720px;
+}
+
+.vk-ai-connect-copy-row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+	max-width: 720px;
+	/* 次の節の見出し（h2）との間を、節の中の間隔より広く取る */
+	margin-bottom: 28px;
+}
+
+.vk-ai-connect-copy-row input {
+	flex: 1 1 280px;
+	min-width: 0;
+	max-width: 100%;
+}
+
+/* 狭い幅で標準の .button が持つ margin-bottom（4px）が、折り返したときに入力欄とボタンの上下をずらすため 0 にする */
+.wp-core-ui .vk-ai-connect-copy-row .button {
+	margin: 0;
+}
+
+.vk-ai-connect-copy-status {
+	color: #007017;
+}
+
+/* 表が画面より広いときは、表の中だけを横にスクロールさせる */
+.vk-ai-connect-table-wrap {
+	max-width: 960px;
+	overflow-x: auto;
+}
+
+/* 幅が狭くても列が 1 文字ずつ折り返さないよう、表の最小幅を決めて、はみ出した分はスクロールさせる */
+.vk-ai-connect-table {
+	min-width: 640px;
+}
+
+.vk-ai-connect-table td {
+	white-space: nowrap;
+}
+
+.vk-ai-connect-table .vk-ai-connect-name {
+	font-weight: 600;
+}
+
+.vk-ai-connect-muted {
+	color: #646970;
+}
+
+/* 管理画面の標準ボタン（.wp-core-ui .button）の色より優先させるため、詳細度を上げている */
+.wp-core-ui .button.vk-ai-connect-revoke {
+	border-color: #d63638;
+	color: #b32d2e;
+}
+
+.wp-core-ui .button.vk-ai-connect-revoke:hover,
+.wp-core-ui .button.vk-ai-connect-revoke:focus {
+	border-color: #b32d2e;
+	color: #8a2424;
+}
+
+.vk-ai-connect-revoke-own {
+	margin-top: 12px;
+}
+
+/* 警告（アプリケーションパスワード不可・パーマリンク「基本」）と、次の節の見出しとの間を、節の間の間隔にそろえる */
+.vk-ai-connect-warnings {
+	margin-bottom: 28px;
+}
+
+/* WordPress 管理画面の区切り（782px）より狭いときは、表をやめて 1 件ずつのカードにする。操作のボタンはカードの下に置く */
+@media screen and (max-width: 781px) {
+	.vk-ai-connect-table-wrap {
+		overflow-x: visible;
+	}
+
+	.vk-ai-connect-table.widefat {
+		min-width: 0;
+		border: 0;
+		background: transparent;
+		box-shadow: none;
+	}
+
+	/* 列見出しは各項目の見出し（data-label）に置き換えるので、画面からは隠す */
+	.vk-ai-connect-table thead {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip: rect(0, 0, 0, 0);
+	}
+
+	.vk-ai-connect-table,
+	.vk-ai-connect-table tbody,
+	.vk-ai-connect-table tr,
+	.vk-ai-connect-table th,
+	.vk-ai-connect-table td {
+		display: block;
+	}
+
+	.vk-ai-connect-table tr,
+	.vk-ai-connect-table.striped > tbody > :nth-child(odd) {
+		margin-bottom: 16px;
+		padding: 12px 16px;
+		border: 1px solid #c3c4c7;
+		background: #fff;
+	}
+
+	.vk-ai-connect-table th,
+	.vk-ai-connect-table td {
+		padding: 6px 0;
+		white-space: normal;
+		word-break: break-word;
+	}
+
+	.vk-ai-connect-table th[data-label]::before,
+	.vk-ai-connect-table td[data-label]::before {
+		display: block;
+		color: #646970;
+		font-size: 12px;
+		font-weight: 400;
+		content: attr(data-label);
+	}
+
+	.vk-ai-connect-table td.vk-ai-connect-action {
+		padding-top: 12px;
+	}
+}
