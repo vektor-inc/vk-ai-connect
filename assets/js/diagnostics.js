@@ -37,7 +37,7 @@
 
 	// 「次にやること」の {link} の位置に、画面名のリンクを入れる。
 	function appendAction( parent, action, link ) {
-		var parts = action.split( '{link}' );
+		var parts = ( action || '' ).split( '{link}' );
 		parent.appendChild( document.createTextNode( parts[ 0 ] ) );
 		if ( link && parts.length > 1 ) {
 			var anchor = createElement( 'a', '', link.label );
@@ -147,6 +147,7 @@
 					};
 				} );
 			} )
+			// 時間切れ・通信の失敗は、診断では「確認できませんでした」という結果の 1 つなので、例外にせず failed として判定へ送る。
 			.catch( function () {
 				return { failed: true };
 			} )
@@ -190,6 +191,7 @@
 				return evaluate( observations );
 			} )
 			.then( renderResult )
+			// 判定の取得に失敗したときは、画面にエラーを出して、もう一度押せる状態に戻す。
 			.catch( function () {
 				list.hidden = true;
 				summary.textContent = '';
