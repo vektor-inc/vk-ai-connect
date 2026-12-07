@@ -20,8 +20,6 @@
 			}
 			source.focus();
 			source.select();
-			// 読み上げ領域の結果を続けて聞けるよう、フォーカスはボタンに戻す。
-			copyButton.focus();
 
 			if ( navigator.clipboard && navigator.clipboard.writeText ) {
 				navigator.clipboard.writeText( source.value ).then(
@@ -32,15 +30,19 @@
 						show( copyButton.dataset.failed );
 					}
 				);
+				// 選択は残したまま、フォーカスはボタンに戻す。
+				copyButton.focus();
 				return;
 			}
 
 			// clipboard API が使えない環境（http のサイトなど）の代わり。
+			// 選択した状態でコピーを実行してから、成否にかかわらずフォーカスをボタンに戻す。
 			try {
 				show( document.execCommand( 'copy' ) ? copyButton.dataset.copied : copyButton.dataset.failed );
 			} catch ( e ) {
 				show( copyButton.dataset.failed );
 			}
+			copyButton.focus();
 		} );
 	} );
 
