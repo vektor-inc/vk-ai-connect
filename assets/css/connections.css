@@ -16,6 +16,8 @@
 .vk-ai-connect-copy-row textarea {
 	flex: 1 1 100%;
 	max-width: 100%;
+	/* 高さは内容に合わせる（使えないブラウザは JavaScript で合わせる） */
+	field-sizing: content;
 }
 
 /* 接続の方法ごとの区切り。区切りの間は、区切りの中の間隔より広く取る */

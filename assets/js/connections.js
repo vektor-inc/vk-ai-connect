@@ -14,6 +14,12 @@
 					status.textContent = message;
 				}
 			};
+			// もう一方のボタンの結果が残らないよう、ほかの読み上げ領域を空にする。
+			document.querySelectorAll( '.vk-ai-connect-copy-status' ).forEach( function ( other ) {
+				if ( other !== status ) {
+					other.textContent = '';
+				}
+			} );
 			if ( ! source ) {
 				show( copyButton.dataset.failed );
 				return;
@@ -45,6 +51,18 @@
 			copyButton.focus();
 		} );
 	} );
+
+	// メッセージの欄の高さを、内容に合わせる。field-sizing: content が使えるブラウザは CSS に任せ、使えないブラウザだけここで決める。
+	var message = document.getElementById( 'vk-ai-connect-message' );
+	if ( message && ! ( window.CSS && CSS.supports && CSS.supports( 'field-sizing', 'content' ) ) ) {
+		var fit = function () {
+			message.style.height = 'auto';
+			message.style.height = message.scrollHeight + message.offsetHeight - message.clientHeight + 'px';
+		};
+		fit();
+		window.addEventListener( 'resize', fit );
+		window.addEventListener( 'load', fit );
+	}
 
 	// 接続を切る前の確認。キャンセルしたら送信しない。
 	document.querySelectorAll( 'form[data-confirm]' ).forEach( function ( form ) {

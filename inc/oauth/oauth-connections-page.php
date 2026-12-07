@@ -361,7 +361,7 @@ function vk_ai_connect_render_connections_page() {
 			<p class="vk-ai-connect-description"><?php esc_html_e( 'Paste this message into the AI. The AI connects itself, and you only choose "Allow" in your browser.', 'vk-ai-connect' ); ?></p>
 			<div class="vk-ai-connect-copy-row">
 				<label for="vk-ai-connect-message" class="screen-reader-text"><?php esc_html_e( 'Message to paste into the AI', 'vk-ai-connect' ); ?></label>
-				<textarea id="vk-ai-connect-message" class="large-text code" rows="7" readonly><?php echo esc_textarea( $message ); ?></textarea>
+				<textarea id="vk-ai-connect-message" class="large-text code" rows="4" readonly><?php echo esc_textarea( $message ); ?></textarea>
 				<button type="button" class="button vk-ai-connect-copy" data-target="vk-ai-connect-message" aria-describedby="vk-ai-connect-message" data-copied="<?php esc_attr_e( 'Copied.', 'vk-ai-connect' ); ?>" data-failed="<?php esc_attr_e( 'Could not copy. Please select the text and copy it.', 'vk-ai-connect' ); ?>"><?php esc_html_e( 'Copy', 'vk-ai-connect' ); ?></button>
 				<span class="vk-ai-connect-copy-status" role="status" aria-live="polite"></span>
 			</div>
