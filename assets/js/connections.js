@@ -5,11 +5,17 @@
 	'use strict';
 
 	// コピー。ボタンの data-target に書いた id の入力欄（input / textarea）を、コピーする。結果は読み上げ領域に出す。
+	// 最後に押されたコピーの番号。先に押したコピーが遅れて終わっても、古い結果を表示しないために使う。
+	var latestCopyId = 0;
 	document.querySelectorAll( '.vk-ai-connect-copy' ).forEach( function ( copyButton ) {
 		copyButton.addEventListener( 'click', function () {
 			var source = document.getElementById( copyButton.dataset.target );
+			var copyId = ++latestCopyId;
 			var status = copyButton.parentNode.querySelector( '.vk-ai-connect-copy-status' );
 			var show = function ( message ) {
+				if ( copyId !== latestCopyId ) {
+					return;
+				}
 				if ( status ) {
 					status.textContent = message;
 				}
