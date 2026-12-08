@@ -16,9 +16,11 @@ class CoreInitTest extends WP_UnitTestCase {
 	 */
 	public function test_init() {
 		$hooks = array(
-			'plugins_loaded' => array( \VektorInc\AiConnectorCore\Mcp\McpAdapter::class, 'vk_ai_connector_core_load_mcp_adapter' ),
-			'rest_api_init'  => array( \VektorInc\AiConnectorCore\Media\UploadEndpoint::class, 'vk_ai_connector_core_register_upload_route' ),
-			'admin_menu'     => array( \VektorInc\AiConnectorCore\OAuth\OauthConnectionsPage::class, 'vk_ai_connector_core_register_connections_page' ),
+			'plugins_loaded'    => array( \VektorInc\AiConnectorCore\Mcp\McpAdapter::class, 'vk_ai_connector_core_load_mcp_adapter' ),
+			'rest_api_init'     => array( \VektorInc\AiConnectorCore\Media\UploadEndpoint::class, 'vk_ai_connector_core_register_upload_route' ),
+			'admin_menu'        => array( \VektorInc\AiConnectorCore\OAuth\OauthConnectionsPage::class, 'vk_ai_connector_core_register_connections_page' ),
+			'show_user_profile' => array( \VektorInc\AiConnectorCore\OAuth\OauthConnectionsPage::class, 'vk_ai_connector_core_render_profile_connections' ),
+			'edit_user_profile' => array( \VektorInc\AiConnectorCore\OAuth\OauthConnectionsPage::class, 'vk_ai_connector_core_render_profile_connections' ),
 		);
 
 		// 起動前後のフック数を比較する.

@@ -32,8 +32,7 @@ class OauthConnectionsPage {
 	 * @internal
 	 */
 	public static function vk_ai_connector_core_get_connections_page_url() {
-		$parent = current_user_can( 'edit_users' ) ? 'users.php' : 'profile.php';
-		return admin_url( $parent . '?page=' . self::vk_ai_connector_core_get_connections_page_slug() );
+		return \VektorInc\AiConnectorCore\Core::get_connections_url();
 	}
 
 	/**
@@ -145,10 +144,10 @@ class OauthConnectionsPage {
 	 * @internal
 	 */
 	public static function vk_ai_connector_core_register_connections_page() {
-		add_users_page(
-			__( 'AI Connections', 'vk-ai-connector-core' ),
-			__( 'AI Connections', 'vk-ai-connector-core' ),
-			'read',
+		add_options_page(
+			__( 'AI Connector', 'vk-ai-connector-core' ),
+			__( 'AI Connector', 'vk-ai-connector-core' ),
+			'manage_options',
 			self::vk_ai_connector_core_get_connections_page_slug(),
 			array( self::class, 'vk_ai_connector_core_render_connections_page' )
 		);
@@ -163,7 +162,7 @@ class OauthConnectionsPage {
 	 */
 	public static function vk_ai_connector_core_enqueue_connections_assets( $hook_suffix ) {
 		$slug = self::vk_ai_connector_core_get_connections_page_slug();
-		if ( ! in_array( $hook_suffix, array( 'users_page_' . $slug, 'profile_page_' . $slug ), true ) ) {
+		if ( ! in_array( $hook_suffix, array( 'settings_page_' . $slug, 'profile.php', 'user-edit.php' ), true ) ) {
 			return;
 		}
 		wp_enqueue_style( 'vk-ai-connector-core-connections', \VektorInc\AiConnectorCore\Core::asset_url( 'assets/css/connections.css' ), array(), \VektorInc\AiConnectorCore\Core::VERSION );
@@ -181,7 +180,7 @@ class OauthConnectionsPage {
 		$link = sprintf(
 			'<a href="%1$s">%2$s</a>',
 			esc_url( self::vk_ai_connector_core_get_connections_page_url() ),
-			esc_html__( 'AI Connections', 'vk-ai-connector-core' )
+			esc_html__( 'AI Connector', 'vk-ai-connector-core' )
 		);
 		array_unshift( $links, $link );
 		return $links;
@@ -232,8 +231,8 @@ class OauthConnectionsPage {
 	 */
 	public static function vk_ai_connector_core_handle_revoke_connection() {
 		// 送信された値を取り出す.
-		$user_id = isset( $_POST['user_id'] ) ? absint( wp_unslash( $_POST['user_id'] ) ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- 次の行で nonce を確かめる（nonce には UUID を含めるため先に取り出す）.
-		$uuid    = isset( $_POST['uuid'] ) ? sanitize_text_field( wp_unslash( $_POST['uuid'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- 次の行で nonce を確かめる.
+		$user_id = isset( $_REQUEST['user_id'] ) ? absint( wp_unslash( $_REQUEST['user_id'] ) ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- 次の行で nonce を確かめる（nonce には UUID を含めるため先に取り出す）.
+		$uuid    = isset( $_REQUEST['uuid'] ) ? sanitize_text_field( wp_unslash( $_REQUEST['uuid'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- 次の行で nonce を確かめる.
 
 		// nonce を確かめる.
 		check_admin_referer( 'vk_ai_connector_core_revoke_' . $uuid );
@@ -247,7 +246,7 @@ class OauthConnectionsPage {
 			self::vk_ai_connector_core_set_connections_notice( sprintf( __( 'Disconnected %s. To use it again, connect it again from the AI.', 'vk-ai-connector-core' ), $result ) );
 		}
 
-		wp_safe_redirect( self::vk_ai_connector_core_get_connections_page_url() );
+		wp_safe_redirect( self::vk_ai_connector_core_get_return_url( $user_id ) );
 		exit;
 	}
 
@@ -277,7 +276,7 @@ class OauthConnectionsPage {
 			self::vk_ai_connector_core_set_connections_notice( sprintf( _n( 'Disconnected %d AI. To use it again, connect it again from the AI.', 'Disconnected %d AIs. To use them again, connect them again from the AI.', $result['revoked'], 'vk-ai-connector-core' ), $result['revoked'] ) );
 		}
 
-		wp_safe_redirect( self::vk_ai_connector_core_get_connections_page_url() );
+		wp_safe_redirect( self::vk_ai_connector_core_get_return_url( get_current_user_id() ) );
 		exit;
 	}
 
@@ -355,19 +354,13 @@ class OauthConnectionsPage {
 		$connections = \VektorInc\AiConnectorCore\OAuth\OauthConnections::vk_ai_connector_core_get_connections();
 		$notice      = self::vk_ai_connector_core_pop_connections_notice();
 
-		// 他人の接続を含むときだけ、ユーザーの列を出す.
-		$show_user = false;
-		$own_count = 0;
-		foreach ( $connections as $connection ) {
-			if ( get_current_user_id() !== $connection['user_id'] ) {
-				$show_user = true;
-			} else {
-				++$own_count;
-			}
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'You are not allowed to access this page.', 'vk-ai-connector-core' ) );
 		}
+		$show_user = true;
 		?>
 	<div class="wrap vk-ai-connector-core-connections">
-		<h1><?php esc_html_e( 'AI Connections', 'vk-ai-connector-core' ); ?></h1>
+		<h1><?php esc_html_e( 'AI Connector', 'vk-ai-connector-core' ); ?></h1>
 
 		<?php if ( $notice ) : ?>
 			<div class="notice notice-<?php echo esc_attr( $notice['type'] ); ?> is-dismissible" role="status"><p><?php echo esc_html( $notice['message'] ); ?></p></div>
@@ -483,28 +476,111 @@ class OauthConnectionsPage {
 			</div>
 		<?php endif; ?>
 
-			<?php if ( $own_count > 0 ) : ?>
-			<form class="vk-ai-connector-core-revoke-own" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" data-confirm="<?php esc_attr_e( 'Disconnect all of your AI connections? These AI will no longer be able to use your site.', 'vk-ai-connector-core' ); ?>">
-				<input type="hidden" name="action" value="vk_ai_connector_core_revoke_own_connections">
-				<input type="hidden" name="_wpnonce" value="<?php echo esc_attr( wp_create_nonce( 'vk_ai_connector_core_revoke_own_connections' ) ); ?>">
-				<button type="submit" class="button vk-ai-connector-core-revoke"><?php esc_html_e( 'Disconnect all of my connections', 'vk-ai-connector-core' ); ?></button>
-			</form>
-		<?php endif; ?>
-
 			<?php \VektorInc\AiConnectorCore\Diagnostics\DiagnosticsSection::vk_ai_connector_core_render_diagnostics_section(); ?>
 	</div>
 		<?php
 	}
 
 	/**
+	 * 切断後に戻す画面を、許可済みの種類から組み立てる。
+	 *
+	 * @param int $user_id 接続の持ち主.
+	 * @return string 戻り先 URL。
+	 */
+	public static function vk_ai_connector_core_get_return_url( $user_id ) {
+		$screen = isset( $_REQUEST['return_screen'] ) ? sanitize_key( wp_unslash( $_REQUEST['return_screen'] ) ) : 'settings'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- 呼び出し元で nonce を検証する。
+		if ( 'profile' === $screen ) {
+			return admin_url( 'profile.php#vk-ai-connector-core-connections' );
+		}
+		if ( 'user-edit' === $screen && current_user_can( 'edit_user', $user_id ) ) {
+			return admin_url( 'user-edit.php?user_id=' . absint( $user_id ) . '#vk-ai-connector-core-connections' );
+		}
+		return \VektorInc\AiConnectorCore\Core::get_connections_url();
+	}
+
+	/**
+	 * 旧メニュー URL から新しい入口へ案内する。
+	 *
+	 * @return void
+	 */
+	public static function vk_ai_connector_core_redirect_legacy_page() {
+		global $pagenow;
+		$page = isset( $_GET['page'] ) ? sanitize_key( wp_unslash( $_GET['page'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- 読み取りだけ。
+		if ( in_array( $pagenow, array( 'users.php', 'profile.php' ), true ) && self::vk_ai_connector_core_get_connections_page_slug() === $page ) {
+			wp_safe_redirect( \VektorInc\AiConnectorCore\Core::get_connections_url() );
+			exit;
+		}
+	}
+
+	/**
+	 * プロフィールの対象ユーザーの接続だけを表示する。
+	 *
+	 * @param \WP_User $user 表示中のユーザー.
+	 * @return void
+	 */
+	public static function vk_ai_connector_core_render_profile_connections( $user ) {
+		if ( ! $user instanceof \WP_User || ! OauthConnections::vk_ai_connector_core_can_manage_connections_of( $user->ID ) ) {
+			return;
+		}
+		$is_own      = get_current_user_id() === $user->ID;
+		$connections = array_filter(
+			OauthConnections::vk_ai_connector_core_get_connections(),
+			static function ( $connection ) use ( $user ) {
+				return $user->ID === $connection['user_id'];
+			}
+		);
+		$notice      = self::vk_ai_connector_core_pop_connections_notice();
+		$bulk_url    = wp_nonce_url(
+			add_query_arg(
+				array(
+					'action'        => 'vk_ai_connector_core_revoke_own_connections',
+					'return_screen' => 'profile',
+				),
+				admin_url( 'admin-post.php' )
+			),
+			'vk_ai_connector_core_revoke_own_connections'
+		);
+		?>
+		<h2 id="vk-ai-connector-core-connections"><?php esc_html_e( 'AI Connections', 'vk-ai-connector-core' ); ?></h2>
+		<?php if ( $notice ) : ?>
+			<div class="notice notice-<?php echo esc_attr( $notice['type'] ); ?> inline" role="status"><p><?php echo esc_html( $notice['message'] ); ?></p></div>
+		<?php endif; ?>
+		<div class="vk-ai-connector-core-connections">
+		<?php if ( empty( $connections ) ) : ?>
+			<p><?php echo esc_html( $is_own ? __( 'No AI is connected yet.', 'vk-ai-connector-core' ) : __( 'This user has no connected AI.', 'vk-ai-connector-core' ) ); ?></p>
+			<?php if ( $is_own && ! current_user_can( 'manage_options' ) ) : ?>
+				<p><?php esc_html_e( 'To connect an AI, ask the administrator for connection instructions.', 'vk-ai-connector-core' ); ?></p>
+			<?php endif; ?>
+		<?php else : ?>
+			<div class="vk-ai-connector-core-table-wrap" role="region" tabindex="0" aria-label="<?php esc_attr_e( 'List of connected AI', 'vk-ai-connector-core' ); ?>">
+			<table class="widefat striped vk-ai-connector-core-table"><thead><tr>
+				<th scope="col"><?php esc_html_e( 'AI name', 'vk-ai-connector-core' ); ?></th>
+				<th scope="col"><?php esc_html_e( 'Allowed on', 'vk-ai-connector-core' ); ?></th>
+				<th scope="col"><?php esc_html_e( 'Last used', 'vk-ai-connector-core' ); ?></th>
+				<th scope="col"><?php esc_html_e( 'Action', 'vk-ai-connector-core' ); ?></th>
+			</tr></thead><tbody>
+			<?php foreach ( $connections as $connection ) : ?>
+				<?php self::vk_ai_connector_core_render_connection_row( $connection, false, $is_own ? 'profile' : 'user-edit' ); ?>
+			<?php endforeach; ?>
+			</tbody></table></div>
+			<?php if ( $is_own && count( $connections ) >= 2 ) : ?>
+				<p><a class="button vk-ai-connector-core-revoke" data-confirm="<?php esc_attr_e( 'Disconnect all of your AI connections? These AI will no longer be able to use your site.', 'vk-ai-connector-core' ); ?>" href="<?php echo esc_url( $bulk_url ); ?>"><?php esc_html_e( 'Disconnect all of my connections', 'vk-ai-connector-core' ); ?></a></p>
+			<?php endif; ?>
+		<?php endif; ?>
+		</div>
+		<?php
+	}
+
+	/**
 	 * つないである AI の表の 1 行を表示する.
 	 *
-	 * @param array $connection 接続 1 件分（\VektorInc\AiConnectorCore\OAuth\OauthConnections::vk_ai_connector_core_get_connections() の要素）.
-	 * @param bool  $show_user  ユーザーの列を出すか.
+	 * @param array  $connection 接続 1 件分（\VektorInc\AiConnectorCore\OAuth\OauthConnections::vk_ai_connector_core_get_connections() の要素）.
+	 * @param bool   $show_user  ユーザーの列を出すか.
+	 * @param string $return_screen 戻り先の画面種別.
 	 * @return void
 	 * @internal
 	 */
-	public static function vk_ai_connector_core_render_connection_row( $connection, $show_user ) {
+	public static function vk_ai_connector_core_render_connection_row( $connection, $show_user, $return_screen = 'settings' ) {
 		$is_own = get_current_user_id() === $connection['user_id'];
 
 		// ボタンの読み上げ名と、確認の文を作る。ほかの人の分は、誰の接続かも含める.
@@ -516,7 +592,19 @@ class OauthConnectionsPage {
 			$label = sprintf( __( 'Disconnect %1$s (%2$s)', 'vk-ai-connector-core' ), $connection['name'], $connection['user_name'] );
 		}
 		/* translators: %s: AI name. */
-		$confirm = sprintf( __( 'Disconnect "%s"? This AI will no longer be able to use your site.', 'vk-ai-connector-core' ), $connection['name'] );
+		$confirm    = sprintf( __( 'Disconnect "%s"? This AI will no longer be able to use your site.', 'vk-ai-connector-core' ), $connection['name'] );
+		$revoke_url = wp_nonce_url(
+			add_query_arg(
+				array(
+					'action'        => 'vk_ai_connector_core_revoke_connection',
+					'user_id'       => $connection['user_id'],
+					'uuid'          => $connection['uuid'],
+					'return_screen' => $return_screen,
+				),
+				admin_url( 'admin-post.php' )
+			),
+			'vk_ai_connector_core_revoke_' . $connection['uuid']
+		);
 		?>
 	<tr>
 		<th scope="row" class="vk-ai-connector-core-name" data-label="<?php echo esc_attr__( 'AI name', 'vk-ai-connector-core' ); ?>"><?php echo esc_html( $connection['name'] ); ?></th>
@@ -532,6 +620,7 @@ class OauthConnectionsPage {
 			<?php endif; ?>
 		</td>
 		<td class="vk-ai-connector-core-action">
+			<?php if ( 'settings' === $return_screen ) : ?>
 			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="vk-ai-connector-core-revoke-form" data-confirm="<?php echo esc_attr( $confirm ); ?>">
 				<input type="hidden" name="action" value="vk_ai_connector_core_revoke_connection">
 				<input type="hidden" name="user_id" value="<?php echo esc_attr( (string) $connection['user_id'] ); ?>">
@@ -539,6 +628,9 @@ class OauthConnectionsPage {
 				<input type="hidden" name="_wpnonce" value="<?php echo esc_attr( wp_create_nonce( 'vk_ai_connector_core_revoke_' . $connection['uuid'] ) ); ?>">
 				<button type="submit" class="button vk-ai-connector-core-revoke" aria-label="<?php echo esc_attr( $label ); ?>"><?php esc_html_e( 'Disconnect', 'vk-ai-connector-core' ); ?></button>
 			</form>
+			<?php else : ?>
+				<a class="button vk-ai-connector-core-revoke" data-confirm="<?php echo esc_attr( $confirm ); ?>" aria-label="<?php echo esc_attr( $label ); ?>" href="<?php echo esc_url( $revoke_url ); ?>"><?php esc_html_e( 'Disconnect', 'vk-ai-connector-core' ); ?></a>
+			<?php endif; ?>
 		</td>
 	</tr>
 		<?php

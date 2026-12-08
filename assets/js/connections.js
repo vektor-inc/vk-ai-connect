@@ -71,8 +71,8 @@
 	}
 
 	// 接続を切る前の確認。キャンセルしたら送信しない。
-	document.querySelectorAll( 'form[data-confirm]' ).forEach( function ( form ) {
-		form.addEventListener( 'submit', function ( event ) {
+	document.querySelectorAll( 'form[data-confirm], a[data-confirm]' ).forEach( function ( form ) {
+		form.addEventListener( 'A' === form.tagName ? 'click' : 'submit', function ( event ) {
 			if ( ! window.confirm( form.dataset.confirm ) ) {
 				event.preventDefault();
 			}

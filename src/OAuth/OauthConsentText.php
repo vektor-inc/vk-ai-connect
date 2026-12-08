@@ -60,7 +60,7 @@ class OauthConsentText {
 				__( 'Read posts (including drafts), create drafts, rewrite posts, upload images, and get the site name and WordPress version.', 'vk-ai-connector-core' ),
 				__( 'Published posts can also be rewritten, and the changes appear on your site immediately.', 'vk-ai-connector-core' ),
 				__( 'It can also publish drafts (a published post appears on your site immediately) and move posts to the trash, but it cannot delete anything permanently.', 'vk-ai-connector-core' ),
-				__( 'You can disconnect it at any time from "Users" > "AI Connections" in the admin screen.', 'vk-ai-connector-core' ),
+				__( 'You can disconnect it at any time from "AI Connections" on your profile screen.', 'vk-ai-connector-core' ),
 				__( 'If you do not recognize this request, choose "Deny".', 'vk-ai-connector-core' ),
 			)
 		);
