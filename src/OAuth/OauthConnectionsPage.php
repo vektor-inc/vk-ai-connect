@@ -24,9 +24,9 @@ class OauthConnectionsPage {
 	}
 
 	/**
-	 * 「AI との接続」画面の URL を返す.
+	 * 接続管理の入口の URL を返す.
 	 *
-	 * ユーザーの管理ができない人には、メニューが「ユーザー」でなく「プロフィール」になるため、親の画面を切り替える.
+	 * 管理者には設定画面、管理者以外にはプロフィール欄の URL を返す.
 	 *
 	 * @return string 管理画面の URL.
 	 * @internal
@@ -154,7 +154,7 @@ class OauthConnectionsPage {
 	}
 
 	/**
-	 * 「AI との接続」画面でだけ、画面用の CSS と JavaScript を読み込む.
+	 * 設定画面とプロフィール・ユーザー編集画面で、接続欄用の CSS と JavaScript を読み込む.
 	 *
 	 * @param string $hook_suffix 表示中の管理画面のフック名.
 	 * @return void
@@ -170,7 +170,7 @@ class OauthConnectionsPage {
 	}
 
 	/**
-	 * プラグイン一覧の行に「AI との接続」へのリンクを足す.
+	 * プラグイン一覧の行に「AI Connector」へのリンクを足す.
 	 *
 	 * @param string[] $links 既存のリンクの HTML の配列.
 	 * @return string[] リンクを足した配列.
@@ -283,7 +283,7 @@ class OauthConnectionsPage {
 	/**
 	 * パーマリンクの設定が「基本」か（AI をつなげない設定か）を返す.
 	 *
-	 * 「AI との接続」画面の上の警告と、接続の診断が、同じ判定を使うための関数.
+	 * 設定画面の警告と接続の診断が、同じ判定を使うための関数.
 	 *
 	 * @param string $permalink_structure パーマリンク構造（オプション permalink_structure の値）.
 	 * @return bool 「基本」（空文字）なら true.
@@ -305,7 +305,7 @@ class OauthConnectionsPage {
 	}
 
 	/**
-	 * 「AI との接続」画面の上に出す、つなげない理由・設定の注意を返す.
+	 * 設定画面の上に出す、つなげない理由・設定の注意を返す.
 	 *
 	 * @return array[] 注意の配列。各要素は type（error か warning）と message を持つ.
 	 * @internal

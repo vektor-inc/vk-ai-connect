@@ -8,7 +8,7 @@
 // phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped,WordPress.Security.NonceVerification.Missing -- テストでは、例外の文を画面に出さず、検知のためだけに使う。nonce の無い送信を再現するため。
 
 /**
- * つないである AI の一覧・切断と、「AI との接続」画面のテスト.
+ * つないである AI の一覧・切断と、設定画面とプロフィール欄のテスト.
  */
 class OauthConnectionsTest extends WP_UnitTestCase {
 
@@ -465,7 +465,7 @@ class OauthConnectionsTest extends WP_UnitTestCase {
 			\VektorInc\AiConnectorCore\OAuth\OauthConnectionsPage::vk_ai_connector_core_handle_revoke_connection();
 			$this->fail( '画面へ戻るはず' );
 		} catch ( RuntimeException $e ) {
-			$this->assertSame( 'redirect:' . \VektorInc\AiConnectorCore\OAuth\OauthConnectionsPage::vk_ai_connector_core_get_connections_page_url(), $e->getMessage(), '切ったあとは「AI との接続」画面へ戻る' );
+			$this->assertSame( 'redirect:' . \VektorInc\AiConnectorCore\OAuth\OauthConnectionsPage::vk_ai_connector_core_get_connections_page_url(), $e->getMessage(), '切ったあとは接続管理の入口へ戻る' );
 		}
 		$this->assertNull( WP_Application_Passwords::get_user_application_password( $other_id, $uuid ), '接続が切れる' );
 		$notice = \VektorInc\AiConnectorCore\OAuth\OauthConnectionsPage::vk_ai_connector_core_pop_connections_notice();
