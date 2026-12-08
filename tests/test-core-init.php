@@ -28,6 +28,9 @@ class CoreInitTest extends WP_UnitTestCase {
 		foreach ( $hooks as $hook => $callback ) {
 			$before[ $hook ] = has_action( $hook, $callback );
 			$this->assertNotFalse( $before[ $hook ], $hook . ' が登録されている' );
+			if ( in_array( $hook, array( 'show_user_profile', 'edit_user_profile' ), true ) ) {
+				$this->assertSame( 1, $before[ $hook ] );
+			}
 		}
 		\VektorInc\AiConnectorCore\Core::init();
 		\VektorInc\AiConnectorCore\Core::init();

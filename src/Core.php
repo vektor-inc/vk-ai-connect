@@ -53,8 +53,8 @@ class Core {
 		add_action( 'init', array( OAuth\OauthDiscovery::class, 'vk_ai_connector_core_maybe_flush_openid_rewrite_rules' ), 20 );
 		add_action( 'admin_menu', array( OAuth\OauthConnectionsPage::class, 'vk_ai_connector_core_register_connections_page' ) );
 		add_action( 'admin_init', array( OAuth\OauthConnectionsPage::class, 'vk_ai_connector_core_redirect_legacy_page' ) );
-		add_action( 'show_user_profile', array( OAuth\OauthConnectionsPage::class, 'vk_ai_connector_core_render_profile_connections' ), 1000 );
-		add_action( 'edit_user_profile', array( OAuth\OauthConnectionsPage::class, 'vk_ai_connector_core_render_profile_connections' ), 1000 );
+		add_action( 'show_user_profile', array( OAuth\OauthConnectionsPage::class, 'vk_ai_connector_core_render_profile_connections' ), 1 );
+		add_action( 'edit_user_profile', array( OAuth\OauthConnectionsPage::class, 'vk_ai_connector_core_render_profile_connections' ), 1 );
 		add_action( 'admin_enqueue_scripts', array( OAuth\OauthConnectionsPage::class, 'vk_ai_connector_core_enqueue_connections_assets' ) );
 		add_filter( 'plugin_action_links_' . plugin_basename( self::root_path() . 'vk-ai-connect.php' ), array( OAuth\OauthConnectionsPage::class, 'vk_ai_connector_core_add_plugin_action_link' ) );
 		add_action( 'admin_post_vk_ai_connector_core_revoke_connection', array( OAuth\OauthConnectionsPage::class, 'vk_ai_connector_core_handle_revoke_connection' ) );

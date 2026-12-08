@@ -1,6 +1,6 @@
 <?php
 /**
- * 管理画面「ユーザー > AI との接続」: AI に伝えるアドレスと、つないである AI の一覧・切断.
+ * 管理画面「設定 > AI Connector」: AI に伝えるアドレスと、つないである AI の一覧・切断.
  *
  * @package vk-ai-connector-core
  */
@@ -14,7 +14,7 @@ namespace VektorInc\AiConnectorCore\OAuth;
  */
 class OauthConnectionsPage {
 	/**
-	 * 「ユーザー > AI との接続」のページのスラッグ.
+	 * 「設定 > AI Connector」のページのスラッグ.
 	 *
 	 * @return string ページのスラッグ.
 	 * @internal
@@ -138,7 +138,7 @@ class OauthConnectionsPage {
 	}
 
 	/**
-	 * メニュー「ユーザー > AI との接続」を登録する.
+	 * メニュー「設定 > AI Connector」を登録する.
 	 *
 	 * @return void
 	 * @internal
@@ -322,20 +322,15 @@ class OauthConnectionsPage {
 			);
 		}
 
-		// パーマリンクが「基本」だと、許可の手続きの URL が動かない。直せる人にはその画面へのリンクを、直せない人には管理者へ伝えるよう出す.
+		// パーマリンクが「基本」なら、設定画面への案内を出す.
 		if ( self::vk_ai_connector_core_is_plain_permalink( get_option( 'permalink_structure' ) ) ) {
-			if ( current_user_can( 'manage_options' ) ) {
-				$message = sprintf(
-				/* translators: %s: link to the permalink settings screen. */
-					__( 'AI cannot connect while the permalink setting is "Plain". Please choose another setting on the %s screen.', 'vk-ai-connector-core' ),
-					'<a href="' . esc_url( admin_url( 'options-permalink.php' ) ) . '">' . esc_html__( 'Permalink Settings', 'vk-ai-connector-core' ) . '</a>'
-				);
-			} else {
-				$message = __( 'AI cannot connect while the permalink setting is "Plain". Please tell the site administrator.', 'vk-ai-connector-core' );
-			}
 			$warnings[] = array(
 				'type'    => 'error',
-				'message' => $message,
+				'message' => sprintf(
+					/* translators: %s: link to the permalink settings screen. */
+					__( 'AI cannot connect while the permalink setting is "Plain". Please choose another setting on the %s screen.', 'vk-ai-connector-core' ),
+					'<a href="' . esc_url( admin_url( 'options-permalink.php' ) ) . '">' . esc_html__( 'Permalink Settings', 'vk-ai-connector-core' ) . '</a>'
+				),
 			);
 		}
 
@@ -343,20 +338,20 @@ class OauthConnectionsPage {
 	}
 
 	/**
-	 * 画面「ユーザー > AI との接続」を表示する.
+	 * 画面「設定 > AI Connector」を表示する.
 	 *
 	 * @return void
 	 * @internal
 	 */
 	public static function vk_ai_connector_core_render_connections_page() {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'You are not allowed to access this page.', 'vk-ai-connector-core' ) );
+		}
 		$address     = self::vk_ai_connector_core_get_connect_address();
 		$message     = self::vk_ai_connector_core_build_connect_message( wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES ), $address, self::vk_ai_connector_core_get_oauth_issuer() );
 		$connections = \VektorInc\AiConnectorCore\OAuth\OauthConnections::vk_ai_connector_core_get_connections();
 		$notice      = self::vk_ai_connector_core_pop_connections_notice();
 
-		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( esc_html__( 'You are not allowed to access this page.', 'vk-ai-connector-core' ) );
-		}
 		$show_user = true;
 		?>
 	<div class="wrap vk-ai-connector-core-connections">
@@ -486,6 +481,7 @@ class OauthConnectionsPage {
 	 *
 	 * @param int $user_id 接続の持ち主.
 	 * @return string 戻り先 URL。
+	 * @internal
 	 */
 	public static function vk_ai_connector_core_get_return_url( $user_id ) {
 		$screen = isset( $_REQUEST['return_screen'] ) ? sanitize_key( wp_unslash( $_REQUEST['return_screen'] ) ) : 'settings'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- 呼び出し元で nonce を検証する。
@@ -502,6 +498,7 @@ class OauthConnectionsPage {
 	 * 旧メニュー URL から新しい入口へ案内する。
 	 *
 	 * @return void
+	 * @internal
 	 */
 	public static function vk_ai_connector_core_redirect_legacy_page() {
 		global $pagenow;
@@ -517,18 +514,14 @@ class OauthConnectionsPage {
 	 *
 	 * @param \WP_User $user 表示中のユーザー.
 	 * @return void
+	 * @internal
 	 */
 	public static function vk_ai_connector_core_render_profile_connections( $user ) {
 		if ( ! $user instanceof \WP_User || ! OauthConnections::vk_ai_connector_core_can_manage_connections_of( $user->ID ) ) {
 			return;
 		}
 		$is_own      = get_current_user_id() === $user->ID;
-		$connections = array_filter(
-			OauthConnections::vk_ai_connector_core_get_connections(),
-			static function ( $connection ) use ( $user ) {
-				return $user->ID === $connection['user_id'];
-			}
-		);
+		$connections = OauthConnections::vk_ai_connector_core_get_connections_of( $user->ID );
 		$notice      = self::vk_ai_connector_core_pop_connections_notice();
 		$bulk_url    = wp_nonce_url(
 			add_query_arg(
@@ -548,6 +541,9 @@ class OauthConnectionsPage {
 		<div class="vk-ai-connector-core-connections">
 		<?php if ( empty( $connections ) ) : ?>
 			<p><?php echo esc_html( $is_own ? __( 'No AI is connected yet.', 'vk-ai-connector-core' ) : __( 'This user has no connected AI.', 'vk-ai-connector-core' ) ); ?></p>
+			<?php if ( $is_own && current_user_can( 'manage_options' ) ) : ?>
+				<p><?php printf( /* translators: %s: link to AI Connector settings. */ esc_html__( 'Learn how to connect an AI in %s.', 'vk-ai-connector-core' ), '<a href="' . esc_url( \VektorInc\AiConnectorCore\Core::get_connections_url() ) . '">' . esc_html__( 'Settings > AI Connector', 'vk-ai-connector-core' ) . '</a>' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- リンクの各要素をエスケープ済み。 ?></p>
+			<?php endif; ?>
 			<?php if ( $is_own && ! current_user_can( 'manage_options' ) ) : ?>
 				<p><?php esc_html_e( 'To connect an AI, ask the administrator for connection instructions.', 'vk-ai-connector-core' ); ?></p>
 			<?php endif; ?>

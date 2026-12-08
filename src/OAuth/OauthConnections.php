@@ -86,26 +86,49 @@ class OauthConnections {
 			if ( ! self::vk_ai_connector_core_can_manage_connections_of( $user_id ) ) {
 				continue;
 			}
-			$user = get_userdata( $user_id );
-			if ( ! $user ) {
-				continue;
-			}
-			foreach ( \WP_Application_Passwords::get_user_application_passwords( $user_id ) as $item ) {
-				if ( ! self::vk_ai_connector_core_is_oauth_connection( $item ) ) {
-					continue;
-				}
-				$connections[] = array(
-					'user_id'   => (int) $user_id,
-					'user_name' => $user->display_name,
-					'uuid'      => (string) $item['uuid'],
-					'name'      => (string) $item['name'],
-					'created'   => (int) $item['created'],
-					'last_used' => empty( $item['last_used'] ) ? 0 : (int) $item['last_used'],
-				);
-			}
+			$connections = array_merge( $connections, self::vk_ai_connector_core_get_connections_of( $user_id ) );
 		}
 
 		// 許可した日時の新しい順に並べる.
+		usort(
+			$connections,
+			static function ( $a, $b ) {
+				return $b['created'] <=> $a['created'];
+			}
+		);
+		return $connections;
+	}
+
+	/**
+	 * 指定ユーザーの OAuth 接続だけを権限確認後に返す.
+	 *
+	 * @param int $user_id 接続の持ち主.
+	 * @return array[] 許可日時の新しい順の接続一覧.
+	 * @internal
+	 */
+	public static function vk_ai_connector_core_get_connections_of( $user_id ) {
+		$user_id = (int) $user_id;
+		if ( ! self::vk_ai_connector_core_can_manage_connections_of( $user_id ) ) {
+			return array();
+		}
+		$user = get_userdata( $user_id );
+		if ( ! $user ) {
+			return array();
+		}
+		$connections = array();
+		foreach ( \WP_Application_Passwords::get_user_application_passwords( $user_id ) as $item ) {
+			if ( ! self::vk_ai_connector_core_is_oauth_connection( $item ) ) {
+				continue;
+			}
+			$connections[] = array(
+				'user_id'   => $user_id,
+				'user_name' => $user->display_name,
+				'uuid'      => (string) $item['uuid'],
+				'name'      => (string) $item['name'],
+				'created'   => (int) $item['created'],
+				'last_used' => empty( $item['last_used'] ) ? 0 : (int) $item['last_used'],
+			);
+		}
 		usort(
 			$connections,
 			static function ( $a, $b ) {

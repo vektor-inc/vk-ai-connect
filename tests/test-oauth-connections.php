@@ -598,11 +598,11 @@ class OauthConnectionsTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * 関数 \VektorInc\AiConnectorCore\OAuth\OauthConnectionsPage::vk_ai_connector_core_render_connections_page() のテスト（空の状態・自分の分）.
+	 * 関数 \VektorInc\AiConnectorCore\OAuth\OauthConnectionsPage::vk_ai_connector_core_render_profile_connections() のテスト（空の状態・自分の分）.
 	 *
 	 * @return void
 	 */
-	public function test_vk_ai_connector_core_render_connections_page_own() {
+	public function test_vk_ai_connector_core_render_profile_connections_own() {
 		$user_id = self::factory()->user->create( array( 'role' => 'author' ) );
 		wp_set_current_user( $user_id );
 		ob_start();
@@ -611,6 +611,13 @@ class OauthConnectionsTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( '<h2 id="vk-ai-connector-core-connections">', $html );
 		$this->assertStringContainsString( 'No AI is connected yet.', $html );
 		$this->assertStringContainsString( 'ask the administrator', $html );
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		ob_start();
+		\VektorInc\AiConnectorCore\OAuth\OauthConnectionsPage::vk_ai_connector_core_render_profile_connections( get_userdata( get_current_user_id() ) );
+		$admin_html = ob_get_clean();
+		$this->assertStringContainsString( 'Learn how to connect an AI in', $admin_html );
+		$this->assertStringContainsString( \VektorInc\AiConnectorCore\Core::get_connections_url(), $admin_html );
+		wp_set_current_user( $user_id );
 		$this->create_password( $user_id, 'Claude' );
 		$this->create_password( $user_id, 'Codex' );
 		ob_start();
@@ -675,6 +682,16 @@ class OauthConnectionsTest extends WP_UnitTestCase {
 					}
 				}
 			}
+			$pagenow = 'options-general.php';
+			\VektorInc\AiConnectorCore\OAuth\OauthConnectionsPage::vk_ai_connector_core_redirect_legacy_page();
+			$pagenow      = 'users.php';
+			$_GET['page'] = 'unrelated';
+			\VektorInc\AiConnectorCore\OAuth\OauthConnectionsPage::vk_ai_connector_core_redirect_legacy_page();
+			$_REQUEST['return_screen'] = 'user-edit';
+			$other_id                  = self::factory()->user->create( array( 'role' => 'author' ) );
+			$this->assertSame( \VektorInc\AiConnectorCore\Core::get_connections_url(), \VektorInc\AiConnectorCore\OAuth\OauthConnectionsPage::vk_ai_connector_core_get_return_url( $other_id ) );
+			wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+			$this->assertSame( admin_url( 'user-edit.php?user_id=' . $other_id . '#vk-ai-connector-core-connections' ), \VektorInc\AiConnectorCore\OAuth\OauthConnectionsPage::vk_ai_connector_core_get_return_url( $other_id ) );
 			$_REQUEST['return_screen'] = 'profile';
 			$this->assertSame( admin_url( 'profile.php#vk-ai-connector-core-connections' ), \VektorInc\AiConnectorCore\OAuth\OauthConnectionsPage::vk_ai_connector_core_get_return_url( get_current_user_id() ) );
 			$_REQUEST['return_screen'] = 'https://evil.example/';
@@ -712,6 +729,54 @@ class OauthConnectionsTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * 指定ユーザーの接続取得では他人への権限を守る.
+	 *
+	 * @return void
+	 */
+	public function test_vk_ai_connector_core_get_connections_of() {
+		$owner_id = self::factory()->user->create( array( 'role' => 'author' ) );
+		$other_id = self::factory()->user->create( array( 'role' => 'author' ) );
+		$this->create_password( $owner_id, 'Claude' );
+		$this->create_password( $owner_id, 'Manual', '' );
+		wp_set_current_user( $other_id );
+		$this->assertSame( array(), \VektorInc\AiConnectorCore\OAuth\OauthConnections::vk_ai_connector_core_get_connections_of( $owner_id ) );
+		wp_set_current_user( $owner_id );
+		$this->assertCount( 1, \VektorInc\AiConnectorCore\OAuth\OauthConnections::vk_ai_connector_core_get_connections_of( $owner_id ) );
+	}
+
+	/**
+	 * 設定画面とプロフィール画面のアセットを確かめる.
+	 *
+	 * @return void
+	 */
+	public function test_connections_assets_by_screen() {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		foreach ( array( 'profile.php', 'user-edit.php', 'settings_page_vk-ai-connector-core-connections' ) as $screen ) {
+			wp_dequeue_style( 'vk-ai-connector-core-connections' );
+			wp_dequeue_script( 'vk-ai-connector-core-connections' );
+			wp_dequeue_script( 'vk-ai-connector-core-diagnostics' );
+			\VektorInc\AiConnectorCore\OAuth\OauthConnectionsPage::vk_ai_connector_core_enqueue_connections_assets( $screen );
+			\VektorInc\AiConnectorCore\Diagnostics\DiagnosticsSection::vk_ai_connector_core_enqueue_diagnostics_assets( $screen );
+			$this->assertTrue( wp_style_is( 'vk-ai-connector-core-connections', 'enqueued' ) );
+			$this->assertTrue( wp_script_is( 'vk-ai-connector-core-connections', 'enqueued' ) );
+			$this->assertSame( 'settings_page_vk-ai-connector-core-connections' === $screen, wp_script_is( 'vk-ai-connector-core-diagnostics', 'enqueued' ) );
+		}
+	}
+
+	/**
+	 * 一般ユーザーは設定画面を表示できない.
+	 *
+	 * @return void
+	 */
+	public function test_connections_page_requires_administrator() {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'author' ) ) );
+		$this->make_die_and_redirect_throw();
+		$this->expectException( RuntimeException::class );
+		$this->expectExceptionMessage( 'die:You are not allowed to access this page.' );
+		\VektorInc\AiConnectorCore\OAuth\OauthConnectionsPage::vk_ai_connector_core_render_connections_page();
+	}
+
+	/**
 	 * 関数 \VektorInc\AiConnectorCore\OAuth\OauthConnectionsPage::vk_ai_connector_core_get_connections_page_warnings() のテスト.
 	 *
 	 * @return void
@@ -722,16 +787,12 @@ class OauthConnectionsTest extends WP_UnitTestCase {
 		$this->set_permalink_structure( '/%postname%/' );
 		$this->assertSame( array(), \VektorInc\AiConnectorCore\OAuth\OauthConnectionsPage::vk_ai_connector_core_get_connections_page_warnings(), '使えて、パーマリンクも設定済み => 注意なし' );
 
-		// パーマリンクが「基本」。設定を直せる人にはリンクを、直せない人には管理者へ伝えるよう出す.
+		// 設定画面では管理者にパーマリンク設定へのリンクを出す.
 		$this->set_permalink_structure( '' );
-		$warnings = \VektorInc\AiConnectorCore\OAuth\OauthConnectionsPage::vk_ai_connector_core_get_connections_page_warnings();
-		$this->assertCount( 1, $warnings, 'パーマリンクが基本 => 注意が出る' );
-		$this->assertStringNotContainsString( 'options-permalink.php', $warnings[0]['message'], '権限が無い人にはリンクを出さない' );
-		$this->assertStringContainsString( 'administrator', $warnings[0]['message'], '管理者へ伝えるよう出す' );
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
 		$warnings = \VektorInc\AiConnectorCore\OAuth\OauthConnectionsPage::vk_ai_connector_core_get_connections_page_warnings();
-		$this->assertStringContainsString( 'options-permalink.php', $warnings[0]['message'], '管理者にはパーマリンク設定へのリンクを出す' );
-		wp_set_current_user( self::factory()->user->create( array( 'role' => 'author' ) ) );
+		$this->assertCount( 1, $warnings );
+		$this->assertStringContainsString( 'options-permalink.php', $warnings[0]['message'] );
 
 		// アプリケーションパスワードが使えない.
 		add_filter( 'wp_is_application_passwords_available', '__return_false', 20 );
