@@ -2,7 +2,7 @@
 /**
  * ファイル inc/content/post-abilities.php のテスト.
  *
- * @package vk-ai-connect
+ * @package vk-ai-connector-core
  */
 
 /**
@@ -10,14 +10,14 @@
  */
 class PostAbilitiesTest extends WP_UnitTestCase {
 
-	use VK_AI_Connect_Ability_Test_Helpers;
+	use VK_AI_Connector_Core_Ability_Test_Helpers;
 
 	/**
 	 * 道具 get-post のテスト.
 	 *
 	 * @return void
 	 */
-	public function test_vk_ai_connect_get_post() {
+	public function test_vk_ai_connector_core_get_post() {
 		$owner_id = self::factory()->user->create( array( 'role' => 'author' ) );
 		$post_id  = self::factory()->post->create(
 			array(
@@ -43,7 +43,7 @@ class PostAbilitiesTest extends WP_UnitTestCase {
 				'role'                => 'author',
 				'user_id'             => 0,
 				'id'                  => $post_id,
-				'expected'            => 'vk_ai_connect_post_not_editable',
+				'expected'            => 'vk_ai_connector_core_post_not_editable',
 			),
 			array(
 				'test_condition_name' => '他人の記事を編集者が取得 => 取得できる',
@@ -57,21 +57,21 @@ class PostAbilitiesTest extends WP_UnitTestCase {
 				'role'                => 'subscriber',
 				'user_id'             => 0,
 				'id'                  => $post_id,
-				'expected'            => 'vk_ai_connect_post_not_editable',
+				'expected'            => 'vk_ai_connector_core_post_not_editable',
 			),
 			array(
 				'test_condition_name' => '存在しない ID => 権限なしと同じエラー',
 				'role'                => 'editor',
 				'user_id'             => 0,
 				'id'                  => 99999999,
-				'expected'            => 'vk_ai_connect_post_not_editable',
+				'expected'            => 'vk_ai_connector_core_post_not_editable',
 			),
 			array(
 				'test_condition_name' => '対象外の投稿タイプの記事 => エラー',
 				'role'                => 'administrator',
 				'user_id'             => 0,
 				'id'                  => $page_id,
-				'expected'            => 'vk_ai_connect_post_not_editable',
+				'expected'            => 'vk_ai_connector_core_post_not_editable',
 			),
 		);
 
@@ -81,13 +81,13 @@ class PostAbilitiesTest extends WP_UnitTestCase {
 			} else {
 				$this->login_as( $case['role'] );
 			}
-			$result = $this->run_ability( 'vk-ai-connect/get-post', array( 'id' => $case['id'] ) );
+			$result = $this->run_ability( 'vk-ai-connector-core/get-post', array( 'id' => $case['id'] ) );
 			$this->assertSame( $case['expected'], $this->error_code( $result ), $case['test_condition_name'] );
 		}
 
 		// 取得できた場合の内容.
 		wp_set_current_user( $owner_id );
-		$result = $this->run_ability( 'vk-ai-connect/get-post', array( 'id' => $post_id ) );
+		$result = $this->run_ability( 'vk-ai-connector-core/get-post', array( 'id' => $post_id ) );
 		$this->assertSame( 'Owner Post', $result['title'], 'タイトル' );
 		$this->assertSame( '<!-- wp:paragraph --><p>Hello</p><!-- /wp:paragraph -->', $result['content'], '本文 => ブロックの保存形式のまま' );
 		$this->assertSame( 'publish', $result['status'], '状態' );
@@ -100,7 +100,7 @@ class PostAbilitiesTest extends WP_UnitTestCase {
 	 *
 	 * @return void
 	 */
-	public function test_vk_ai_connect_create_draft() {
+	public function test_vk_ai_connector_core_create_draft() {
 		$category_id = self::factory()->category->create( array( 'name' => 'News' ) );
 		$image_id    = $this->create_attachment( 'image/png' );
 		$pdf_id      = $this->create_attachment( 'application/pdf' );
@@ -167,7 +167,7 @@ class PostAbilitiesTest extends WP_UnitTestCase {
 				'test_condition_name' => '購読者が作る => 権限エラー',
 				'role'                => 'subscriber',
 				'input'               => array( 'title' => 'T4' ),
-				'expected'            => 'vk_ai_connect_forbidden',
+				'expected'            => 'vk_ai_connector_core_forbidden',
 				'expected_status'     => '',
 			),
 			array(
@@ -177,7 +177,7 @@ class PostAbilitiesTest extends WP_UnitTestCase {
 					'title'     => 'P2',
 					'post_type' => 'page',
 				),
-				'expected'            => 'vk_ai_connect_forbidden',
+				'expected'            => 'vk_ai_connector_core_forbidden',
 				'expected_status'     => '',
 			),
 			array(
@@ -187,7 +187,7 @@ class PostAbilitiesTest extends WP_UnitTestCase {
 					'title'     => 'X',
 					'post_type' => 'wp_block',
 				),
-				'expected'            => 'vk_ai_connect_invalid_post_type',
+				'expected'            => 'vk_ai_connector_core_invalid_post_type',
 				'expected_status'     => '',
 			),
 			array(
@@ -207,7 +207,7 @@ class PostAbilitiesTest extends WP_UnitTestCase {
 					'title' => 'X',
 					'terms' => array( 'category' => array( 99999999 ) ),
 				),
-				'expected'            => 'vk_ai_connect_term_not_found',
+				'expected'            => 'vk_ai_connector_core_term_not_found',
 				'expected_status'     => '',
 			),
 			array(
@@ -217,7 +217,7 @@ class PostAbilitiesTest extends WP_UnitTestCase {
 					'title' => 'X',
 					'terms' => array( 'vkac_secret' => array( $secret_id ) ),
 				),
-				'expected'            => 'vk_ai_connect_cannot_assign_terms',
+				'expected'            => 'vk_ai_connector_core_cannot_assign_terms',
 				'expected_status'     => '',
 			),
 			array(
@@ -228,7 +228,7 @@ class PostAbilitiesTest extends WP_UnitTestCase {
 					'post_type' => 'page',
 					'terms'     => array( 'category' => array( $category_id ) ),
 				),
-				'expected'            => 'vk_ai_connect_invalid_taxonomy',
+				'expected'            => 'vk_ai_connector_core_invalid_taxonomy',
 				'expected_status'     => '',
 			),
 			array(
@@ -238,7 +238,7 @@ class PostAbilitiesTest extends WP_UnitTestCase {
 					'title'          => 'X',
 					'featured_media' => $pdf_id,
 				),
-				'expected'            => 'vk_ai_connect_invalid_featured_media',
+				'expected'            => 'vk_ai_connector_core_invalid_featured_media',
 				'expected_status'     => '',
 			),
 			array(
@@ -248,7 +248,7 @@ class PostAbilitiesTest extends WP_UnitTestCase {
 					'title'          => 'X',
 					'featured_media' => 99999999,
 				),
-				'expected'            => 'vk_ai_connect_invalid_featured_media',
+				'expected'            => 'vk_ai_connector_core_invalid_featured_media',
 				'expected_status'     => '',
 			),
 			array(
@@ -259,14 +259,14 @@ class PostAbilitiesTest extends WP_UnitTestCase {
 					'post_type'      => 'vkac_nothumb',
 					'featured_media' => $image_id,
 				),
-				'expected'            => 'vk_ai_connect_featured_image_unsupported',
+				'expected'            => 'vk_ai_connector_core_featured_image_unsupported',
 				'expected_status'     => '',
 			),
 		);
 
 		foreach ( $test_cases as $case ) {
 			$this->login_as( $case['role'] );
-			$result = $this->run_ability( 'vk-ai-connect/create-draft', $case['input'] );
+			$result = $this->run_ability( 'vk-ai-connector-core/create-draft', $case['input'] );
 			$this->assertSame( $case['expected'], $this->error_code( $result ), $case['test_condition_name'] );
 
 			// 成功した場合は、保存された状態も確かめる.
@@ -281,7 +281,7 @@ class PostAbilitiesTest extends WP_UnitTestCase {
 		// 項目が正しく保存されている.
 		$this->login_as( 'author' );
 		$result = $this->run_ability(
-			'vk-ai-connect/create-draft',
+			'vk-ai-connector-core/create-draft',
 			array(
 				'title'          => 'Full',
 				'excerpt'        => 'ex',
@@ -306,7 +306,7 @@ class PostAbilitiesTest extends WP_UnitTestCase {
 	 *
 	 * @return void
 	 */
-	public function test_vk_ai_connect_build_postarr() {
+	public function test_vk_ai_connector_core_build_postarr() {
 		$backslash_content = '<!-- wp:paragraph --><p>C:\\path\\to\\file \\u003c</p><!-- /wp:paragraph -->';
 
 		// テストの配列.
@@ -315,7 +315,7 @@ class PostAbilitiesTest extends WP_UnitTestCase {
 				'test_condition_name' => '投稿者が script を含む本文を送る => script が除かれる',
 				'role'                => 'author',
 				'content'             => '<p>Hi</p><script>alert(1)</script>',
-				'expected'            => '<p>Hi</p>alert(1)',
+				'expected'            => '<p>Hi</p>',
 			),
 			array(
 				'test_condition_name' => 'バックスラッシュを含む本文 => そのまま保存される',
@@ -334,7 +334,7 @@ class PostAbilitiesTest extends WP_UnitTestCase {
 		foreach ( $test_cases as $case ) {
 			$this->login_as( $case['role'] );
 			$result = $this->run_ability(
-				'vk-ai-connect/create-draft',
+				'vk-ai-connector-core/create-draft',
 				array(
 					'title'   => 'Body test',
 					'content' => $case['content'],
@@ -346,7 +346,7 @@ class PostAbilitiesTest extends WP_UnitTestCase {
 		// 関数そのもの: 指定した項目だけが入る.
 		$this->assertSame(
 			array( 'post_title' => 'Only title' ),
-			vk_ai_connect_build_postarr(
+			\VektorInc\AiConnectorCore\Content\PostFields::vk_ai_connector_core_build_postarr(
 				array(
 					'id'    => 5,
 					'title' => 'Only title',
@@ -361,7 +361,7 @@ class PostAbilitiesTest extends WP_UnitTestCase {
 	 *
 	 * @return void
 	 */
-	public function test_vk_ai_connect_update_post() {
+	public function test_vk_ai_connector_core_update_post() {
 		$category_a = self::factory()->category->create( array( 'name' => 'A' ) );
 		$category_b = self::factory()->category->create( array( 'name' => 'B' ) );
 		$image_id   = $this->create_attachment( 'image/png' );
@@ -409,28 +409,28 @@ class PostAbilitiesTest extends WP_UnitTestCase {
 				'role'                => 'contributor',
 				'owner'               => 'self',
 				'status'              => 'publish',
-				'expected'            => 'vk_ai_connect_post_not_editable',
+				'expected'            => 'vk_ai_connector_core_post_not_editable',
 			),
 			array(
 				'test_condition_name' => '投稿者が他人の下書きを書き換える => 権限エラー',
 				'role'                => 'author',
 				'owner'               => 'other',
 				'status'              => 'draft',
-				'expected'            => 'vk_ai_connect_post_not_editable',
+				'expected'            => 'vk_ai_connector_core_post_not_editable',
 			),
 			array(
 				'test_condition_name' => '購読者 => 権限エラー',
 				'role'                => 'subscriber',
 				'owner'               => 'other',
 				'status'              => 'draft',
-				'expected'            => 'vk_ai_connect_post_not_editable',
+				'expected'            => 'vk_ai_connector_core_post_not_editable',
 			),
 			array(
 				'test_condition_name' => 'ごみ箱の記事 => 断る',
 				'role'                => 'administrator',
 				'owner'               => 'other',
 				'status'              => 'trash',
-				'expected'            => 'vk_ai_connect_post_in_trash',
+				'expected'            => 'vk_ai_connector_core_post_in_trash',
 			),
 		);
 
@@ -453,7 +453,7 @@ class PostAbilitiesTest extends WP_UnitTestCase {
 			$before = get_post( $post_id );
 
 			$result = $this->run_ability(
-				'vk-ai-connect/update-post',
+				'vk-ai-connector-core/update-post',
 				array(
 					'id'    => $post_id,
 					'title' => 'After',
@@ -485,7 +485,7 @@ class PostAbilitiesTest extends WP_UnitTestCase {
 		$post_id = self::factory()->post->create( array( 'post_status' => 'publish' ) );
 		set_post_thumbnail( $post_id, $image_id );
 		$result = $this->run_ability(
-			'vk-ai-connect/update-post',
+			'vk-ai-connector-core/update-post',
 			array(
 				'id'             => $post_id,
 				'terms'          => array( 'category' => array( $category_b ) ),
@@ -498,7 +498,7 @@ class PostAbilitiesTest extends WP_UnitTestCase {
 
 		// status を入力に入れても通らない.
 		$rejected = $this->run_ability(
-			'vk-ai-connect/update-post',
+			'vk-ai-connector-core/update-post',
 			array(
 				'id'     => $post_id,
 				'status' => 'draft',
@@ -508,23 +508,23 @@ class PostAbilitiesTest extends WP_UnitTestCase {
 
 		// 存在しない分類の項目は、書き換えの前に断られ、記事は変わらない.
 		$bad_terms = $this->run_ability(
-			'vk-ai-connect/update-post',
+			'vk-ai-connector-core/update-post',
 			array(
 				'id'    => $post_id,
 				'title' => 'Should not be saved',
 				'terms' => array( 'category' => array( 99999999 ) ),
 			)
 		);
-		$this->assertSame( 'vk_ai_connect_term_not_found', $this->error_code( $bad_terms ), '存在しない項目 => 断る' );
+		$this->assertSame( 'vk_ai_connector_core_term_not_found', $this->error_code( $bad_terms ), '存在しない項目 => 断る' );
 		$this->assertNotSame( 'Should not be saved', get_post( $post_id )->post_title, '断られたとき => タイトルも変わらない' );
 	}
 
 	/**
-	 * 関数 vk_ai_connect_update_post_keeping_status() のテスト.
+	 * 関数 \VektorInc\AiConnectorCore\Content\PostAbilities::vk_ai_connector_core_update_post_keeping_status() のテスト.
 	 *
 	 * @return void
 	 */
-	public function test_vk_ai_connect_update_post_keeping_status() {
+	public function test_vk_ai_connector_core_update_post_keeping_status() {
 		global $wpdb;
 		$this->login_as( 'editor' );
 
@@ -571,7 +571,7 @@ class PostAbilitiesTest extends WP_UnitTestCase {
 			clean_post_cache( $post_id );
 
 			$result = $this->run_ability(
-				'vk-ai-connect/update-post',
+				'vk-ai-connector-core/update-post',
 				array(
 					'id'    => $post_id,
 					'title' => 'Rewritten',
@@ -605,19 +605,19 @@ class PostAbilitiesTest extends WP_UnitTestCase {
 	 *
 	 * @return void
 	 */
-	public function test_vk_ai_connect_format_post_detail() {
+	public function test_vk_ai_connector_core_format_post_detail() {
 		$this->login_as( 'editor' );
 		$content = '<!-- wp:paragraph --><p>a\\b \\u003c</p><!-- /wp:paragraph -->';
 		$post_id = self::factory()->post->create();
 
 		$this->run_ability(
-			'vk-ai-connect/update-post',
+			'vk-ai-connector-core/update-post',
 			array(
 				'id'      => $post_id,
 				'content' => $content,
 			)
 		);
-		$result = $this->run_ability( 'vk-ai-connect/get-post', array( 'id' => $post_id ) );
+		$result = $this->run_ability( 'vk-ai-connector-core/get-post', array( 'id' => $post_id ) );
 
 		$this->assertSame( $content, $result['content'], '更新して取得 => バックスラッシュがそのまま' );
 		$this->assertInstanceOf( stdClass::class, $result['terms'], '分類が無い場合も terms はオブジェクト' );
@@ -628,7 +628,7 @@ class PostAbilitiesTest extends WP_UnitTestCase {
 	 *
 	 * @return void
 	 */
-	public function test_vk_ai_connect_publish_post() {
+	public function test_vk_ai_connector_core_publish_post() {
 		$author_id = self::factory()->user->create( array( 'role' => 'author' ) );
 
 		// テストの配列.
@@ -654,7 +654,7 @@ class PostAbilitiesTest extends WP_UnitTestCase {
 				'role'                => 'contributor',
 				'user_id'             => 0,
 				'post_status'         => 'draft',
-				'expected'            => 'vk_ai_connect_forbidden',
+				'expected'            => 'vk_ai_connector_core_forbidden',
 				'expected_status'     => 'draft',
 				'author_is_current'   => true,
 			),
@@ -663,7 +663,7 @@ class PostAbilitiesTest extends WP_UnitTestCase {
 				'role'                => 'author',
 				'user_id'             => 0,
 				'post_status'         => 'draft',
-				'expected'            => 'vk_ai_connect_post_not_editable',
+				'expected'            => 'vk_ai_connector_core_post_not_editable',
 				'expected_status'     => 'draft',
 			),
 			array(
@@ -671,7 +671,7 @@ class PostAbilitiesTest extends WP_UnitTestCase {
 				'role'                => 'editor',
 				'user_id'             => 0,
 				'post_status'         => 'publish',
-				'expected'            => 'vk_ai_connect_post_not_publishable',
+				'expected'            => 'vk_ai_connector_core_post_not_publishable',
 				'expected_status'     => 'publish',
 			),
 			array(
@@ -679,7 +679,7 @@ class PostAbilitiesTest extends WP_UnitTestCase {
 				'role'                => 'editor',
 				'user_id'             => 0,
 				'post_status'         => 'future',
-				'expected'            => 'vk_ai_connect_post_not_publishable',
+				'expected'            => 'vk_ai_connector_core_post_not_publishable',
 				'expected_status'     => 'future',
 			),
 			array(
@@ -687,7 +687,7 @@ class PostAbilitiesTest extends WP_UnitTestCase {
 				'role'                => 'editor',
 				'user_id'             => 0,
 				'post_status'         => 'private',
-				'expected'            => 'vk_ai_connect_post_not_publishable',
+				'expected'            => 'vk_ai_connector_core_post_not_publishable',
 				'expected_status'     => 'private',
 			),
 			array(
@@ -695,7 +695,7 @@ class PostAbilitiesTest extends WP_UnitTestCase {
 				'role'                => 'editor',
 				'user_id'             => 0,
 				'post_status'         => 'trash',
-				'expected'            => 'vk_ai_connect_post_not_publishable',
+				'expected'            => 'vk_ai_connector_core_post_not_publishable',
 				'expected_status'     => 'trash',
 			),
 		);
@@ -718,7 +718,7 @@ class PostAbilitiesTest extends WP_UnitTestCase {
 			}
 			$post_id = self::factory()->post->create( $args );
 
-			$result = $this->run_ability( 'vk-ai-connect/publish-post', array( 'id' => $post_id ) );
+			$result = $this->run_ability( 'vk-ai-connector-core/publish-post', array( 'id' => $post_id ) );
 			$this->assertSame( $case['expected'], $this->error_code( $result ), $case['test_condition_name'] );
 			$this->assertSame( $case['expected_status'], get_post_status( $post_id ), $case['test_condition_name'] . ' : 記事の状態' );
 			if ( '' === $case['expected'] ) {
@@ -736,8 +736,8 @@ class PostAbilitiesTest extends WP_UnitTestCase {
 				'post_status' => 'draft',
 			)
 		);
-		$this->assertSame( 'vk_ai_connect_post_not_editable', $this->error_code( $this->run_ability( 'vk-ai-connect/publish-post', array( 'id' => 99999999 ) ) ), '存在しない ID => 断る' );
-		$this->assertSame( 'vk_ai_connect_post_not_editable', $this->error_code( $this->run_ability( 'vk-ai-connect/publish-post', array( 'id' => $block_id ) ) ), '対象外の投稿タイプ => 断る' );
+		$this->assertSame( 'vk_ai_connector_core_post_not_editable', $this->error_code( $this->run_ability( 'vk-ai-connector-core/publish-post', array( 'id' => 99999999 ) ) ), '存在しない ID => 断る' );
+		$this->assertSame( 'vk_ai_connector_core_post_not_editable', $this->error_code( $this->run_ability( 'vk-ai-connector-core/publish-post', array( 'id' => $block_id ) ) ), '対象外の投稿タイプ => 断る' );
 		$this->assertSame( 'draft', get_post_status( $block_id ), '対象外の投稿タイプ => 公開されない' );
 	}
 
@@ -746,7 +746,7 @@ class PostAbilitiesTest extends WP_UnitTestCase {
 	 *
 	 * @return void
 	 */
-	public function test_vk_ai_connect_trash_post() {
+	public function test_vk_ai_connector_core_trash_post() {
 		$author_id     = self::factory()->user->create( array( 'role' => 'author' ) );
 		$attachment_id = $this->create_attachment( 'image/png' );
 
@@ -778,14 +778,14 @@ class PostAbilitiesTest extends WP_UnitTestCase {
 				'role'                => 'author',
 				'user_id'             => 0,
 				'post_status'         => 'draft',
-				'expected'            => 'vk_ai_connect_post_not_deletable',
+				'expected'            => 'vk_ai_connector_core_post_not_deletable',
 			),
 			array(
 				'test_condition_name' => '寄稿者が自分の公開済みの記事を移す => 削除の権限が無いので断る',
 				'role'                => 'contributor',
 				'user_id'             => 0,
 				'post_status'         => 'publish',
-				'expected'            => 'vk_ai_connect_post_not_deletable',
+				'expected'            => 'vk_ai_connector_core_post_not_deletable',
 				'author_is_current'   => true,
 			),
 			array(
@@ -793,7 +793,7 @@ class PostAbilitiesTest extends WP_UnitTestCase {
 				'role'                => 'editor',
 				'user_id'             => 0,
 				'post_status'         => 'trash',
-				'expected'            => 'vk_ai_connect_post_in_trash',
+				'expected'            => 'vk_ai_connector_core_post_in_trash',
 			),
 		);
 
@@ -812,7 +812,7 @@ class PostAbilitiesTest extends WP_UnitTestCase {
 			}
 			$post_id = self::factory()->post->create( $post_args );
 
-			$result = $this->run_ability( 'vk-ai-connect/trash-post', array( 'id' => $post_id ) );
+			$result = $this->run_ability( 'vk-ai-connector-core/trash-post', array( 'id' => $post_id ) );
 			$this->assertSame( $case['expected'], $this->error_code( $result ), $case['test_condition_name'] );
 			if ( '' === $case['expected'] ) {
 				$this->assertSame( 'trash', get_post_status( $post_id ), $case['test_condition_name'] . ' : ゴミ箱にある' );
@@ -826,22 +826,22 @@ class PostAbilitiesTest extends WP_UnitTestCase {
 
 		// 添付ファイル・存在しない ID は断り、完全には削除しない.
 		$this->login_as( 'administrator' );
-		$this->assertSame( 'vk_ai_connect_post_not_deletable', $this->error_code( $this->run_ability( 'vk-ai-connect/trash-post', array( 'id' => $attachment_id ) ) ), '添付ファイル => 断る' );
+		$this->assertSame( 'vk_ai_connector_core_post_not_deletable', $this->error_code( $this->run_ability( 'vk-ai-connector-core/trash-post', array( 'id' => $attachment_id ) ) ), '添付ファイル => 断る' );
 		$this->assertNotNull( get_post( $attachment_id ), '添付ファイル => 削除されない' );
-		$this->assertSame( 'vk_ai_connect_post_not_deletable', $this->error_code( $this->run_ability( 'vk-ai-connect/trash-post', array( 'id' => 99999999 ) ) ), '存在しない ID => 断る' );
+		$this->assertSame( 'vk_ai_connector_core_post_not_deletable', $this->error_code( $this->run_ability( 'vk-ai-connector-core/trash-post', array( 'id' => 99999999 ) ) ), '存在しない ID => 断る' );
 
 		// ゴミ箱に移した記事は、完全には削除されていない.
 		$post_id = self::factory()->post->create();
-		$this->run_ability( 'vk-ai-connect/trash-post', array( 'id' => $post_id ) );
+		$this->run_ability( 'vk-ai-connector-core/trash-post', array( 'id' => $post_id ) );
 		$this->assertNotNull( get_post( $post_id ), '移した記事は残っている' );
 	}
 
 	/**
-	 * 関数 vk_ai_connect_check_trash_enabled() のテスト.
+	 * 関数 \VektorInc\AiConnectorCore\Content\PostAbilities::vk_ai_connector_core_check_trash_enabled() のテスト.
 	 *
 	 * @return void
 	 */
-	public function test_vk_ai_connect_check_trash_enabled() {
+	public function test_vk_ai_connector_core_check_trash_enabled() {
 		// テストの配列.
 		$test_cases = array(
 			array(
@@ -857,17 +857,17 @@ class PostAbilitiesTest extends WP_UnitTestCase {
 			array(
 				'test_condition_name' => '0 日（ゴミ箱が無効） => 断る',
 				'args'                => array( 0 ),
-				'expected'            => 'vk_ai_connect_trash_disabled',
+				'expected'            => 'vk_ai_connector_core_trash_disabled',
 			),
 			array(
 				'test_condition_name' => '引数なし => 定数 EMPTY_TRASH_DAYS に従う',
 				'args'                => array(),
-				'expected'            => EMPTY_TRASH_DAYS > 0 ? '' : 'vk_ai_connect_trash_disabled',
+				'expected'            => EMPTY_TRASH_DAYS > 0 ? '' : 'vk_ai_connector_core_trash_disabled',
 			),
 		);
 
 		foreach ( $test_cases as $case ) {
-			$this->assertSame( $case['expected'], $this->error_code( vk_ai_connect_check_trash_enabled( ...$case['args'] ) ), $case['test_condition_name'] );
+			$this->assertSame( $case['expected'], $this->error_code( \VektorInc\AiConnectorCore\Content\PostAbilities::vk_ai_connector_core_check_trash_enabled( ...$case['args'] ) ), $case['test_condition_name'] );
 		}
 	}
 
@@ -876,7 +876,7 @@ class PostAbilitiesTest extends WP_UnitTestCase {
 	 *
 	 * @return void
 	 */
-	public function test_vk_ai_connect_publish_post_boundaries() {
+	public function test_vk_ai_connector_core_publish_post_boundaries() {
 		$this->login_as( 'editor' );
 		$future = gmdate( 'Y-m-d H:i:s', time() + DAY_IN_SECONDS );
 
@@ -889,8 +889,8 @@ class PostAbilitiesTest extends WP_UnitTestCase {
 					'post_date_gmt' => $future,
 				)
 			);
-			$result  = $this->run_ability( 'vk-ai-connect/publish-post', array( 'id' => $post_id ) );
-			$this->assertSame( 'vk_ai_connect_post_date_in_future', $this->error_code( $result ), '未来の日時の ' . $status . ' => 断る' );
+			$result  = $this->run_ability( 'vk-ai-connector-core/publish-post', array( 'id' => $post_id ) );
+			$this->assertSame( 'vk_ai_connector_core_post_date_in_future', $this->error_code( $result ), '未来の日時の ' . $status . ' => 断る' );
 			$this->assertSame( $status, get_post_status( $post_id ), '未来の日時の ' . $status . ' => 状態は変わらない' );
 			$this->assertSame( $future, get_post( $post_id )->post_date_gmt, '未来の日時の ' . $status . ' => 日時は変わらない' );
 		}
@@ -902,13 +902,13 @@ class PostAbilitiesTest extends WP_UnitTestCase {
 				'post_date_gmt' => '0000-00-00 00:00:00',
 			)
 		);
-		$result  = $this->run_ability( 'vk-ai-connect/publish-post', array( 'id' => $post_id ) );
+		$result  = $this->run_ability( 'vk-ai-connector-core/publish-post', array( 'id' => $post_id ) );
 		$this->assertSame( '', $this->error_code( $result ), '日付未設定の下書き => 公開できる' );
 		$this->assertSame( 'publish', get_post_status( $post_id ), '日付未設定の下書き => 公開された' );
 
 		// 自動保存の下書き（auto-draft）は断る.
 		$auto_id = self::factory()->post->create( array( 'post_status' => 'auto-draft' ) );
-		$this->assertSame( 'vk_ai_connect_post_not_publishable', $this->error_code( $this->run_ability( 'vk-ai-connect/publish-post', array( 'id' => $auto_id ) ) ), 'auto-draft => 断る' );
+		$this->assertSame( 'vk_ai_connector_core_post_not_publishable', $this->error_code( $this->run_ability( 'vk-ai-connector-core/publish-post', array( 'id' => $auto_id ) ) ), 'auto-draft => 断る' );
 		$this->assertSame( 'auto-draft', get_post_status( $auto_id ), 'auto-draft => 状態は変わらない' );
 
 		// 入力の検証: id の欠落・0・配列・余分なプロパティ.
@@ -922,7 +922,7 @@ class PostAbilitiesTest extends WP_UnitTestCase {
 				'status' => 'future',
 			),
 		);
-		foreach ( array( 'vk-ai-connect/publish-post', 'vk-ai-connect/trash-post' ) as $name ) {
+		foreach ( array( 'vk-ai-connector-core/publish-post', 'vk-ai-connector-core/trash-post' ) as $name ) {
 			foreach ( $inputs as $label => $input ) {
 				$this->assertWPError( $this->run_ability( $name, $input ), $name . ' : ' . $label . ' => 断る' );
 			}
@@ -956,10 +956,10 @@ class PostAbilitiesTest extends WP_UnitTestCase {
 				)
 			);
 			wp_set_current_user( $editor_only );
-			$this->assertSame( 'vk_ai_connect_forbidden', $this->error_code( $this->run_ability( 'vk-ai-connect/publish-post', array( 'id' => $post_id ) ) ), '編集はできるが公開の権限が無い => 断る' );
+			$this->assertSame( 'vk_ai_connector_core_forbidden', $this->error_code( $this->run_ability( 'vk-ai-connector-core/publish-post', array( 'id' => $post_id ) ) ), '編集はできるが公開の権限が無い => 断る' );
 			$this->assertSame( 'draft', get_post_status( $post_id ), '公開の権限が無い => 状態は変わらない' );
 			wp_set_current_user( $publisher );
-			$this->assertSame( '', $this->error_code( $this->run_ability( 'vk-ai-connect/publish-post', array( 'id' => $post_id ) ) ), '編集と公開の権限がある => 公開できる' );
+			$this->assertSame( '', $this->error_code( $this->run_ability( 'vk-ai-connector-core/publish-post', array( 'id' => $post_id ) ) ), '編集と公開の権限がある => 公開できる' );
 
 			// 削除の権限を分けた場合.
 			$trash_id = self::factory()->post->create(
@@ -969,12 +969,12 @@ class PostAbilitiesTest extends WP_UnitTestCase {
 				)
 			);
 			wp_set_current_user( $publisher );
-			$this->assertSame( 'vk_ai_connect_post_not_deletable', $this->error_code( $this->run_ability( 'vk-ai-connect/trash-post', array( 'id' => $trash_id ) ) ), '編集・公開はできるが削除の権限が無い => 断る' );
+			$this->assertSame( 'vk_ai_connector_core_post_not_deletable', $this->error_code( $this->run_ability( 'vk-ai-connector-core/trash-post', array( 'id' => $trash_id ) ) ), '編集・公開はできるが削除の権限が無い => 断る' );
 			$this->assertSame( 'draft', get_post_status( $trash_id ), '削除の権限が無い => 状態は変わらない' );
 			// 現在のユーザーのオブジェクトに、削除の権限を足す.
 			wp_get_current_user()->add_cap( 'delete_vkcaps' );
 			wp_get_current_user()->add_cap( 'delete_others_vkcaps' );
-			$this->assertSame( '', $this->error_code( $this->run_ability( 'vk-ai-connect/trash-post', array( 'id' => $trash_id ) ) ), '削除の権限がある => 移せる' );
+			$this->assertSame( '', $this->error_code( $this->run_ability( 'vk-ai-connector-core/trash-post', array( 'id' => $trash_id ) ) ), '削除の権限がある => 移せる' );
 		} finally {
 			unregister_post_type( 'vkac_caps' );
 		}
@@ -985,15 +985,15 @@ class PostAbilitiesTest extends WP_UnitTestCase {
 	 *
 	 * @return void
 	 */
-	public function test_vk_ai_connect_trash_post_guards() {
+	public function test_vk_ai_connector_core_trash_post_guards() {
 		$this->login_as( 'administrator' );
 
 		// pre_trash_post が移動を止めたら、成功と報告しない.
 		$post_id = self::factory()->post->create( array( 'post_status' => 'publish' ) );
 		add_filter( 'pre_trash_post', '__return_true' );
-		$result = $this->run_ability( 'vk-ai-connect/trash-post', array( 'id' => $post_id ) );
+		$result = $this->run_ability( 'vk-ai-connector-core/trash-post', array( 'id' => $post_id ) );
 		remove_filter( 'pre_trash_post', '__return_true' );
-		$this->assertSame( 'vk_ai_connect_trash_failed', $this->error_code( $result ), '移動が止められた => 失敗として返す' );
+		$this->assertSame( 'vk_ai_connector_core_trash_failed', $this->error_code( $result ), '移動が止められた => 失敗として返す' );
 		$this->assertSame( 'publish', get_post_status( $post_id ), '移動が止められた => 公開のまま' );
 
 		// 添付ファイルを許可リストに足しても、断る.
@@ -1003,15 +1003,15 @@ class PostAbilitiesTest extends WP_UnitTestCase {
 			$allowed[] = 'attachment';
 			return $allowed;
 		};
-		add_filter( 'vk_ai_connect_allowed_post_types', $add );
-		$permission = vk_ai_connect_can_trash_post_input( array( 'id' => $attachment_id ) );
-		$executed   = vk_ai_connect_trash_post( array( 'id' => $attachment_id ) );
-		$ran        = $this->run_ability( 'vk-ai-connect/trash-post', array( 'id' => $attachment_id ) );
-		remove_filter( 'vk_ai_connect_allowed_post_types', $add );
+		add_filter( 'vk_ai_connector_core_allowed_post_types', $add );
+		$permission = \VektorInc\AiConnectorCore\Content\PostAbilities::vk_ai_connector_core_can_trash_post_input( array( 'id' => $attachment_id ) );
+		$executed   = \VektorInc\AiConnectorCore\Content\PostAbilities::vk_ai_connector_core_trash_post( array( 'id' => $attachment_id ) );
+		$ran        = $this->run_ability( 'vk-ai-connector-core/trash-post', array( 'id' => $attachment_id ) );
+		remove_filter( 'vk_ai_connector_core_allowed_post_types', $add );
 
-		$this->assertSame( 'vk_ai_connect_post_not_deletable', $this->error_code( $permission ), '許可リストに足した添付ファイル => 権限チェックで断る' );
-		$this->assertSame( 'vk_ai_connect_post_not_deletable', $this->error_code( $executed ), '許可リストに足した添付ファイル => 実行でも断る' );
-		$this->assertSame( 'vk_ai_connect_post_not_deletable', $this->error_code( $ran ), '許可リストに足した添付ファイル => 道具としても断る' );
+		$this->assertSame( 'vk_ai_connector_core_post_not_deletable', $this->error_code( $permission ), '許可リストに足した添付ファイル => 権限チェックで断る' );
+		$this->assertSame( 'vk_ai_connector_core_post_not_deletable', $this->error_code( $executed ), '許可リストに足した添付ファイル => 実行でも断る' );
+		$this->assertSame( 'vk_ai_connector_core_post_not_deletable', $this->error_code( $ran ), '許可リストに足した添付ファイル => 道具としても断る' );
 		$this->assertSame( $before_status, get_post_status( $attachment_id ), '添付ファイルは変わらない' );
 	}
 }

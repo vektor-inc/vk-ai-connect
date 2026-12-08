@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: VK AI Connect 0.0.1\n"
-"Report-Msgid-Bugs-To: https://github.com/vektor-inc/vk-ai-connect/issues\n"
+"Report-Msgid-Bugs-To: https://github.com/vektor-inc/vk-ai-connector-core/issues\n"
 "Language: ja\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"

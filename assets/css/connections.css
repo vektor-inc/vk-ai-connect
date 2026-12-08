@@ -1,16 +1,16 @@
 /* 「ユーザー > AI との接続」画面の見た目。WordPress 管理画面の標準クラスに足りない分だけを書く。 */
-.vk-ai-connect-connections .vk-ai-connect-description {
+.vk-ai-connector-core-connections .vk-ai-connector-core-description {
 	max-width: 720px;
 }
 
 /* 画面名の引用が語の途中（「コネク／タ」など）で改行されないよう、文節で折り返す */
-.vk-ai-connect-description,
-.vk-ai-connect-steps li,
-.vk-ai-connect-notes li {
+.vk-ai-connector-core-description,
+.vk-ai-connector-core-steps li,
+.vk-ai-connector-core-notes li {
 	word-break: auto-phrase;
 }
 
-.vk-ai-connect-copy-row {
+.vk-ai-connector-core-copy-row {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
@@ -20,7 +20,7 @@
 }
 
 /* メッセージの欄は、幅いっぱいに置き、ボタンは次の行へ送る */
-.vk-ai-connect-copy-row textarea {
+.vk-ai-connector-core-copy-row textarea {
 	flex: 1 1 100%;
 	max-width: 100%;
 	/* 高さは内容に合わせる（使えないブラウザは JavaScript で合わせる） */
@@ -28,98 +28,98 @@
 }
 
 /* 接続の方法ごとの区切り。区切りの間は、区切りの中の間隔より広く取る */
-.vk-ai-connect-section {
+.vk-ai-connector-core-section {
 	margin-bottom: 28px;
 }
 
-.vk-ai-connect-section h3 {
+.vk-ai-connector-core-section h3 {
 	margin-top: 0;
 }
 
-.vk-ai-connect-section .vk-ai-connect-description:last-child {
+.vk-ai-connector-core-section .vk-ai-connector-core-description:last-child {
 	margin-bottom: 0;
 }
 
-.vk-ai-connect-steps {
+.vk-ai-connector-core-steps {
 	max-width: 720px;
 }
 
 /* 最後の区切りは、次の節の見出し（h2）との間を、区切りの間より広く取る（親グループ間 > 同列グループ間） */
-.vk-ai-connect-section-last {
+.vk-ai-connector-core-section-last {
 	margin-bottom: 44px;
 }
 
-.vk-ai-connect-notes {
+.vk-ai-connector-core-notes {
 	max-width: 720px;
 	margin: 0;
 }
 
-.vk-ai-connect-copy-row input {
+.vk-ai-connector-core-copy-row input {
 	flex: 1 1 280px;
 	min-width: 0;
 	max-width: 100%;
 }
 
 /* 狭い幅で標準の .button が持つ margin-bottom（4px）が、折り返したときに入力欄とボタンの上下をずらすため 0 にする */
-.wp-core-ui .vk-ai-connect-copy-row .button {
+.wp-core-ui .vk-ai-connector-core-copy-row .button {
 	margin: 0;
 }
 
-.vk-ai-connect-copy-status {
+.vk-ai-connector-core-copy-status {
 	color: #007017;
 }
 
 /* 表が画面より広いときは、表の中だけを横にスクロールさせる */
-.vk-ai-connect-table-wrap {
+.vk-ai-connector-core-table-wrap {
 	max-width: 960px;
 	overflow-x: auto;
 }
 
 /* 幅が狭くても列が 1 文字ずつ折り返さないよう、表の最小幅を決めて、はみ出した分はスクロールさせる */
-.vk-ai-connect-table {
+.vk-ai-connector-core-table {
 	min-width: 640px;
 }
 
-.vk-ai-connect-table td {
+.vk-ai-connector-core-table td {
 	white-space: nowrap;
 }
 
-.vk-ai-connect-table .vk-ai-connect-name {
+.vk-ai-connector-core-table .vk-ai-connector-core-name {
 	font-weight: 600;
 }
 
-.vk-ai-connect-muted {
+.vk-ai-connector-core-muted {
 	color: #646970;
 }
 
 /* 管理画面の標準ボタン（.wp-core-ui .button）の色より優先させるため、詳細度を上げている */
-.wp-core-ui .button.vk-ai-connect-revoke {
+.wp-core-ui .button.vk-ai-connector-core-revoke {
 	border-color: #d63638;
 	color: #b32d2e;
 }
 
-.wp-core-ui .button.vk-ai-connect-revoke:hover,
-.wp-core-ui .button.vk-ai-connect-revoke:focus {
+.wp-core-ui .button.vk-ai-connector-core-revoke:hover,
+.wp-core-ui .button.vk-ai-connector-core-revoke:focus {
 	border-color: #b32d2e;
 	color: #8a2424;
 }
 
-.vk-ai-connect-revoke-own {
+.vk-ai-connector-core-revoke-own {
 	margin-top: 12px;
 }
 
 /* 警告（アプリケーションパスワード不可・パーマリンク「基本」）と、次の節の見出しとの間を、節の間の間隔にそろえる */
-.vk-ai-connect-warnings {
+.vk-ai-connector-core-warnings {
 	margin-bottom: 28px;
 }
 
 /* WordPress 管理画面の区切り（782px）より狭いときは、表をやめて 1 件ずつのカードにする。操作のボタンはカードの下に置く */
 @media screen and (max-width: 781px) {
-	.vk-ai-connect-table-wrap {
+	.vk-ai-connector-core-table-wrap {
 		overflow-x: visible;
 	}
 
-	.vk-ai-connect-table.widefat {
+	.vk-ai-connector-core-table.widefat {
 		min-width: 0;
 		border: 0;
 		background: transparent;
@@ -127,7 +127,7 @@
 	}
 
 	/* 列見出しは各項目の見出し（data-label）に置き換えるので、画面からは隠す */
-	.vk-ai-connect-table thead {
+	.vk-ai-connector-core-table thead {
 		position: absolute;
 		width: 1px;
 		height: 1px;
@@ -135,31 +135,31 @@
 		clip: rect(0, 0, 0, 0);
 	}
 
-	.vk-ai-connect-table,
-	.vk-ai-connect-table tbody,
-	.vk-ai-connect-table tr,
-	.vk-ai-connect-table th,
-	.vk-ai-connect-table td {
+	.vk-ai-connector-core-table,
+	.vk-ai-connector-core-table tbody,
+	.vk-ai-connector-core-table tr,
+	.vk-ai-connector-core-table th,
+	.vk-ai-connector-core-table td {
 		display: block;
 	}
 
-	.vk-ai-connect-table tr,
-	.vk-ai-connect-table.striped > tbody > :nth-child(odd) {
+	.vk-ai-connector-core-table tr,
+	.vk-ai-connector-core-table.striped > tbody > :nth-child(odd) {
 		margin-bottom: 16px;
 		padding: 12px 16px;
 		border: 1px solid #c3c4c7;
 		background: #fff;
 	}
 
-	.vk-ai-connect-table th,
-	.vk-ai-connect-table td {
+	.vk-ai-connector-core-table th,
+	.vk-ai-connector-core-table td {
 		padding: 6px 0;
 		white-space: normal;
 		word-break: break-word;
 	}
 
-	.vk-ai-connect-table th[data-label]::before,
-	.vk-ai-connect-table td[data-label]::before {
+	.vk-ai-connector-core-table th[data-label]::before,
+	.vk-ai-connector-core-table td[data-label]::before {
 		display: block;
 		color: #646970;
 		font-size: 12px;
@@ -167,7 +167,7 @@
 		content: attr(data-label);
 	}
 
-	.vk-ai-connect-table td.vk-ai-connect-action {
+	.vk-ai-connector-core-table td.vk-ai-connector-core-action {
 		padding-top: 12px;
 	}
 }
@@ -176,11 +176,11 @@
    ========================================================================== */
 
 /* 画面の上の警告の枠の外に出る 1 文なので、枠の内側の文と同じ行間にそろえる */
-.vk-ai-connect-warnings-link {
+.vk-ai-connector-core-warnings-link {
 	margin: 0;
 }
 
 /* つないである AI の一覧（親の節）と、診断の節の間は、節の間（28px）より広く取る。実行できない人の画面にも効かせる */
-.vk-ai-connect-diagnose-heading {
+.vk-ai-connector-core-diagnose-heading {
 	margin-top: 44px;
 }

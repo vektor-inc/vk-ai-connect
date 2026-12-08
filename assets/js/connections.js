@@ -7,11 +7,11 @@
 	// コピー。ボタンの data-target に書いた id の入力欄（input / textarea）を、コピーする。結果は読み上げ領域に出す。
 	// 最後に押されたコピーの番号。先に押したコピーが遅れて終わっても、古い結果を表示しないために使う。
 	var latestCopyId = 0;
-	document.querySelectorAll( '.vk-ai-connect-copy' ).forEach( function ( copyButton ) {
+	document.querySelectorAll( '.vk-ai-connector-core-copy' ).forEach( function ( copyButton ) {
 		copyButton.addEventListener( 'click', function () {
 			var source = document.getElementById( copyButton.dataset.target );
 			var copyId = ++latestCopyId;
-			var status = copyButton.parentNode.querySelector( '.vk-ai-connect-copy-status' );
+			var status = copyButton.parentNode.querySelector( '.vk-ai-connector-core-copy-status' );
 			var show = function ( message ) {
 				if ( copyId !== latestCopyId ) {
 					return;
@@ -21,7 +21,7 @@
 				}
 			};
 			// もう一方のボタンの結果が残らないよう、ほかの読み上げ領域を空にする。
-			document.querySelectorAll( '.vk-ai-connect-copy-status' ).forEach( function ( other ) {
+			document.querySelectorAll( '.vk-ai-connector-core-copy-status' ).forEach( function ( other ) {
 				if ( other !== status ) {
 					other.textContent = '';
 				}
@@ -59,7 +59,7 @@
 	} );
 
 	// メッセージの欄の高さを、内容に合わせる。field-sizing: content が使えるブラウザは CSS に任せ、使えないブラウザだけここで決める。
-	var message = document.getElementById( 'vk-ai-connect-message' );
+	var message = document.getElementById( 'vk-ai-connector-core-message' );
 	if ( message && ! ( window.CSS && CSS.supports && CSS.supports( 'field-sizing', 'content' ) ) ) {
 		var fit = function () {
 			message.style.height = 'auto';

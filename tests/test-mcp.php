@@ -2,7 +2,7 @@
 /**
  * ファイル inc/mcp/ のテスト.
  *
- * @package vk-ai-connect
+ * @package vk-ai-connector-core
  */
 
 /**
@@ -11,46 +11,46 @@
 class McpTest extends WP_UnitTestCase {
 
 	/**
-	 * 関数 vk_ai_connect_get_autoload_path() のテスト.
+	 * 関数 \VektorInc\AiConnectorCore\Mcp\McpAdapter::vk_ai_connector_core_get_autoload_path() のテスト.
 	 *
 	 * @return void
 	 */
-	public function test_vk_ai_connect_get_autoload_path() {
+	public function test_vk_ai_connector_core_get_autoload_path() {
 		// テストの配列.
 		$test_cases = array(
 			array(
-				'test_condition_name' => '既定の場合 => プラグイン直下の vendor/autoload.php',
-				'expected'            => VK_AI_CONNECT_PATH . 'vendor/autoload.php',
+				'test_condition_name' => '既定の場合 => プラグイン直下の vendor/autoload_packages.php',
+				'expected'            => \VektorInc\AiConnectorCore\Core::root_path() . 'vendor/autoload_packages.php',
 			),
 		);
 
 		foreach ( $test_cases as $case ) {
-			$this->assertSame( $case['expected'], vk_ai_connect_get_autoload_path(), $case['test_condition_name'] );
+			$this->assertSame( $case['expected'], \VektorInc\AiConnectorCore\Mcp\McpAdapter::vk_ai_connector_core_get_autoload_path(), $case['test_condition_name'] );
 		}
 	}
 
 	/**
-	 * 関数 vk_ai_connect_load_mcp_adapter() のテスト.
+	 * 関数 \VektorInc\AiConnectorCore\Mcp\McpAdapter::vk_ai_connector_core_load_mcp_adapter() のテスト.
 	 *
 	 * @return void
 	 */
-	public function test_vk_ai_connect_load_mcp_adapter() {
+	public function test_vk_ai_connector_core_load_mcp_adapter() {
 		// テストの配列.
 		$test_cases = array(
 			array(
-				'test_condition_name' => 'vendor/autoload.php が無い場合 => 致命的エラーにならず false',
-				'autoload_path'       => VK_AI_CONNECT_PATH . 'vendor/not-exists/autoload.php',
-				'expected'            => false,
+				'test_condition_name' => 'クラスが読み込める場合 => 存在しないパスでも true',
+				'autoload_path'       => \VektorInc\AiConnectorCore\Core::root_path() . 'vendor/not-exists/autoload_packages.php',
+				'expected'            => true,
 			),
 			array(
-				'test_condition_name' => 'vendor/autoload.php がある場合 => true',
+				'test_condition_name' => 'vendor/autoload_packages.php がある場合 => true',
 				'autoload_path'       => '',
 				'expected'            => true,
 			),
 		);
 
 		foreach ( $test_cases as $case ) {
-			$this->assertSame( $case['expected'], vk_ai_connect_load_mcp_adapter( $case['autoload_path'] ), $case['test_condition_name'] );
+			$this->assertSame( $case['expected'], \VektorInc\AiConnectorCore\Mcp\McpAdapter::vk_ai_connector_core_load_mcp_adapter( $case['autoload_path'] ), $case['test_condition_name'] );
 		}
 	}
 
@@ -69,7 +69,7 @@ class McpTest extends WP_UnitTestCase {
 			),
 			array(
 				'test_condition_name' => 'plugins_loaded への登録 => 登録されている',
-				'actual'              => false !== has_action( 'plugins_loaded', 'vk_ai_connect_load_mcp_adapter' ),
+				'actual'              => false !== has_action( 'plugins_loaded', array( \VektorInc\AiConnectorCore\Mcp\McpAdapter::class, 'vk_ai_connector_core_load_mcp_adapter' ) ),
 				'expected'            => true,
 			),
 		);
@@ -80,11 +80,11 @@ class McpTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * 関数 vk_ai_connect_get_site_info() のテスト.
+	 * 関数 \VektorInc\AiConnectorCore\Mcp\SiteInfoAbility::vk_ai_connector_core_get_site_info() のテスト.
 	 *
 	 * @return void
 	 */
-	public function test_vk_ai_connect_get_site_info() {
+	public function test_vk_ai_connector_core_get_site_info() {
 		// サイト名を固定する.
 		update_option( 'blogname', 'Test Site Name' );
 
@@ -100,16 +100,16 @@ class McpTest extends WP_UnitTestCase {
 		);
 
 		foreach ( $test_cases as $case ) {
-			$this->assertSame( $case['expected'], vk_ai_connect_get_site_info(), $case['test_condition_name'] );
+			$this->assertSame( $case['expected'], \VektorInc\AiConnectorCore\Mcp\SiteInfoAbility::vk_ai_connector_core_get_site_info(), $case['test_condition_name'] );
 		}
 	}
 
 	/**
-	 * 関数 vk_ai_connect_can_get_site_info() のテスト.
+	 * 関数 \VektorInc\AiConnectorCore\Mcp\SiteInfoAbility::vk_ai_connector_core_can_get_site_info() のテスト.
 	 *
 	 * @return void
 	 */
-	public function test_vk_ai_connect_can_get_site_info() {
+	public function test_vk_ai_connector_core_can_get_site_info() {
 		// テストの配列.
 		$test_cases = array(
 			array(
@@ -136,7 +136,7 @@ class McpTest extends WP_UnitTestCase {
 			} else {
 				wp_set_current_user( self::factory()->user->create( array( 'role' => $case['role'] ) ) );
 			}
-			$this->assertSame( $case['expected'], vk_ai_connect_can_get_site_info(), $case['test_condition_name'] );
+			$this->assertSame( $case['expected'], \VektorInc\AiConnectorCore\Mcp\SiteInfoAbility::vk_ai_connector_core_can_get_site_info(), $case['test_condition_name'] );
 		}
 	}
 
@@ -146,7 +146,7 @@ class McpTest extends WP_UnitTestCase {
 	 * @return void
 	 */
 	public function test_site_info_ability_is_registered() {
-		$ability = wp_get_ability( VK_AI_CONNECT_SITE_INFO_ABILITY );
+		$ability = wp_get_ability( \VektorInc\AiConnectorCore\Mcp\SiteInfoAbility::VK_AI_CONNECTOR_CORE_SITE_INFO_ABILITY );
 		$meta    = $ability ? $ability->get_meta() : array();
 
 		// テストの配列.
@@ -158,7 +158,7 @@ class McpTest extends WP_UnitTestCase {
 			),
 			array(
 				'test_condition_name' => 'カテゴリの登録 => 登録されている',
-				'actual'              => wp_has_ability_category( VK_AI_CONNECT_ABILITY_CATEGORY ),
+				'actual'              => wp_has_ability_category( \VektorInc\AiConnectorCore\Mcp\AbilityCategory::VK_AI_CONNECTOR_CORE_ABILITY_CATEGORY ),
 				'expected'            => true,
 			),
 			array(
@@ -185,7 +185,7 @@ class McpTest extends WP_UnitTestCase {
 	 */
 	public function test_site_info_ability_execute() {
 		update_option( 'blogname', 'Test Site Name' );
-		$ability = wp_get_ability( VK_AI_CONNECT_SITE_INFO_ABILITY );
+		$ability = wp_get_ability( \VektorInc\AiConnectorCore\Mcp\SiteInfoAbility::VK_AI_CONNECTOR_CORE_SITE_INFO_ABILITY );
 
 		// ログインしていない場合は実行できない.
 		wp_set_current_user( 0 );

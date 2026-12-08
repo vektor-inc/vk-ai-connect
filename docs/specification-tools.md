@@ -10,7 +10,7 @@ AI ができることは、つないだ WordPress ユーザーが管理画面で
 
 ## AI ができること（道具の一覧）
 
-道具の名前は `vk-ai-connect/` で始まります。「必要な権限」は、つないだユーザーが持っている必要がある権限です。
+道具の名前は `vk-ai-connector-core/` で始まります。「必要な権限」は、つないだユーザーが持っている必要がある権限です。
 
 - `list-post-types`: 作れる投稿タイプと、使える分類（カテゴリーなど）の項目の ID を返す。読み取り専用
   - 必要な権限: 投稿タイプごとに、記事を作る権限
@@ -28,9 +28,9 @@ AI ができることは、つないだ WordPress ユーザーが管理画面で
   - 印（annotations）: `destructive: true`、`idempotent: true`
 - `trash-post`: 記事をゴミ箱に移す。入力は記事の ID だけ
   - 必要な権限: その記事を削除する権限（`delete_post`）
-  - このプラグインが扱う投稿タイプ（`vk_ai_connect_get_allowed_post_types()`）の記事だけ。添付ファイル（画像など）は、許可リスト（フィルター `vk_ai_connect_allowed_post_types`）の設定にかかわらず対象外
+  - このプラグインが扱う投稿タイプ（`vk_ai_connector_core_get_allowed_post_types()`）の記事だけ。添付ファイル（画像など）は、許可リスト（フィルター `vk_ai_connector_core_allowed_post_types`）の設定にかかわらず対象外
   - すでにゴミ箱にある記事は断る
-  - サイトの設定でゴミ箱が無効（`EMPTY_TRASH_DAYS` が 0）だと、WordPress の `wp_trash_post()` は記事を完全に削除してしまう。そのため、移さずに断る。判定は `vk_ai_connect_check_trash_enabled()`（テストでは日数を引数で渡せる）
+  - サイトの設定でゴミ箱が無効（`EMPTY_TRASH_DAYS` が 0）だと、WordPress の `wp_trash_post()` は記事を完全に削除してしまう。そのため、移さずに断る。判定は `vk_ai_connector_core_check_trash_enabled()`（テストでは日数を引数で渡せる）
   - 移したあとに状態を読み直し、実際にゴミ箱にあるときだけ成功を返す（フィルターなどで移されなかったときは失敗として返す）
   - 返すもの: ID・投稿タイプ・移す前の状態・移したあとの状態（`trash`）・元に戻す方法の案内（管理画面のゴミ箱から復元すると、下書きとして戻る）
   - 印（annotations）: `destructive: true`、`idempotent: false`
@@ -74,4 +74,4 @@ AI ができることは、つないだ WordPress ユーザーが管理画面で
 
 ## 変更するときの注意
 
-- 道具を足す・変えるときは、許可画面の説明文（`inc/oauth/oauth-consent-text.php` の `vk_ai_connect_get_consent_text()`）と、`docs/specification-oauth.md` の「許可画面」の節も合わせて直す
+- 道具を足す・変えるときは、許可画面の説明文（`src/OAuth/OauthConsentText.php` の `vk_ai_connector_core_get_consent_text()`）と、`docs/specification-oauth.md` の「許可画面」の節も合わせて直す

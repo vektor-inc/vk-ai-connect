@@ -2,7 +2,7 @@
 /**
  * ファイル inc/oauth/ のテスト（起動・信頼する発行元・文言・つなげない場合の停止）.
  *
- * @package vk-ai-connect
+ * @package vk-ai-connector-core
  */
 
 // phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped,WordPress.WP.I18n.TextDomainMismatch -- テストでは、例外の文を画面に出さず、検知のためだけに使う。ライブラリの文言（mcp-oauth）を直接引くため。
@@ -18,7 +18,7 @@ class OauthTest extends WP_UnitTestCase {
 	 * @return void
 	 */
 	public function tear_down() {
-		unload_textdomain( 'vk-ai-connect' );
+		unload_textdomain( 'vk-ai-connector-core' );
 		set_query_var( 'mcp_oauth_endpoint', '' );
 		parent::tear_down();
 	}
@@ -45,23 +45,23 @@ class OauthTest extends WP_UnitTestCase {
 	 * @return void
 	 */
 	private function load_japanese() {
-		load_textdomain( 'vk-ai-connect', VK_AI_CONNECT_PATH . 'languages/vk-ai-connect-ja.mo' );
+		load_textdomain( 'vk-ai-connector-core', \VektorInc\AiConnectorCore\Core::root_path() . 'languages/vk-ai-connector-core-ja.mo' );
 	}
 
 	/**
-	 * 関数 vk_ai_connect_boot_oauth() の配線のテスト.
+	 * 関数 \VektorInc\AiConnectorCore\OAuth\OauthBootstrap::vk_ai_connector_core_boot_oauth() の配線のテスト.
 	 *
 	 * @return void
 	 */
-	public function test_vk_ai_connect_boot_oauth() {
+	public function test_vk_ai_connector_core_boot_oauth() {
 		// MCP Adapter の読み込み（優先度 10）より後の 11 で起動する.
-		$this->assertSame( 11, has_action( 'plugins_loaded', 'vk_ai_connect_boot_oauth' ), '起動は plugins_loaded の優先度 11' );
-		$this->assertTrue( vk_ai_connect_boot_oauth(), 'ライブラリがあれば起動できる' );
+		$this->assertSame( 11, has_action( 'plugins_loaded', array( \VektorInc\AiConnectorCore\OAuth\OauthBootstrap::class, 'vk_ai_connector_core_boot_oauth' ) ), '起動は plugins_loaded の優先度 11' );
+		$this->assertTrue( \VektorInc\AiConnectorCore\OAuth\OauthBootstrap::vk_ai_connector_core_boot_oauth(), 'ライブラリがあれば起動できる' );
 
 		// ライブラリが自分の手続きを WordPress に結びつけている.
 		$this->assertNotFalse( has_action( 'wp_delete_application_password' ), '接続を消したときの後始末が結びついている' );
 		$this->assertContains( 'mcp_oauth_endpoint', apply_filters( 'query_vars', array() ), '手続き用の URL の目印がある' );
-		$this->assertSame( 5, has_action( 'template_redirect', 'vk_ai_connect_block_oauth_when_unavailable' ), '停止の確認はライブラリより先に動く' );
+		$this->assertSame( 5, has_action( 'template_redirect', array( \VektorInc\AiConnectorCore\OAuth\OauthBootstrap::class, 'vk_ai_connector_core_block_oauth_when_unavailable' ) ), '停止の確認はライブラリより先に動く' );
 	}
 
 	/**
@@ -75,19 +75,19 @@ class OauthTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * 関数 vk_ai_connect_add_trusted_publishers() のテスト.
+	 * 関数 \VektorInc\AiConnectorCore\OAuth\OauthBootstrap::vk_ai_connector_core_add_trusted_publishers() のテスト.
 	 *
 	 * @return void
 	 */
-	public function test_vk_ai_connect_add_trusted_publishers() {
+	public function test_vk_ai_connector_core_add_trusted_publishers() {
 		$publishers = apply_filters( 'wpmedia_mcp_oauth_trusted_publishers', array() );
 		$this->assertSame( 'chatgpt.com', $publishers['openai-codex']['host'], 'Codex の発行元が加わる' );
 		$this->assertSame( array( 'https://chatgpt.com/oauth/codex/client.json' ), $publishers['openai-codex']['client_ids'], 'Codex の client_id が加わる' );
 
 		// 既にある発行元は消さない。配列以外が来ても壊れない.
-		$kept = vk_ai_connect_add_trusted_publishers( array( 'claude' => array( 'host' => 'claude.ai' ) ) );
+		$kept = \VektorInc\AiConnectorCore\OAuth\OauthBootstrap::vk_ai_connector_core_add_trusted_publishers( array( 'claude' => array( 'host' => 'claude.ai' ) ) );
 		$this->assertArrayHasKey( 'claude', $kept, '既存の発行元は残る' );
-		$this->assertArrayHasKey( 'openai-codex', vk_ai_connect_add_trusted_publishers( null ), '配列以外でも加わる' );
+		$this->assertArrayHasKey( 'openai-codex', \VektorInc\AiConnectorCore\OAuth\OauthBootstrap::vk_ai_connector_core_add_trusted_publishers( null ), '配列以外でも加わる' );
 
 		// ライブラリが実際に Codex を信頼する.
 		$verifier = new \WPMedia\MCP\OAuth\Auth\ClaudeClientVerifier();
@@ -97,11 +97,11 @@ class OauthTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * 関数 vk_ai_connect_filter_oauth_text() のテスト（日本語）.
+	 * 関数 \VektorInc\AiConnectorCore\OAuth\OauthConsentText::vk_ai_connector_core_filter_oauth_text() のテスト（日本語）.
 	 *
 	 * @return void
 	 */
-	public function test_vk_ai_connect_filter_oauth_text_japanese() {
+	public function test_vk_ai_connector_core_filter_oauth_text_japanese() {
 		$this->load_japanese();
 
 		$consent = '%1$s is requesting access to the MCP tools of %2$s on your behalf. If you approve this request, an application password (%3$s) will be created for your user and securely shared with %1$s. %1$s will then inherit your user\'s permissions on this website. You can revoke this access at any time by revoking the application password.';
@@ -145,11 +145,11 @@ class OauthTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * 関数 vk_ai_connect_filter_oauth_text() のテスト（対象外・英語）.
+	 * 関数 \VektorInc\AiConnectorCore\OAuth\OauthConsentText::vk_ai_connector_core_filter_oauth_text() のテスト（対象外・英語）.
 	 *
 	 * @return void
 	 */
-	public function test_vk_ai_connect_filter_oauth_text_other() {
+	public function test_vk_ai_connector_core_filter_oauth_text_other() {
 		// テストの配列.
 		$test_cases = array(
 			array(
@@ -170,22 +170,22 @@ class OauthTest extends WP_UnitTestCase {
 		);
 
 		foreach ( $test_cases as $case ) {
-			$this->assertSame( $case['expected'], vk_ai_connect_filter_oauth_text( ...$case['args'] ), $case['test_condition_name'] );
+			$this->assertSame( $case['expected'], \VektorInc\AiConnectorCore\OAuth\OauthConsentText::vk_ai_connector_core_filter_oauth_text( ...$case['args'] ), $case['test_condition_name'] );
 		}
 
 		// 日本語以外でも、公開中の記事に及ぶことは英語で伝わる.
-		$this->assertStringContainsString( 'Published posts can also be rewritten, and the changes appear on your site immediately.', vk_ai_connect_get_consent_text(), '英語の説明文にも書いてある' );
-		$this->assertStringContainsString( 'It can also publish drafts (a published post appears on your site immediately) and move posts to the trash, but it cannot delete anything permanently.', vk_ai_connect_get_consent_text(), '公開とゴミ箱への移動も英語で伝わる' );
+		$this->assertStringContainsString( 'Published posts can also be rewritten, and the changes appear on your site immediately.', \VektorInc\AiConnectorCore\OAuth\OauthConsentText::vk_ai_connector_core_get_consent_text(), '英語の説明文にも書いてある' );
+		$this->assertStringContainsString( 'It can also publish drafts (a published post appears on your site immediately) and move posts to the trash, but it cannot delete anything permanently.', \VektorInc\AiConnectorCore\OAuth\OauthConsentText::vk_ai_connector_core_get_consent_text(), '公開とゴミ箱への移動も英語で伝わる' );
 	}
 
 	/**
-	 * 関数 vk_ai_connect_join_sentences() のテスト.
+	 * 関数 \VektorInc\AiConnectorCore\OAuth\OauthConsentText::vk_ai_connector_core_join_sentences() のテスト.
 	 *
 	 * @return void
 	 */
-	public function test_vk_ai_connect_join_sentences() {
-		$this->assertSame( 'A. B.', vk_ai_connect_join_sentences( array( 'A.', 'B.' ) ), '英語は半角スペースでつなぐ' );
-		$this->assertSame( '', vk_ai_connect_join_sentences( array() ), '空なら空文字' );
+	public function test_vk_ai_connector_core_join_sentences() {
+		$this->assertSame( 'A. B.', \VektorInc\AiConnectorCore\OAuth\OauthConsentText::vk_ai_connector_core_join_sentences( array( 'A.', 'B.' ) ), '英語は半角スペースでつなぐ' );
+		$this->assertSame( '', \VektorInc\AiConnectorCore\OAuth\OauthConsentText::vk_ai_connector_core_join_sentences( array() ), '空なら空文字' );
 
 		// 日本語のサイトでは、区切りなしでつなぐ.
 		add_filter(
@@ -194,15 +194,15 @@ class OauthTest extends WP_UnitTestCase {
 				return 'ja';
 			}
 		);
-		$this->assertSame( 'あ。い。', vk_ai_connect_join_sentences( array( 'あ。', 'い。' ) ), '日本語は区切りなしでつなぐ' );
+		$this->assertSame( 'あ。い。', \VektorInc\AiConnectorCore\OAuth\OauthConsentText::vk_ai_connector_core_join_sentences( array( 'あ。', 'い。' ) ), '日本語は区切りなしでつなぐ' );
 	}
 
 	/**
-	 * 関数 vk_ai_connect_skip_oauth_canonical_redirect() のテスト.
+	 * 関数 \VektorInc\AiConnectorCore\OAuth\OauthBootstrap::vk_ai_connector_core_skip_oauth_canonical_redirect() のテスト.
 	 *
 	 * @return void
 	 */
-	public function test_vk_ai_connect_skip_oauth_canonical_redirect() {
+	public function test_vk_ai_connector_core_skip_oauth_canonical_redirect() {
 		$to = 'http://example.org/x/';
 
 		// テストの配列.
@@ -260,7 +260,7 @@ class OauthTest extends WP_UnitTestCase {
 		);
 
 		foreach ( $test_cases as $case ) {
-			$this->assertSame( $case['expected'], vk_ai_connect_skip_oauth_canonical_redirect( $to, $case['requested'] ), $case['test_condition_name'] );
+			$this->assertSame( $case['expected'], \VektorInc\AiConnectorCore\OAuth\OauthBootstrap::vk_ai_connector_core_skip_oauth_canonical_redirect( $to, $case['requested'] ), $case['test_condition_name'] );
 		}
 
 		// サブディレクトリに設置したサイトでは、サイトのパスを除いたパスで照合する.
@@ -270,55 +270,55 @@ class OauthTest extends WP_UnitTestCase {
 				return 'http://example.org/blog';
 			}
 		);
-		$this->assertFalse( vk_ai_connect_skip_oauth_canonical_redirect( $to, 'http://example.org/blog/oauth/token' ), 'サブディレクトリの手続き => 転送しない' );
-		$this->assertFalse( vk_ai_connect_skip_oauth_canonical_redirect( $to, 'http://example.org/blog/.well-known/oauth-protected-resource' ), 'サブディレクトリの発見用の文書 => 転送しない' );
-		$this->assertFalse( vk_ai_connect_skip_oauth_canonical_redirect( $to, 'http://example.org/blog/.well-known/openid-configuration' ), 'サブディレクトリの openid-configuration => 転送しない' );
-		$this->assertSame( $to, vk_ai_connect_skip_oauth_canonical_redirect( $to, 'http://example.org/.well-known/openid-configuration/blog' ), 'ドメイン直下の /.well-known/openid-configuration/<パス> => 転送先のまま' );
-		$this->assertSame( $to, vk_ai_connect_skip_oauth_canonical_redirect( $to, 'http://example.org/blog/news/oauth/token' ), 'サブディレクトリの通常のページ => 転送先のまま' );
-		$this->assertSame( $to, vk_ai_connect_skip_oauth_canonical_redirect( $to, 'http://example.org/oauth/token' ), 'サイトの外のパス => 転送先のまま' );
-		$this->assertSame( 10, has_filter( 'redirect_canonical', 'vk_ai_connect_skip_oauth_canonical_redirect' ), 'redirect_canonical に結びついている' );
+		$this->assertFalse( \VektorInc\AiConnectorCore\OAuth\OauthBootstrap::vk_ai_connector_core_skip_oauth_canonical_redirect( $to, 'http://example.org/blog/oauth/token' ), 'サブディレクトリの手続き => 転送しない' );
+		$this->assertFalse( \VektorInc\AiConnectorCore\OAuth\OauthBootstrap::vk_ai_connector_core_skip_oauth_canonical_redirect( $to, 'http://example.org/blog/.well-known/oauth-protected-resource' ), 'サブディレクトリの発見用の文書 => 転送しない' );
+		$this->assertFalse( \VektorInc\AiConnectorCore\OAuth\OauthBootstrap::vk_ai_connector_core_skip_oauth_canonical_redirect( $to, 'http://example.org/blog/.well-known/openid-configuration' ), 'サブディレクトリの openid-configuration => 転送しない' );
+		$this->assertSame( $to, \VektorInc\AiConnectorCore\OAuth\OauthBootstrap::vk_ai_connector_core_skip_oauth_canonical_redirect( $to, 'http://example.org/.well-known/openid-configuration/blog' ), 'ドメイン直下の /.well-known/openid-configuration/<パス> => 転送先のまま' );
+		$this->assertSame( $to, \VektorInc\AiConnectorCore\OAuth\OauthBootstrap::vk_ai_connector_core_skip_oauth_canonical_redirect( $to, 'http://example.org/blog/news/oauth/token' ), 'サブディレクトリの通常のページ => 転送先のまま' );
+		$this->assertSame( $to, \VektorInc\AiConnectorCore\OAuth\OauthBootstrap::vk_ai_connector_core_skip_oauth_canonical_redirect( $to, 'http://example.org/oauth/token' ), 'サイトの外のパス => 転送先のまま' );
+		$this->assertSame( 10, has_filter( 'redirect_canonical', array( \VektorInc\AiConnectorCore\OAuth\OauthBootstrap::class, 'vk_ai_connector_core_skip_oauth_canonical_redirect' ) ), 'redirect_canonical に結びついている' );
 	}
 
 	/**
-	 * 関数 vk_ai_connect_load_textdomain() のテスト.
+	 * 関数 \VektorInc\AiConnectorCore\OAuth\OauthConsentText::vk_ai_connector_core_load_textdomain() のテスト.
 	 *
 	 * @return void
 	 */
-	public function test_vk_ai_connect_load_textdomain() {
-		$this->assertSame( 10, has_action( 'init', 'vk_ai_connect_load_textdomain' ), '起動時に翻訳を読み込む' );
+	public function test_vk_ai_connector_core_load_textdomain() {
+		$this->assertSame( 10, has_action( 'init', array( \VektorInc\AiConnectorCore\OAuth\OauthConsentText::class, 'vk_ai_connector_core_load_textdomain' ) ), '起動時に翻訳を読み込む' );
 
 		// 日本語のサイトでは、翻訳ファイルを読み込む.
 		add_filter(
-			'plugin_locale',
+			'locale',
 			static function () {
 				return 'ja';
 			}
 		);
-		$this->assertTrue( vk_ai_connect_load_textdomain(), '日本語の翻訳ファイルが読み込める' );
+		$this->assertTrue( \VektorInc\AiConnectorCore\OAuth\OauthConsentText::vk_ai_connector_core_load_textdomain(), '日本語の翻訳ファイルが読み込める' );
 	}
 
 	/**
-	 * 関数 vk_ai_connect_get_oauth_blocked_reason() のテスト.
+	 * 関数 \VektorInc\AiConnectorCore\OAuth\OauthBootstrap::vk_ai_connector_core_get_oauth_blocked_reason() のテスト.
 	 *
 	 * @return void
 	 */
-	public function test_vk_ai_connect_get_oauth_blocked_reason() {
+	public function test_vk_ai_connector_core_get_oauth_blocked_reason() {
 		$user_id = self::factory()->user->create( array( 'role' => 'administrator' ) );
 
 		// アプリケーションパスワードが使えるとき.
 		add_filter( 'wp_is_application_passwords_available', '__return_true' );
-		$this->assertSame( '', vk_ai_connect_get_oauth_blocked_reason( 0 ), 'サイトで使える => 理由なし' );
-		$this->assertSame( '', vk_ai_connect_get_oauth_blocked_reason( $user_id ), 'ユーザーでも使える => 理由なし' );
+		$this->assertSame( '', \VektorInc\AiConnectorCore\OAuth\OauthBootstrap::vk_ai_connector_core_get_oauth_blocked_reason( 0 ), 'サイトで使える => 理由なし' );
+		$this->assertSame( '', \VektorInc\AiConnectorCore\OAuth\OauthBootstrap::vk_ai_connector_core_get_oauth_blocked_reason( $user_id ), 'ユーザーでも使える => 理由なし' );
 
 		// ユーザー単位で使えないとき.
 		add_filter( 'wp_is_application_passwords_available_for_user', '__return_false' );
-		$this->assertSame( '', vk_ai_connect_get_oauth_blocked_reason( 0 ), 'ユーザーを指定しなければ、ユーザー単位は見ない' );
+		$this->assertSame( '', \VektorInc\AiConnectorCore\OAuth\OauthBootstrap::vk_ai_connector_core_get_oauth_blocked_reason( 0 ), 'ユーザーを指定しなければ、ユーザー単位は見ない' );
 		$this->assertStringContainsString( 'あなたのユーザー', $this->japanese_reason( $user_id ), 'ユーザーで使えない => その理由' );
 
 		// サイト全体で使えないとき.
 		add_filter( 'wp_is_application_passwords_available', '__return_false', 20 );
 		$this->assertStringContainsString( 'このサイトでは', $this->japanese_reason( 0 ), 'サイトで使えない => その理由' );
-		$this->assertNotSame( '', vk_ai_connect_get_oauth_blocked_reason( $user_id ), '英語でも理由が出る' );
+		$this->assertNotSame( '', \VektorInc\AiConnectorCore\OAuth\OauthBootstrap::vk_ai_connector_core_get_oauth_blocked_reason( $user_id ), '英語でも理由が出る' );
 	}
 
 	/**
@@ -329,15 +329,15 @@ class OauthTest extends WP_UnitTestCase {
 	 */
 	private function japanese_reason( $user_id ) {
 		$this->load_japanese();
-		return vk_ai_connect_get_oauth_blocked_reason( $user_id );
+		return \VektorInc\AiConnectorCore\OAuth\OauthBootstrap::vk_ai_connector_core_get_oauth_blocked_reason( $user_id );
 	}
 
 	/**
-	 * 関数 vk_ai_connect_block_oauth_when_unavailable() のテスト.
+	 * 関数 \VektorInc\AiConnectorCore\OAuth\OauthBootstrap::vk_ai_connector_core_block_oauth_when_unavailable() のテスト.
 	 *
 	 * @return void
 	 */
-	public function test_vk_ai_connect_block_oauth_when_unavailable() {
+	public function test_vk_ai_connector_core_block_oauth_when_unavailable() {
 		$this->make_wp_die_throw();
 		add_filter( 'wp_is_application_passwords_available', '__return_false' );
 
@@ -345,7 +345,7 @@ class OauthTest extends WP_UnitTestCase {
 		foreach ( array( 'authorize', 'authorize-callback', 'consent' ) as $endpoint ) {
 			set_query_var( 'mcp_oauth_endpoint', $endpoint );
 			try {
-				vk_ai_connect_block_oauth_when_unavailable();
+				\VektorInc\AiConnectorCore\OAuth\OauthBootstrap::vk_ai_connector_core_block_oauth_when_unavailable();
 				$this->fail( $endpoint . ' は止まるはず' );
 			} catch ( RuntimeException $e ) {
 				$this->assertStringContainsString( 'application passwords', $e->getMessage(), $endpoint . ' => 理由が出る' );
@@ -355,7 +355,7 @@ class OauthTest extends WP_UnitTestCase {
 		// トークンの受け渡しや、手続きと関係のない画面は止めない.
 		foreach ( array( 'token', 'revoke', '' ) as $endpoint ) {
 			set_query_var( 'mcp_oauth_endpoint', $endpoint );
-			vk_ai_connect_block_oauth_when_unavailable();
+			\VektorInc\AiConnectorCore\OAuth\OauthBootstrap::vk_ai_connector_core_block_oauth_when_unavailable();
 		}
 		$this->assertTrue( true, '手続きと関係のない画面は止めない' );
 
@@ -363,7 +363,7 @@ class OauthTest extends WP_UnitTestCase {
 		remove_filter( 'wp_is_application_passwords_available', '__return_false' );
 		add_filter( 'wp_is_application_passwords_available', '__return_true' );
 		set_query_var( 'mcp_oauth_endpoint', 'authorize' );
-		vk_ai_connect_block_oauth_when_unavailable();
+		\VektorInc\AiConnectorCore\OAuth\OauthBootstrap::vk_ai_connector_core_block_oauth_when_unavailable();
 		$this->assertTrue( true, '使える設定なら止めない' );
 	}
 }

@@ -24,10 +24,10 @@ MCP サーバー（AI がつなぐ入口。以下「窓口」）は、このプ�
 2. Claude Code に、そのアドレスを窓口として追加する。
 
 ```bash
-claude mcp add --transport http vk-ai-connect <コピーしたアドレス>
+claude mcp add --transport http vk-ai-connector-core <コピーしたアドレス>
 ```
 
-3. Claude Code の `/mcp` で `vk-ai-connect` を選び、認証する。ブラウザが開く
+3. Claude Code の `/mcp` で `vk-ai-connector-core` を選び、認証する。ブラウザが開く
 4. WordPress のログイン画面が出たら、ログインする
 5. 許可画面で、許可を求めている AI の名前（Claude Code）と、できることを確かめて「許可する」を押す
 
@@ -46,16 +46,16 @@ claude mcp add --transport http vk-ai-connect <コピーしたアドレス>
 
 ### 開発者向け: 通しの確認
 
-`bin/oauth-smoke-test.sh` は、curl だけで、401 の応答から、許可・トークンの発行・道具の実行・接続を切ったあとの 401 までを確かめます。wp-env のポートが 8888 でないときは、サイトの URL を渡します。管理者のパスワードは、引数では渡さず、環境変数 `VK_AI_CONNECT_ADMIN_PASSWORD` に入れるか、聞かれたときに入力します。今回の接続だけを切り、ほかの接続は残ります。
+`bin/oauth-smoke-test.sh` は、curl だけで、401 の応答から、許可・トークンの発行・道具の実行・接続を切ったあとの 401 までを確かめます。wp-env のポートが 8888 でないときは、サイトの URL を渡します。管理者のパスワードは、引数では渡さず、環境変数 `VK_AI_CONNECTOR_CORE_ADMIN_PASSWORD` に入れるか、聞かれたときに入力します。今回の接続だけを切り、ほかの接続は残ります。
 
 ```bash
-VK_AI_CONNECT_ADMIN_PASSWORD=<管理者のパスワード> bin/oauth-smoke-test.sh http://localhost:9476
+VK_AI_CONNECTOR_CORE_ADMIN_PASSWORD=<管理者のパスワード> bin/oauth-smoke-test.sh http://localhost:9476
 ```
 
 Codex の発行元でも確かめるときは、次のように環境変数を付けます。
 
 ```bash
-VK_AI_CONNECT_ADMIN_PASSWORD=<管理者のパスワード> CLIENT_ID=https://chatgpt.com/oauth/codex/client.json CLIENT_NAME=Codex bin/oauth-smoke-test.sh http://localhost:9476
+VK_AI_CONNECTOR_CORE_ADMIN_PASSWORD=<管理者のパスワード> CLIENT_ID=https://chatgpt.com/oauth/codex/client.json CLIENT_NAME=Codex bin/oauth-smoke-test.sh http://localhost:9476
 ```
 
 ## 仮のつなぎ方（アプリケーションパスワード）
@@ -65,7 +65,7 @@ VK_AI_CONNECT_ADMIN_PASSWORD=<管理者のパスワード> CLIENT_ID=https://cha
 ## 注意（先にお読みください）
 
 - **権限の範囲**: アプリケーションパスワードは、このプラグインの道具だけに権限を絞るものではありません。標準の窓口には、ほかのプラグインが公開した道具（`meta.mcp.public` または `meta.public` が true のもの）も含まれます。つないだユーザーの権限で、記事の作成・書き換えや画像の登録ができます。検証には、管理者ではなく**投稿者（Author）の専用ユーザー**を使ってください。役割ごとにできることは、下の「役割ごとにできること」を参照してください。
-- **公開済みの記事も書き換わります**: `vk-ai-connect/update-post` は、公開済みの記事も状態を変えずに書き換えます。書き換えた内容は即座にサイトへ反映されます（公開前の確認はありません）。リビジョン（変更履歴）が有効な投稿では、変更前のタイトル・本文・抜粋を管理画面の履歴から戻せます。スラッグ・分類・アイキャッチはリビジョンの対象外で、履歴からは戻せません。公開済みの記事を書き換える権限を持たせたくないユーザーでは、つながないでください。
+- **公開済みの記事も書き換わります**: `vk-ai-connector-core/update-post` は、公開済みの記事も状態を変えずに書き換えます。書き換えた内容は即座にサイトへ反映されます（公開前の確認はありません）。リビジョン（変更履歴）が有効な投稿では、変更前のタイトル・本文・抜粋を管理画面の履歴から戻せます。スラッグ・分類・アイキャッチはリビジョンの対象外で、履歴からは戻せません。公開済みの記事を書き換える権限を持たせたくないユーザーでは、つながないでください。
 - **失効**: 検証が終わったら、発行したアプリケーションパスワードを失効させてください（管理画面の「アプリケーションパスワード」で「取り消す」）。
 - **通信の暗号化**: HTTP（http://）の通信は暗号化されません。HTTP で使ってよいのは、同じパソコンの中の接続（`localhost` などのループバック接続）だけです。LAN や外部のサーバーにつなぐときは、検証環境でも HTTPS を使ってください。
 - **シェルの履歴**: `claude mcp add` の `--header` に入れた値は、シェルの履歴に残ります。履歴に残したくない場合は、後述の一時ファイルで渡す方法を使ってください。
@@ -73,7 +73,7 @@ VK_AI_CONNECT_ADMIN_PASSWORD=<管理者のパスワード> CLIENT_ID=https://cha
 ## 前提
 
 - WordPress 6.9 以上（Abilities API が WordPress 本体に入っているため）。PHP 7.4 以上
-- このリポジトリで `composer install` を済ませ、`vendor/autoload.php` がある（無い場合、プラグインは窓口を開かず、何も起きない）
+- このリポジトリで `composer install` を済ませ、`vendor/autoload_packages.php` がある（無い場合、プラグインは窓口を開かず、何も起きない）
 - プラグインを有効化している
 
 窓口の URL は `<サイトの URL>/wp-json/mcp/mcp-adapter-default-server` です。
@@ -108,7 +108,7 @@ printf '%s' 'ユーザー名:アプリケーションパスワード' | base64
 窓口を追加します。
 
 ```bash
-claude mcp add --transport http vk-ai-connect \
+claude mcp add --transport http vk-ai-connector-core \
   http://localhost:8888/wp-json/mcp/mcp-adapter-default-server \
   --header "Authorization: Basic <上で作った値>"
 ```
@@ -118,7 +118,7 @@ claude mcp add --transport http vk-ai-connect \
 ```json
 {
   "mcpServers": {
-    "vk-ai-connect": {
+    "vk-ai-connector-core": {
       "type": "http",
       "url": "http://localhost:8888/wp-json/mcp/mcp-adapter-default-server",
       "headers": { "Authorization": "Basic <上で作った値>" }
@@ -133,7 +133,7 @@ claude mcp add --transport http vk-ai-connect \
 
 次に Claude Code で「サイト名と WordPress のバージョンを教えて」と頼みます。サイト名と WordPress のバージョンが返れば成功です。
 
-窓口には、MCP Adapter の標準の 3 つの道具（`mcp-adapter-discover-abilities`・`mcp-adapter-get-ability-info`・`mcp-adapter-execute-ability`）が出ます。このプラグインの道具 `vk-ai-connect/get-site-info`（サイト名と WordPress のバージョンを返す読み取り専用の道具）は、`mcp-adapter-execute-ability` の `ability_name` に指定して呼ばれます。
+窓口には、MCP Adapter の標準の 3 つの道具（`mcp-adapter-discover-abilities`・`mcp-adapter-get-ability-info`・`mcp-adapter-execute-ability`）が出ます。このプラグインの道具 `vk-ai-connector-core/get-site-info`（サイト名と WordPress のバージョンを返す読み取り専用の道具）は、`mcp-adapter-execute-ability` の `ability_name` に指定して呼ばれます。
 
 ### curl で確かめる
 
@@ -147,7 +147,7 @@ curl -si "${H[@]}" -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"
 # 以降は -H "Mcp-Session-Id: <控えた値>" を付ける
 curl -s "${H[@]}" -H "Mcp-Session-Id: <値>" -d '{"jsonrpc":"2.0","method":"notifications/initialized"}' $E
 curl -s "${H[@]}" -H "Mcp-Session-Id: <値>" -d '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' $E
-curl -s "${H[@]}" -H "Mcp-Session-Id: <値>" -d '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"mcp-adapter-execute-ability","arguments":{"ability_name":"vk-ai-connect/get-site-info","parameters":{}}}}' $E
+curl -s "${H[@]}" -H "Mcp-Session-Id: <値>" -d '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"mcp-adapter-execute-ability","arguments":{"ability_name":"vk-ai-connector-core/get-site-info","parameters":{}}}}' $E
 ```
 
 ## 役割ごとにできること
@@ -172,7 +172,7 @@ curl -s "${H[@]}" -H "Mcp-Session-Id: <値>" -d '{"jsonrpc":"2.0","id":3,"method
 
 ## 4. 記事の作成と書き換えを頼む
 
-このプラグインの道具（`vk-ai-connect/` で始まる 8 つ）で、記事の取得・下書きの作成・書き換え・公開・ゴミ箱への移動と、画像の登録ができます。
+このプラグインの道具（`vk-ai-connector-core/` で始まる 8 つ）で、記事の取得・下書きの作成・書き換え・公開・ゴミ箱への移動と、画像の登録ができます。
 
 - `list-post-types`: 作れる投稿タイプと、使える分類（カテゴリーなど）の項目の ID を返す
 - `get-post`: 記事を 1 件取得する
@@ -204,6 +204,6 @@ Claude Code への頼み方の例です。
 ## つながらないとき
 
 - 401: アプリケーションパスワードが使えない状態です。上の「http:// のサイトで…」を確認します。ユーザー名とパスワードの組み合わせ違いも確認します
-- 404: プラグインが有効でない、または `vendor/autoload.php` が無く窓口が開いていません。`composer install` を実行します
+- 404: プラグインが有効でない、または `vendor/autoload_packages.php` が無く窓口が開いていません。`composer install` を実行します
 - 道具が見つからない: ログインしているユーザーに `read` 権限があるか確認します
 - 「権限がない」と断られる: 上の「役割ごとにできること」を確認します。断られたときのメッセージに、実際の値と次にすることが書かれています

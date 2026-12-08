@@ -1,6 +1,10 @@
 {
 	"core": null,
-	"plugins": [ "." ],
+	"plugins": [
+		".",
+		"./tests/fixtures/plugins/vk-ai-connector-core-check-a",
+		"./tests/fixtures/plugins/vk-ai-connector-core-check-b"
+	],
 	"config": {
 		"WP_DEBUG": true,
 		"WP_DEBUG_DISPLAY": true,

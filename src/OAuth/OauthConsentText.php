@@ -1,0 +1,114 @@
+<?php
+/**
+ * 許可画面（同梱ライブラリ wp-media/mcp-oauth の既定の画面）の文言を差し替える.
+ *
+ * 画面そのものは作り替えず、ライブラリが使う文言（テキストドメイン mcp-oauth）を翻訳のフィルターで
+ * このプラグインの文言（テキストドメイン vk-ai-connector-core）に置き換える。日本語の訳は languages/ に置く.
+ *
+ * @package vk-ai-connector-core
+ */
+
+namespace VektorInc\AiConnectorCore\OAuth;
+
+/**
+ * 内部用の機能クラス。
+ *
+ * @internal
+ */
+class OauthConsentText {
+	/**
+	 * このプラグインの翻訳ファイルを読み込む.
+	 *
+	 * @return bool 翻訳ファイルを読み込めたら true。英語のままなら false.
+	 * @internal
+	 */
+	public static function vk_ai_connector_core_load_textdomain() {
+		return load_textdomain( 'vk-ai-connector-core', \VektorInc\AiConnectorCore\Core::root_path() . 'languages/vk-ai-connector-core-' . determine_locale() . '.mo' );
+	}
+
+	/**
+	 * 文を、その言語に合った区切りでつなげて 1 つの文章にする.
+	 *
+	 * 翻訳関数に入れる文章は 1 文ずつに分けているため、画面に出すときにつなげる.
+	 *
+	 * @param string[] $sentences 1 文ずつに分けた文の配列.
+	 * @return string つなげた文章.
+	 * @internal
+	 */
+	public static function vk_ai_connector_core_join_sentences( $sentences ) {
+		// 日本語は文の間を空けず、それ以外の言語は半角スペースで区切る.
+		$separator = 0 === strpos( determine_locale(), 'ja' ) ? '' : ' ';
+		return implode( $separator, $sentences );
+	}
+
+	/**
+	 * 許可画面の説明文を返す.
+	 *
+	 * 許可を求めている AI の名前（%1$s）とサイトの名前（%2$s）を差し込む書式として返す。
+	 * 専門用語を使わず、できることと、公開中の記事にも及ぶことを伝える.
+	 *
+	 * @return string 許可画面の説明文の書式.
+	 * @internal
+	 */
+	public static function vk_ai_connector_core_get_consent_text() {
+		return self::vk_ai_connector_core_join_sentences(
+			array(
+				/* translators: 1: AI name, 2: site name. */
+				__( '%1$s is asking to connect to %2$s on your behalf.', 'vk-ai-connector-core' ),
+				/* translators: %1$s: AI name. */
+				__( 'If you choose "Allow", %1$s can do the following, within the permissions of your user.', 'vk-ai-connector-core' ),
+				__( 'Read posts (including drafts), create drafts, rewrite posts, upload images, and get the site name and WordPress version.', 'vk-ai-connector-core' ),
+				__( 'Published posts can also be rewritten, and the changes appear on your site immediately.', 'vk-ai-connector-core' ),
+				__( 'It can also publish drafts (a published post appears on your site immediately) and move posts to the trash, but it cannot delete anything permanently.', 'vk-ai-connector-core' ),
+				__( 'You can disconnect it at any time from "Users" > "AI Connections" in the admin screen.', 'vk-ai-connector-core' ),
+				__( 'If you do not recognize this request, choose "Deny".', 'vk-ai-connector-core' ),
+			)
+		);
+	}
+
+	/**
+	 * ライブラリの文言を、このプラグインの文言に差し替える.
+	 *
+	 * テキストドメイン mcp-oauth の文言のうち、許可画面とその前後の案内で人の目に触れるものだけを置き換える.
+	 *
+	 * @param string $translation 翻訳済みの文言.
+	 * @param string $text        翻訳前の文言（原文）.
+	 * @param string $domain      テキストドメイン.
+	 * @return string 差し替えた文言。対象外ならそのまま返す.
+	 * @internal
+	 */
+	public static function vk_ai_connector_core_filter_oauth_text( $translation, $text, $domain ) {
+		// ライブラリ以外の文言には触らない.
+		if ( 'mcp-oauth' !== $domain ) {
+			return $translation;
+		}
+
+		switch ( $text ) {
+			case '%1$s is requesting access to the MCP tools of %2$s on your behalf. If you approve this request, an application password (%3$s) will be created for your user and securely shared with %1$s. %1$s will then inherit your user\'s permissions on this website. You can revoke this access at any time by revoking the application password.':
+				return self::vk_ai_connector_core_get_consent_text();
+			case 'Authorize Access':
+				return __( 'Authorize Access', 'vk-ai-connector-core' );
+			case 'Authorize access to your site?':
+				return __( 'Allow this AI to connect to your site?', 'vk-ai-connector-core' );
+			case 'Verified publisher: %s':
+				/* translators: %s: publisher name */
+				return __( 'Verified publisher: %s', 'vk-ai-connector-core' );
+			case 'Allow':
+				return __( 'Allow', 'vk-ai-connector-core' );
+			case 'Deny':
+				return __( 'Deny', 'vk-ai-connector-core' );
+			case 'OAuth Error':
+				return __( 'Connection error', 'vk-ai-connector-core' );
+			case 'You must be logged in to authorise an MCP session.':
+				return __( 'You must be logged in to connect an AI.', 'vk-ai-connector-core' );
+			case 'Your session has expired. Please restart the authorization flow.':
+			case 'Invalid or expired state. Please restart the authorization flow.':
+				return __( 'This request has expired. Please start connecting again from the AI.', 'vk-ai-connector-core' );
+			case 'Unknown OAuth client.':
+			case 'This OAuth client is not a verified publisher.':
+				return __( 'This AI cannot be connected because it could not be verified.', 'vk-ai-connector-core' );
+		}
+
+		return $translation;
+	}
+}

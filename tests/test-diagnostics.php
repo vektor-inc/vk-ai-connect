@@ -2,7 +2,7 @@
 /**
  * ファイル inc/diagnostics/ のテスト（接続の診断の判定・REST API・保存）.
  *
- * @package vk-ai-connect
+ * @package vk-ai-connector-core
  */
 
 /**
@@ -16,7 +16,7 @@ class DiagnosticsTest extends WP_UnitTestCase {
 	 * @return void
 	 */
 	public function tear_down() {
-		delete_option( VK_AI_CONNECT_DIAGNOSTICS_OPTION );
+		delete_option( \VektorInc\AiConnectorCore\Diagnostics\DiagnosticsRest::VK_AI_CONNECTOR_CORE_DIAGNOSTICS_OPTION );
 		delete_option( 'permalink_structure' );
 		parent::tear_down();
 	}
@@ -148,11 +148,11 @@ class DiagnosticsTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * 関数 vk_ai_connect_classify_diagnostic_observation() のテスト.
+	 * 関数 \VektorInc\AiConnectorCore\Diagnostics\DiagnosticsChecks::vk_ai_connector_core_classify_diagnostic_observation() のテスト.
 	 *
 	 * @return void
 	 */
-	public function test_vk_ai_connect_classify_diagnostic_observation() {
+	public function test_vk_ai_connector_core_classify_diagnostic_observation() {
 		// テストの配列.
 		$test_cases = array(
 			array(
@@ -246,16 +246,16 @@ class DiagnosticsTest extends WP_UnitTestCase {
 		);
 
 		foreach ( $test_cases as $case ) {
-			$this->assertSame( $case['expected'], vk_ai_connect_classify_diagnostic_observation( $case['observation'] ), $case['test_condition_name'] );
+			$this->assertSame( $case['expected'], \VektorInc\AiConnectorCore\Diagnostics\DiagnosticsChecks::vk_ai_connector_core_classify_diagnostic_observation( $case['observation'] ), $case['test_condition_name'] );
 		}
 	}
 
 	/**
-	 * 関数 vk_ai_connect_is_private_host() のテスト.
+	 * 関数 \VektorInc\AiConnectorCore\Diagnostics\DiagnosticsChecks::vk_ai_connector_core_is_private_host() のテスト.
 	 *
 	 * @return void
 	 */
-	public function test_vk_ai_connect_is_private_host() {
+	public function test_vk_ai_connector_core_is_private_host() {
 		// テストの配列.
 		$test_cases = array(
 			array(
@@ -301,16 +301,16 @@ class DiagnosticsTest extends WP_UnitTestCase {
 		);
 
 		foreach ( $test_cases as $case ) {
-			$this->assertSame( $case['expected'], vk_ai_connect_is_private_host( $case['host'] ), $case['test_condition_name'] );
+			$this->assertSame( $case['expected'], \VektorInc\AiConnectorCore\Diagnostics\DiagnosticsChecks::vk_ai_connector_core_is_private_host( $case['host'] ), $case['test_condition_name'] );
 		}
 	}
 
 	/**
-	 * 関数 vk_ai_connect_is_behind_cloudflare() のテスト.
+	 * 関数 \VektorInc\AiConnectorCore\Diagnostics\DiagnosticsChecks::vk_ai_connector_core_is_behind_cloudflare() のテスト.
 	 *
 	 * @return void
 	 */
-	public function test_vk_ai_connect_is_behind_cloudflare() {
+	public function test_vk_ai_connector_core_is_behind_cloudflare() {
 		// テストの配列.
 		$test_cases = array(
 			array(
@@ -331,16 +331,16 @@ class DiagnosticsTest extends WP_UnitTestCase {
 		);
 
 		foreach ( $test_cases as $case ) {
-			$this->assertSame( $case['expected'], vk_ai_connect_is_behind_cloudflare( $case['server'] ), $case['test_condition_name'] );
+			$this->assertSame( $case['expected'], \VektorInc\AiConnectorCore\Diagnostics\DiagnosticsChecks::vk_ai_connector_core_is_behind_cloudflare( $case['server'] ), $case['test_condition_name'] );
 		}
 	}
 
 	/**
-	 * 関数 vk_ai_connect_is_plain_permalink() のテスト.
+	 * 関数 \VektorInc\AiConnectorCore\OAuth\OauthConnectionsPage::vk_ai_connector_core_is_plain_permalink() のテスト.
 	 *
 	 * @return void
 	 */
-	public function test_vk_ai_connect_is_plain_permalink() {
+	public function test_vk_ai_connector_core_is_plain_permalink() {
 		// テストの配列.
 		$test_cases = array(
 			array(
@@ -361,39 +361,39 @@ class DiagnosticsTest extends WP_UnitTestCase {
 		);
 
 		foreach ( $test_cases as $case ) {
-			$this->assertSame( $case['expected'], vk_ai_connect_is_plain_permalink( $case['structure'] ), $case['test_condition_name'] );
+			$this->assertSame( $case['expected'], \VektorInc\AiConnectorCore\OAuth\OauthConnectionsPage::vk_ai_connector_core_is_plain_permalink( $case['structure'] ), $case['test_condition_name'] );
 		}
 	}
 
 	/**
-	 * 関数 vk_ai_connect_get_application_passwords_blocked_scope() のテスト.
+	 * 関数 \VektorInc\AiConnectorCore\OAuth\OauthBootstrap::vk_ai_connector_core_get_application_passwords_blocked_scope() のテスト.
 	 *
 	 * @return void
 	 */
-	public function test_vk_ai_connect_get_application_passwords_blocked_scope() {
+	public function test_vk_ai_connector_core_get_application_passwords_blocked_scope() {
 		$user_id = self::factory()->user->create( array( 'role' => 'administrator' ) );
 
 		// 使える状態.
-		$this->assertSame( '', vk_ai_connect_get_application_passwords_blocked_scope( $user_id ), '使える => 空文字' );
+		$this->assertSame( '', \VektorInc\AiConnectorCore\OAuth\OauthBootstrap::vk_ai_connector_core_get_application_passwords_blocked_scope( $user_id ), '使える => 空文字' );
 
 		// ユーザー単位で使えない状態.
 		add_filter( 'wp_is_application_passwords_available_for_user', '__return_false' );
-		$this->assertSame( 'user', vk_ai_connect_get_application_passwords_blocked_scope( $user_id ), 'ユーザーだけ使えない => user' );
-		$this->assertSame( '', vk_ai_connect_get_application_passwords_blocked_scope( 0 ), 'ユーザーを指定しない場合はサイト全体だけを見る => 空文字' );
+		$this->assertSame( 'user', \VektorInc\AiConnectorCore\OAuth\OauthBootstrap::vk_ai_connector_core_get_application_passwords_blocked_scope( $user_id ), 'ユーザーだけ使えない => user' );
+		$this->assertSame( '', \VektorInc\AiConnectorCore\OAuth\OauthBootstrap::vk_ai_connector_core_get_application_passwords_blocked_scope( 0 ), 'ユーザーを指定しない場合はサイト全体だけを見る => 空文字' );
 		remove_filter( 'wp_is_application_passwords_available_for_user', '__return_false' );
 
 		// サイト全体で使えない状態.
 		add_filter( 'wp_is_application_passwords_available', '__return_false' );
-		$this->assertSame( 'site', vk_ai_connect_get_application_passwords_blocked_scope( $user_id ), 'サイト全体で使えない => site' );
+		$this->assertSame( 'site', \VektorInc\AiConnectorCore\OAuth\OauthBootstrap::vk_ai_connector_core_get_application_passwords_blocked_scope( $user_id ), 'サイト全体で使えない => site' );
 		remove_filter( 'wp_is_application_passwords_available', '__return_false' );
 	}
 
 	/**
-	 * 関数 vk_ai_connect_check_visibility() のテスト.
+	 * 関数 \VektorInc\AiConnectorCore\Diagnostics\DiagnosticsChecks::vk_ai_connector_core_check_visibility() のテスト.
 	 *
 	 * @return void
 	 */
-	public function test_vk_ai_connect_check_visibility() {
+	public function test_vk_ai_connector_core_check_visibility() {
 		// テストの配列.
 		$test_cases = array(
 			array(
@@ -434,17 +434,17 @@ class DiagnosticsTest extends WP_UnitTestCase {
 		);
 
 		foreach ( $test_cases as $case ) {
-			$result = vk_ai_connect_check_visibility( $case['home_url'], $case['observations'] );
+			$result = \VektorInc\AiConnectorCore\Diagnostics\DiagnosticsChecks::vk_ai_connector_core_check_visibility( $case['home_url'], $case['observations'] );
 			$this->assertSame( $case['expected'], $result['status'], $case['test_condition_name'] );
 		}
 	}
 
 	/**
-	 * 関数 vk_ai_connect_check_https() のテスト.
+	 * 関数 \VektorInc\AiConnectorCore\Diagnostics\DiagnosticsChecks::vk_ai_connector_core_check_https() のテスト.
 	 *
 	 * @return void
 	 */
-	public function test_vk_ai_connect_check_https() {
+	public function test_vk_ai_connector_core_check_https() {
 		// テストの配列.
 		$test_cases = array(
 			array(
@@ -485,29 +485,29 @@ class DiagnosticsTest extends WP_UnitTestCase {
 		);
 
 		foreach ( $test_cases as $case ) {
-			$result = vk_ai_connect_check_https( $case['home_url'], $case['is_ssl'], $case['cloudflare'] );
+			$result = \VektorInc\AiConnectorCore\Diagnostics\DiagnosticsChecks::vk_ai_connector_core_check_https( $case['home_url'], $case['is_ssl'], $case['cloudflare'] );
 			$this->assertSame( $case['expected'], $result['status'], $case['test_condition_name'] );
 		}
 
 		// http のままのときも、直せない人向けの引き渡しの案内がある（サーバー会社への問い合わせは書かない）.
-		$http = vk_ai_connect_check_https( 'http://example.com', false, false );
+		$http = \VektorInc\AiConnectorCore\Diagnostics\DiagnosticsChecks::vk_ai_connector_core_check_https( 'http://example.com', false, false );
 		$this->assertStringContainsString( 'server side', $http['action'] );
 		$this->assertStringContainsString( 'ask the person who built the site', $http['action'] );
 		$this->assertStringNotContainsStringIgnoringCase( 'hosting', $http['action'] );
 
 		// Cloudflare 経由のときだけ、Cloudflare の設定を案内する.
-		$with    = vk_ai_connect_check_https( 'https://example.com', false, true );
-		$without = vk_ai_connect_check_https( 'https://example.com', false, false );
+		$with    = \VektorInc\AiConnectorCore\Diagnostics\DiagnosticsChecks::vk_ai_connector_core_check_https( 'https://example.com', false, true );
+		$without = \VektorInc\AiConnectorCore\Diagnostics\DiagnosticsChecks::vk_ai_connector_core_check_https( 'https://example.com', false, false );
 		$this->assertStringContainsString( 'Cloudflare', $with['action'] );
 		$this->assertStringNotContainsString( 'Cloudflare', $without['action'] );
 	}
 
 	/**
-	 * 関数 vk_ai_connect_check_permalink() のテスト.
+	 * 関数 \VektorInc\AiConnectorCore\Diagnostics\DiagnosticsChecks::vk_ai_connector_core_check_permalink() のテスト.
 	 *
 	 * @return void
 	 */
-	public function test_vk_ai_connect_check_permalink() {
+	public function test_vk_ai_connector_core_check_permalink() {
 		// テストの配列.
 		$test_cases = array(
 			array(
@@ -528,22 +528,22 @@ class DiagnosticsTest extends WP_UnitTestCase {
 		);
 
 		foreach ( $test_cases as $case ) {
-			$result = vk_ai_connect_check_permalink( $case['structure'] );
+			$result = \VektorInc\AiConnectorCore\Diagnostics\DiagnosticsChecks::vk_ai_connector_core_check_permalink( $case['structure'] );
 			$this->assertSame( $case['expected'], $result['status'], $case['test_condition_name'] );
 		}
 
 		// 要確認のときは、パーマリンク設定へのリンクを持つ.
-		$result = vk_ai_connect_check_permalink( '' );
+		$result = \VektorInc\AiConnectorCore\Diagnostics\DiagnosticsChecks::vk_ai_connector_core_check_permalink( '' );
 		$this->assertStringContainsString( 'options-permalink.php', $result['link']['url'] );
 		$this->assertStringContainsString( '{link}', $result['action'] );
 	}
 
 	/**
-	 * 関数 vk_ai_connect_check_application_passwords() のテスト.
+	 * 関数 \VektorInc\AiConnectorCore\Diagnostics\DiagnosticsChecks::vk_ai_connector_core_check_application_passwords() のテスト.
 	 *
 	 * @return void
 	 */
-	public function test_vk_ai_connect_check_application_passwords() {
+	public function test_vk_ai_connector_core_check_application_passwords() {
 		// テストの配列.
 		$test_cases = array(
 			array(
@@ -564,17 +564,17 @@ class DiagnosticsTest extends WP_UnitTestCase {
 		);
 
 		foreach ( $test_cases as $case ) {
-			$result = vk_ai_connect_check_application_passwords( $case['scope'] );
+			$result = \VektorInc\AiConnectorCore\Diagnostics\DiagnosticsChecks::vk_ai_connector_core_check_application_passwords( $case['scope'] );
 			$this->assertSame( $case['expected'], $result['status'], $case['test_condition_name'] );
 		}
 	}
 
 	/**
-	 * 関数 vk_ai_connect_check_rest_api() のテスト.
+	 * 関数 \VektorInc\AiConnectorCore\Diagnostics\DiagnosticsChecks::vk_ai_connector_core_check_rest_api() のテスト.
 	 *
 	 * @return void
 	 */
-	public function test_vk_ai_connect_check_rest_api() {
+	public function test_vk_ai_connector_core_check_rest_api() {
 		// テストの配列.
 		$test_cases = array(
 			array(
@@ -622,17 +622,17 @@ class DiagnosticsTest extends WP_UnitTestCase {
 		);
 
 		foreach ( $test_cases as $case ) {
-			$result = vk_ai_connect_check_rest_api( $case['observation'] );
+			$result = \VektorInc\AiConnectorCore\Diagnostics\DiagnosticsChecks::vk_ai_connector_core_check_rest_api( $case['observation'] );
 			$this->assertSame( $case['expected'], $result['status'], $case['test_condition_name'] );
 		}
 	}
 
 	/**
-	 * 関数 vk_ai_connect_check_well_known() のテスト.
+	 * 関数 \VektorInc\AiConnectorCore\Diagnostics\DiagnosticsChecks::vk_ai_connector_core_check_well_known() のテスト.
 	 *
 	 * @return void
 	 */
-	public function test_vk_ai_connect_check_well_known() {
+	public function test_vk_ai_connector_core_check_well_known() {
 		$resource      = $this->observation_protected_resource();
 		$resource_blog = $this->observation_protected_resource( array(), 'https://example.com/blog' );
 
@@ -798,17 +798,17 @@ class DiagnosticsTest extends WP_UnitTestCase {
 		);
 
 		foreach ( $test_cases as $case ) {
-			$result = vk_ai_connect_check_well_known( $case['observations'], $case['issuer'], self::ENDPOINT );
+			$result = \VektorInc\AiConnectorCore\Diagnostics\DiagnosticsChecks::vk_ai_connector_core_check_well_known( $case['observations'], $case['issuer'], self::ENDPOINT );
 			$this->assertSame( $case['expected'], $result['status'], $case['test_condition_name'] );
 		}
 	}
 
 	/**
-	 * 関数 vk_ai_connect_check_authorization() のテスト.
+	 * 関数 \VektorInc\AiConnectorCore\Diagnostics\DiagnosticsChecks::vk_ai_connector_core_check_authorization() のテスト.
 	 *
 	 * @return void
 	 */
-	public function test_vk_ai_connect_check_authorization() {
+	public function test_vk_ai_connector_core_check_authorization() {
 		// テストの配列.
 		$test_cases = array(
 			array(
@@ -856,7 +856,7 @@ class DiagnosticsTest extends WP_UnitTestCase {
 		);
 
 		foreach ( $test_cases as $case ) {
-			$result = vk_ai_connect_check_authorization( $case['token'], $case['anonymous'] );
+			$result = \VektorInc\AiConnectorCore\Diagnostics\DiagnosticsChecks::vk_ai_connector_core_check_authorization( $case['token'], $case['anonymous'] );
 			$this->assertSame( $case['expected'], $result['status'], $case['test_condition_name'] );
 			if ( isset( $case['reason'] ) ) {
 				$this->assertSame( $case['reason'], $result['reason'], $case['test_condition_name'] );
@@ -865,11 +865,11 @@ class DiagnosticsTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * 関数 vk_ai_connect_evaluate_diagnostics() のテスト（わざとつながらない状態を作る）.
+	 * 関数 \VektorInc\AiConnectorCore\Diagnostics\DiagnosticsChecks::vk_ai_connector_core_evaluate_diagnostics() のテスト（わざとつながらない状態を作る）.
 	 *
 	 * @return void
 	 */
-	public function test_vk_ai_connect_evaluate_diagnostics() {
+	public function test_vk_ai_connector_core_evaluate_diagnostics() {
 		$healthy = $this->healthy_case();
 
 		// 状態と観測結果を変えて、要確認になる項目を見る.
@@ -995,7 +995,7 @@ class DiagnosticsTest extends WP_UnitTestCase {
 		);
 
 		foreach ( $test_cases as $case ) {
-			$result = vk_ai_connect_evaluate_diagnostics( $case['case']['observations'], $case['case']['state'] );
+			$result = \VektorInc\AiConnectorCore\Diagnostics\DiagnosticsChecks::vk_ai_connector_core_evaluate_diagnostics( $case['case']['observations'], $case['case']['state'] );
 			$actual = array();
 			foreach ( $result['items'] as $item ) {
 				$actual[ $item['id'] ] = $item['status'];
@@ -1004,16 +1004,16 @@ class DiagnosticsTest extends WP_UnitTestCase {
 		}
 
 		// 項目は 7 つで、AI がサイトに届くまでの順に並ぶ.
-		$result = vk_ai_connect_evaluate_diagnostics( $healthy['observations'], $healthy['state'] );
+		$result = \VektorInc\AiConnectorCore\Diagnostics\DiagnosticsChecks::vk_ai_connector_core_evaluate_diagnostics( $healthy['observations'], $healthy['state'] );
 		$this->assertSame( array( 'visibility', 'https', 'permalink', 'app_passwords', 'rest_api', 'well_known', 'authorization' ), wp_list_pluck( $result['items'], 'id' ) );
 	}
 
 	/**
-	 * 関数 vk_ai_connect_build_diagnostic_summary() のテスト.
+	 * 関数 \VektorInc\AiConnectorCore\Diagnostics\DiagnosticsChecks::vk_ai_connector_core_build_diagnostic_summary() のテスト.
 	 *
 	 * @return void
 	 */
-	public function test_vk_ai_connect_build_diagnostic_summary() {
+	public function test_vk_ai_connector_core_build_diagnostic_summary() {
 		$item = static function ( $id, $status, $reason = 'failed' ) {
 			return array(
 				'id'     => $id,
@@ -1064,7 +1064,7 @@ class DiagnosticsTest extends WP_UnitTestCase {
 		);
 
 		foreach ( $test_cases as $case ) {
-			$summary = vk_ai_connect_build_diagnostic_summary( $case['items'] );
+			$summary = \VektorInc\AiConnectorCore\Diagnostics\DiagnosticsChecks::vk_ai_connector_core_build_diagnostic_summary( $case['items'] );
 			$this->assertSame( $case['expected_status'], $summary['status'], $case['test_condition_name'] );
 			$this->assertSame( $case['expected_ids'], $summary['warning_ids'], $case['test_condition_name'] );
 			$this->assertStringContainsString( $case['expected_contains'], $summary['message'], $case['test_condition_name'] );
@@ -1074,7 +1074,7 @@ class DiagnosticsTest extends WP_UnitTestCase {
 		}
 
 		// サイトが止めている説明は 1 回だけ出る.
-		$summary = vk_ai_connect_build_diagnostic_summary( array( $item( 'a', 'unknown' ), $item( 'b', 'unknown' ) ) );
+		$summary = \VektorInc\AiConnectorCore\Diagnostics\DiagnosticsChecks::vk_ai_connector_core_build_diagnostic_summary( array( $item( 'a', 'unknown' ), $item( 'b', 'unknown' ) ) );
 		$this->assertSame( 1, substr_count( $summary['message'], 'blocking communication' ) );
 	}
 
@@ -1092,7 +1092,7 @@ class DiagnosticsTest extends WP_UnitTestCase {
 		$case['observations']['endpoint_anonymous'] = $forbidden;
 		$case['observations']['endpoint_token']     = $forbidden;
 
-		$result = vk_ai_connect_evaluate_diagnostics( $case['observations'], $case['state'] );
+		$result = \VektorInc\AiConnectorCore\Diagnostics\DiagnosticsChecks::vk_ai_connector_core_evaluate_diagnostics( $case['observations'], $case['state'] );
 		$this->assertSame( 'unknown', $result['items'][6]['status'] );
 		$this->assertSame( 'unreachable', $result['items'][6]['reason'] );
 		$this->assertStringNotContainsString( 'communication', $result['summary']['message'] );
@@ -1109,7 +1109,7 @@ class DiagnosticsTest extends WP_UnitTestCase {
 		$case                                       = $this->healthy_case();
 		$case['observations']['protected_resource'] = $this->observation_json( array( 'message' => 'maintenance' ) );
 
-		$result = vk_ai_connect_evaluate_diagnostics( $case['observations'], $case['state'] );
+		$result = \VektorInc\AiConnectorCore\Diagnostics\DiagnosticsChecks::vk_ai_connector_core_evaluate_diagnostics( $case['observations'], $case['state'] );
 		$this->assertSame( 'warning', $result['items'][5]['status'] );
 		$this->assertSame( 'well_known', $result['items'][5]['id'] );
 	}
@@ -1126,7 +1126,7 @@ class DiagnosticsTest extends WP_UnitTestCase {
 		$case['observations']['endpoint_token']     = $this->observation_bearer();
 		$case['observations']['protected_resource'] = array( 'status' => 404 );
 
-		$result = vk_ai_connect_evaluate_diagnostics( $case['observations'], $case['state'] );
+		$result = \VektorInc\AiConnectorCore\Diagnostics\DiagnosticsChecks::vk_ai_connector_core_evaluate_diagnostics( $case['observations'], $case['state'] );
 		foreach ( $result['items'] as $item ) {
 			$text = $item['problem'] . $item['action'];
 			$this->assertStringNotContainsStringIgnoringCase( 'hosting', $text, $item['id'] );
@@ -1136,13 +1136,13 @@ class DiagnosticsTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * 関数 vk_ai_connect_build_diagnostic_copy_text() のテスト.
+	 * 関数 \VektorInc\AiConnectorCore\Diagnostics\DiagnosticsChecks::vk_ai_connector_core_build_diagnostic_copy_text() のテスト.
 	 *
 	 * @return void
 	 */
-	public function test_vk_ai_connect_build_diagnostic_copy_text() {
+	public function test_vk_ai_connector_core_build_diagnostic_copy_text() {
 		$items = array(
-			vk_ai_connect_build_diagnostic_result(
+			\VektorInc\AiConnectorCore\Diagnostics\DiagnosticsChecks::vk_ai_connector_core_build_diagnostic_result(
 				'permalink',
 				'warning',
 				'PROBLEM',
@@ -1152,10 +1152,10 @@ class DiagnosticsTest extends WP_UnitTestCase {
 					'url'   => 'https://example.com/wp-admin/options-permalink.php',
 				)
 			),
-			vk_ai_connect_build_diagnostic_result( 'https', 'ok' ),
+			\VektorInc\AiConnectorCore\Diagnostics\DiagnosticsChecks::vk_ai_connector_core_build_diagnostic_result( 'https', 'ok' ),
 		);
 
-		$text = vk_ai_connect_build_diagnostic_copy_text( $items, 'SUMMARY', 'https://example.com' );
+		$text = \VektorInc\AiConnectorCore\Diagnostics\DiagnosticsChecks::vk_ai_connector_core_build_diagnostic_copy_text( $items, 'SUMMARY', 'https://example.com' );
 
 		$this->assertStringContainsString( 'https://example.com', $text, 'サイトのアドレスを含む' );
 		$this->assertStringContainsString( 'SUMMARY', $text, 'まとめを含む' );
@@ -1164,11 +1164,11 @@ class DiagnosticsTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * 関数 vk_ai_connect_get_diagnostic_probes() のテスト.
+	 * 関数 \VektorInc\AiConnectorCore\Diagnostics\DiagnosticsRest::vk_ai_connector_core_get_diagnostic_probes() のテスト.
 	 *
 	 * @return void
 	 */
-	public function test_vk_ai_connect_get_diagnostic_probes() {
+	public function test_vk_ai_connector_core_get_diagnostic_probes() {
 		// テストの配列.
 		$test_cases = array(
 			array(
@@ -1184,25 +1184,25 @@ class DiagnosticsTest extends WP_UnitTestCase {
 		);
 
 		foreach ( $test_cases as $case ) {
-			$probes = vk_ai_connect_get_diagnostic_probes( $case['issuer'] );
+			$probes = \VektorInc\AiConnectorCore\Diagnostics\DiagnosticsRest::vk_ai_connector_core_get_diagnostic_probes( $case['issuer'] );
 			$this->assertSame( $case['expected'], wp_list_pluck( $probes, 'id' ), $case['test_condition_name'] );
 		}
 
 		// 試しのトークンは、トークン付きの確認にだけ付く.
-		$probes = wp_list_pluck( vk_ai_connect_get_diagnostic_probes( 'http://example.org' ), 'headers', 'id' );
+		$probes = wp_list_pluck( \VektorInc\AiConnectorCore\Diagnostics\DiagnosticsRest::vk_ai_connector_core_get_diagnostic_probes( 'http://example.org' ), 'headers', 'id' );
 		$this->assertArrayNotHasKey( 'Authorization', $probes['endpoint_anonymous'] );
 		$this->assertStringStartsWith( 'Bearer ', $probes['endpoint_token']['Authorization'] );
 	}
 
 	/**
-	 * 関数 vk_ai_connect_sanitize_diagnostic_observations() のテスト.
+	 * 関数 \VektorInc\AiConnectorCore\Diagnostics\DiagnosticsRest::vk_ai_connector_core_sanitize_diagnostic_observations() のテスト.
 	 *
 	 * @return void
 	 */
-	public function test_vk_ai_connect_sanitize_diagnostic_observations() {
+	public function test_vk_ai_connector_core_sanitize_diagnostic_observations() {
 		$long = str_repeat( 'a', 30000 );
 
-		$clean = vk_ai_connect_sanitize_diagnostic_observations(
+		$clean = \VektorInc\AiConnectorCore\Diagnostics\DiagnosticsRest::vk_ai_connector_core_sanitize_diagnostic_observations(
 			array(
 				'endpoint_anonymous' => array(
 					'status'           => '401',
@@ -1219,10 +1219,10 @@ class DiagnosticsTest extends WP_UnitTestCase {
 		$this->assertSame( 401, $clean['endpoint_anonymous']['status'], '状態コードは整数にする' );
 		$this->assertSame( 20000, strlen( $clean['endpoint_anonymous']['body'] ), '本文は 20000 文字までにする' );
 		$this->assertArrayNotHasKey( 'unexpected', $clean['endpoint_anonymous'], '知らないキーは捨てる' );
-		$this->assertSame( array(), vk_ai_connect_sanitize_diagnostic_observations( 'text' ), '配列でない入力 => 空配列' );
+		$this->assertSame( array(), \VektorInc\AiConnectorCore\Diagnostics\DiagnosticsRest::vk_ai_connector_core_sanitize_diagnostic_observations( 'text' ), '配列でない入力 => 空配列' );
 
 		// 送らなかった印と、管理画面のアドレスを受け取る。アドレスは origin の形のものだけ通す.
-		$clean = vk_ai_connect_sanitize_diagnostic_observations(
+		$clean = \VektorInc\AiConnectorCore\Diagnostics\DiagnosticsRest::vk_ai_connector_core_sanitize_diagnostic_observations(
 			array(
 				'endpoint_anonymous' => array(
 					'cross_origin' => true,
@@ -1240,11 +1240,11 @@ class DiagnosticsTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * 関数 vk_ai_connect_can_run_diagnostics() のテスト（権限チェック）.
+	 * 関数 \VektorInc\AiConnectorCore\Diagnostics\DiagnosticsRest::vk_ai_connector_core_can_run_diagnostics() のテスト（権限チェック）.
 	 *
 	 * @return void
 	 */
-	public function test_vk_ai_connect_can_run_diagnostics() {
+	public function test_vk_ai_connector_core_can_run_diagnostics() {
 		// テストの配列.
 		$test_cases = array(
 			array(
@@ -1266,15 +1266,15 @@ class DiagnosticsTest extends WP_UnitTestCase {
 
 		foreach ( $test_cases as $case ) {
 			wp_set_current_user( self::factory()->user->create( array( 'role' => $case['role'] ) ) );
-			$this->assertSame( $case['expected'], vk_ai_connect_can_run_diagnostics(), $case['test_condition_name'] );
+			$this->assertSame( $case['expected'], \VektorInc\AiConnectorCore\Diagnostics\DiagnosticsRest::vk_ai_connector_core_can_run_diagnostics(), $case['test_condition_name'] );
 		}
 
 		wp_set_current_user( 0 );
-		$this->assertFalse( vk_ai_connect_can_run_diagnostics(), 'ログインしていない => 実行できない' );
+		$this->assertFalse( \VektorInc\AiConnectorCore\Diagnostics\DiagnosticsRest::vk_ai_connector_core_can_run_diagnostics(), 'ログインしていない => 実行できない' );
 	}
 
 	/**
-	 * REST API POST /vk-ai-connect/v1/diagnostics/evaluate のテスト.
+	 * REST API POST /vk-ai-connector-core/v1/diagnostics/evaluate のテスト.
 	 *
 	 * @return void
 	 */
@@ -1319,7 +1319,7 @@ class DiagnosticsTest extends WP_UnitTestCase {
 		foreach ( $test_cases as $case ) {
 			wp_set_current_user( '' === $case['role'] ? 0 : self::factory()->user->create( array( 'role' => $case['role'] ) ) );
 
-			$request = new WP_REST_Request( 'POST', '/vk-ai-connect/v1/diagnostics/evaluate' );
+			$request = new WP_REST_Request( 'POST', '/vk-ai-connector-core/v1/diagnostics/evaluate' );
 			$request->set_header( 'Content-Type', 'application/json' );
 			$request->set_body( wp_json_encode( array( 'observations' => $observations ) ) );
 			$response = $server->dispatch( $request );
@@ -1328,9 +1328,9 @@ class DiagnosticsTest extends WP_UnitTestCase {
 		}
 
 		// 管理者の結果は、判定と前回の結果の保存まで行われる.
-		delete_option( VK_AI_CONNECT_DIAGNOSTICS_OPTION );
+		delete_option( \VektorInc\AiConnectorCore\Diagnostics\DiagnosticsRest::VK_AI_CONNECTOR_CORE_DIAGNOSTICS_OPTION );
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
-		$request = new WP_REST_Request( 'POST', '/vk-ai-connect/v1/diagnostics/evaluate' );
+		$request = new WP_REST_Request( 'POST', '/vk-ai-connector-core/v1/diagnostics/evaluate' );
 		$request->set_header( 'Content-Type', 'application/json' );
 		$request->set_body( wp_json_encode( array( 'observations' => $observations ) ) );
 		$data = $server->dispatch( $request )->get_data();
@@ -1338,60 +1338,60 @@ class DiagnosticsTest extends WP_UnitTestCase {
 		$statuses = wp_list_pluck( $data['items'], 'status', 'id' );
 		$this->assertSame( 'warning', $statuses['well_known'], '/.well-known/ が 404 => 要確認' );
 		$this->assertArrayHasKey( 'time_label', $data );
-		$this->assertNotNull( vk_ai_connect_get_last_diagnostics(), '前回の結果が保存される' );
+		$this->assertNotNull( \VektorInc\AiConnectorCore\Diagnostics\DiagnosticsRest::vk_ai_connector_core_get_last_diagnostics(), '前回の結果が保存される' );
 	}
 
 	/**
-	 * 関数 vk_ai_connect_get_last_diagnostics() のテスト.
+	 * 関数 \VektorInc\AiConnectorCore\Diagnostics\DiagnosticsRest::vk_ai_connector_core_get_last_diagnostics() のテスト.
 	 *
 	 * @return void
 	 */
-	public function test_vk_ai_connect_get_last_diagnostics() {
+	public function test_vk_ai_connector_core_get_last_diagnostics() {
 		// 保存が無い.
-		$this->assertNull( vk_ai_connect_get_last_diagnostics(), '保存が無い => null' );
+		$this->assertNull( \VektorInc\AiConnectorCore\Diagnostics\DiagnosticsRest::vk_ai_connector_core_get_last_diagnostics(), '保存が無い => null' );
 
 		// 壊れた値.
-		update_option( VK_AI_CONNECT_DIAGNOSTICS_OPTION, 'broken' );
-		$this->assertNull( vk_ai_connect_get_last_diagnostics(), '壊れた値 => null' );
+		update_option( \VektorInc\AiConnectorCore\Diagnostics\DiagnosticsRest::VK_AI_CONNECTOR_CORE_DIAGNOSTICS_OPTION, 'broken' );
+		$this->assertNull( \VektorInc\AiConnectorCore\Diagnostics\DiagnosticsRest::vk_ai_connector_core_get_last_diagnostics(), '壊れた値 => null' );
 
 		// 正しい値.
 		update_option(
-			VK_AI_CONNECT_DIAGNOSTICS_OPTION,
+			\VektorInc\AiConnectorCore\Diagnostics\DiagnosticsRest::VK_AI_CONNECTOR_CORE_DIAGNOSTICS_OPTION,
 			array(
-				'items' => array( vk_ai_connect_build_diagnostic_result( 'https', 'ok' ) ),
+				'items' => array( \VektorInc\AiConnectorCore\Diagnostics\DiagnosticsChecks::vk_ai_connector_core_build_diagnostic_result( 'https', 'ok' ) ),
 				'time'  => 1700000000,
 			)
 		);
-		$last = vk_ai_connect_get_last_diagnostics();
+		$last = \VektorInc\AiConnectorCore\Diagnostics\DiagnosticsRest::vk_ai_connector_core_get_last_diagnostics();
 		$this->assertNotEmpty( $last['time_label'], '日時の文字列が付く' );
 	}
 
 	/**
-	 * 関数 vk_ai_connect_render_diagnostics_section() のテスト（権限による出し分け）.
+	 * 関数 \VektorInc\AiConnectorCore\Diagnostics\DiagnosticsSection::vk_ai_connector_core_render_diagnostics_section() のテスト（権限による出し分け）.
 	 *
 	 * @return void
 	 */
-	public function test_vk_ai_connect_render_diagnostics_section() {
+	public function test_vk_ai_connector_core_render_diagnostics_section() {
 		// テストの配列.
 		$test_cases = array(
 			array(
 				'test_condition_name' => '管理者 => 診断するボタンと、それでもつながらないときの案内が出る',
 				'role'                => 'administrator',
-				'contains'            => array( 'id="diagnose"', 'vk-ai-connect-diagnose-run', 'role="status"' ),
+				'contains'            => array( 'id="diagnose"', 'vk-ai-connector-core-diagnose-run', 'role="status"' ),
 				'not_contains'        => array( 'look at the connection diagnosis on this screen' ),
 			),
 			array(
 				'test_condition_name' => '編集者 => 管理者に見てもらう 1 文だけが出る',
 				'role'                => 'editor',
 				'contains'            => array( 'id="diagnose"', 'look at the connection diagnosis on this screen' ),
-				'not_contains'        => array( 'vk-ai-connect-diagnose-run', 'Cloudflare', 'security plugin' ),
+				'not_contains'        => array( 'vk-ai-connector-core-diagnose-run', 'Cloudflare', 'security plugin' ),
 			),
 		);
 
 		foreach ( $test_cases as $case ) {
 			wp_set_current_user( self::factory()->user->create( array( 'role' => $case['role'] ) ) );
 			ob_start();
-			vk_ai_connect_render_diagnostics_section();
+			\VektorInc\AiConnectorCore\Diagnostics\DiagnosticsSection::vk_ai_connector_core_render_diagnostics_section();
 			$html = ob_get_clean();
 
 			foreach ( $case['contains'] as $needle ) {
@@ -1404,11 +1404,11 @@ class DiagnosticsTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * 関数 vk_ai_connect_get_origin() のテスト.
+	 * 関数 \VektorInc\AiConnectorCore\Diagnostics\DiagnosticsChecks::vk_ai_connector_core_get_origin() のテスト.
 	 *
 	 * @return void
 	 */
-	public function test_vk_ai_connect_get_origin() {
+	public function test_vk_ai_connector_core_get_origin() {
 		// テストの配列.
 		$test_cases = array(
 			array(
@@ -1449,7 +1449,7 @@ class DiagnosticsTest extends WP_UnitTestCase {
 		);
 
 		foreach ( $test_cases as $case ) {
-			$this->assertSame( $case['expected'], vk_ai_connect_get_origin( $case['url'] ), $case['test_condition_name'] );
+			$this->assertSame( $case['expected'], \VektorInc\AiConnectorCore\Diagnostics\DiagnosticsChecks::vk_ai_connector_core_get_origin( $case['url'] ), $case['test_condition_name'] );
 		}
 	}
 
@@ -1468,7 +1468,7 @@ class DiagnosticsTest extends WP_UnitTestCase {
 			$case['observations'][ $id ] = $skip;
 		}
 
-		$result = vk_ai_connect_evaluate_diagnostics( $case['observations'], $case['state'] );
+		$result = \VektorInc\AiConnectorCore\Diagnostics\DiagnosticsChecks::vk_ai_connector_core_evaluate_diagnostics( $case['observations'], $case['state'] );
 		$items  = array_column( $result['items'], null, 'id' );
 
 		// 確かめられない 3 項目が、理由 cross_origin の「確認できませんでした」になる.
@@ -1506,16 +1506,16 @@ class DiagnosticsTest extends WP_UnitTestCase {
 			'protected_resource'   => array( 'cross_origin' => true ),
 			'authorization_server' => array( 'redirected' => true ),
 		);
-		$result       = vk_ai_connect_check_well_known( $observations, 'https://example.com', self::ENDPOINT, 'https://example.com' );
+		$result       = \VektorInc\AiConnectorCore\Diagnostics\DiagnosticsChecks::vk_ai_connector_core_check_well_known( $observations, 'https://example.com', self::ENDPOINT, 'https://example.com' );
 		$this->assertSame( 'warning', $result['status'] );
 	}
 
 	/**
-	 * 関数 vk_ai_connect_get_unknown_reason_text() のテスト（コピー用の文に入る 1 行）.
+	 * 関数 \VektorInc\AiConnectorCore\Diagnostics\DiagnosticsChecks::vk_ai_connector_core_get_unknown_reason_text() のテスト（コピー用の文に入る 1 行）.
 	 *
 	 * @return void
 	 */
-	public function test_vk_ai_connect_get_unknown_reason_text() {
+	public function test_vk_ai_connector_core_get_unknown_reason_text() {
 		// テストの配列.
 		$test_cases = array(
 			array(
@@ -1552,11 +1552,11 @@ class DiagnosticsTest extends WP_UnitTestCase {
 		);
 
 		foreach ( $test_cases as $case ) {
-			$this->assertStringContainsString( $case['expected'], vk_ai_connect_get_unknown_reason_text( $case['item'] ), $case['test_condition_name'] );
+			$this->assertStringContainsString( $case['expected'], \VektorInc\AiConnectorCore\Diagnostics\DiagnosticsChecks::vk_ai_connector_core_get_unknown_reason_text( $case['item'] ), $case['test_condition_name'] );
 		}
 
 		// コピー用の文に、確認できなかった項目の理由が入る.
-		$text = vk_ai_connect_build_diagnostic_copy_text( array( vk_ai_connect_build_unknown_result( 'rest_api', 'unreachable' ) ), 'SUMMARY', 'https://example.com' );
+		$text = \VektorInc\AiConnectorCore\Diagnostics\DiagnosticsChecks::vk_ai_connector_core_build_diagnostic_copy_text( array( \VektorInc\AiConnectorCore\Diagnostics\DiagnosticsChecks::vk_ai_connector_core_build_unknown_result( 'rest_api', 'unreachable' ) ), 'SUMMARY', 'https://example.com' );
 		$this->assertStringContainsString( '[Could not be checked] REST API', $text );
 		$this->assertStringContainsString( 'REST API did not answer', $text );
 	}
@@ -1567,7 +1567,7 @@ class DiagnosticsTest extends WP_UnitTestCase {
 	 * @return void
 	 */
 	public function test_diagnostics_script_guards_origin_and_fits_copy_field() {
-		$script = file_get_contents( VK_AI_CONNECT_PATH . 'assets/js/diagnostics.js' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- 同梱の JavaScript を読むだけ。
+		$script = file_get_contents( \VektorInc\AiConnectorCore\Core::root_path() . 'assets/js/diagnostics.js' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- 同梱の JavaScript を読むだけ。
 		$this->assertStringContainsString( 'cross_origin: true', $script, '別のアドレスへは送らない' );
 		$this->assertStringContainsString( 'window.location.origin + evaluateUrl.pathname', $script, '判定の送り先はこの画面のアドレス' );
 		$this->assertStringContainsString( 'fitCopyField();', $script, 'コピー欄の高さを中身に合わせる' );
@@ -1579,7 +1579,7 @@ class DiagnosticsTest extends WP_UnitTestCase {
 	 * @return void
 	 */
 	public function test_diagnostics_stylesheet_layout() {
-		$css = file_get_contents( VK_AI_CONNECT_PATH . 'assets/css/diagnostics.css' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- 同梱の CSS を読むだけ。
+		$css = file_get_contents( \VektorInc\AiConnectorCore\Core::root_path() . 'assets/css/diagnostics.css' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- 同梱の CSS を読むだけ。
 		$this->assertStringContainsString( 'subgrid', $css, '状態の列は一覧全体で共有する' );
 		$this->assertStringNotContainsString( 'border-top', $css, '項目の要素に枠を付けない' );
 		$this->assertStringNotContainsString( 'max-height', $css, 'コピー欄の高さに上限を付けない' );

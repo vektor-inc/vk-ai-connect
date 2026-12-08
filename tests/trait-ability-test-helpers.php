@@ -2,13 +2,13 @@
 /**
  * 道具（Ability）のテストで共通に使う補助の trait.
  *
- * @package vk-ai-connect
+ * @package vk-ai-connector-core
  */
 
 /**
  * ユーザーの切り替え・道具の実行・テスト用画像の用意をまとめた補助.
  */
-trait VK_AI_Connect_Ability_Test_Helpers {
+trait VK_AI_Connector_Core_Ability_Test_Helpers {
 
 	/**
 	 * 1x1 の PNG を base64 にした文字列を返す.
