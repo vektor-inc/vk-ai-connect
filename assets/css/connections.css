@@ -1,4 +1,4 @@
-/* 「ユーザー > AI との接続」画面の見た目。WordPress 管理画面の標準クラスに足りない分だけを書く。 */
+/* 「設定 > AI Connector」画面の見た目。WordPress 管理画面の標準クラスに足りない分だけを書く。 */
 .vk-ai-connector-core-connections .vk-ai-connector-core-description {
 	max-width: 720px;
 }

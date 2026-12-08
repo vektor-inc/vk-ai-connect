@@ -1,6 +1,6 @@
 <?php
 /**
- * 接続の診断: 「ユーザー > AI との接続」画面の節の表示と、画面用の CSS・JavaScript の読み込み.
+ * 接続の診断: 「設定 > AI Connector」画面の節の表示と、画面用の CSS・JavaScript の読み込み.
  *
  * @package vk-ai-connector-core
  */
@@ -43,7 +43,7 @@ class DiagnosticsSection {
 	 */
 	public static function vk_ai_connector_core_enqueue_diagnostics_assets( $hook_suffix ) {
 		$slug = \VektorInc\AiConnectorCore\OAuth\OauthConnectionsPage::vk_ai_connector_core_get_connections_page_slug();
-		if ( ! in_array( $hook_suffix, array( 'users_page_' . $slug, 'profile_page_' . $slug ), true ) || ! \VektorInc\AiConnectorCore\Diagnostics\DiagnosticsRest::vk_ai_connector_core_can_run_diagnostics() ) {
+		if ( ! in_array( $hook_suffix, array( 'settings_page_' . $slug ), true ) || ! \VektorInc\AiConnectorCore\Diagnostics\DiagnosticsRest::vk_ai_connector_core_can_run_diagnostics() ) {
 			return;
 		}
 

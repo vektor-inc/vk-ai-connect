@@ -1,5 +1,5 @@
 /**
- * 「ユーザー > AI との接続」画面: メッセージ・アドレスのコピーと、接続を切る前の確認。
+ * 「設定 > AI Connector」画面: メッセージ・アドレスのコピーと、接続を切る前の確認。
  */
 ( function () {
 	'use strict';
@@ -71,8 +71,8 @@
 	}
 
 	// 接続を切る前の確認。キャンセルしたら送信しない。
-	document.querySelectorAll( 'form[data-confirm]' ).forEach( function ( form ) {
-		form.addEventListener( 'submit', function ( event ) {
+	document.querySelectorAll( 'form[data-confirm], a[data-confirm]' ).forEach( function ( form ) {
+		form.addEventListener( 'A' === form.tagName ? 'click' : 'submit', function ( event ) {
 			if ( ! window.confirm( form.dataset.confirm ) ) {
 				event.preventDefault();
 			}

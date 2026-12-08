@@ -52,6 +52,11 @@ class Core {
 		add_action( 'init', array( OAuth\OauthDiscovery::class, 'vk_ai_connector_core_add_openid_configuration_rewrite_rule' ) );
 		add_action( 'init', array( OAuth\OauthDiscovery::class, 'vk_ai_connector_core_maybe_flush_openid_rewrite_rules' ), 20 );
 		add_action( 'admin_menu', array( OAuth\OauthConnectionsPage::class, 'vk_ai_connector_core_register_connections_page' ) );
+		// WordPress が未登録ページを拒否する直前に、旧 URL だけを転送する.
+		add_action( 'wp_admin_page_not_found', array( OAuth\OauthConnectionsPage::class, 'vk_ai_connector_core_redirect_legacy_page' ) );
+		add_action( 'admin_page_access_denied', array( OAuth\OauthConnectionsPage::class, 'vk_ai_connector_core_redirect_legacy_page' ) );
+		add_action( 'show_user_profile', array( OAuth\OauthConnectionsPage::class, 'vk_ai_connector_core_render_profile_connections' ), 1 );
+		add_action( 'edit_user_profile', array( OAuth\OauthConnectionsPage::class, 'vk_ai_connector_core_render_profile_connections' ), 1 );
 		add_action( 'admin_enqueue_scripts', array( OAuth\OauthConnectionsPage::class, 'vk_ai_connector_core_enqueue_connections_assets' ) );
 		add_filter( 'plugin_action_links_' . plugin_basename( self::root_path() . 'vk-ai-connect.php' ), array( OAuth\OauthConnectionsPage::class, 'vk_ai_connector_core_add_plugin_action_link' ) );
 		add_action( 'admin_post_vk_ai_connector_core_revoke_connection', array( OAuth\OauthConnectionsPage::class, 'vk_ai_connector_core_handle_revoke_connection' ) );
@@ -65,6 +70,19 @@ class Core {
 		add_action( 'rest_api_init', array( Media\UploadEndpoint::class, 'vk_ai_connector_core_register_upload_route' ) );
 		add_action( 'rest_api_init', array( Diagnostics\DiagnosticsRest::class, 'vk_ai_connector_core_register_diagnostics_route' ) );
 		add_action( 'admin_enqueue_scripts', array( Diagnostics\DiagnosticsSection::class, 'vk_ai_connector_core_enqueue_diagnostics_assets' ) );
+	}
+
+	/**
+	 * 接続管理画面の URL を返す。後方互換性を守る公開入口。
+	 *
+	 * @api
+	 * @return string 管理者には設定画面、それ以外にはプロフィール欄の URL。
+	 */
+	public static function get_connections_url() {
+		if ( current_user_can( 'manage_options' ) ) {
+			return admin_url( 'options-general.php?page=' . OAuth\OauthConnectionsPage::vk_ai_connector_core_get_connections_page_slug() );
+		}
+		return admin_url( 'profile.php#vk-ai-connector-core-connections' );
 	}
 
 	/**
