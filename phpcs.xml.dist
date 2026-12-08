@@ -21,12 +21,14 @@
 
 	<rule ref="WordPress">
 		<exclude name="WordPress.Files.FileName.InvalidClassFileName"/>
+		<exclude name="WordPress.Files.FileName.NotHyphenatedLowercase"/>
+		<exclude name="WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedNamespaceFound"/>
 	</rule>
 
 	<rule ref="WordPress.WP.I18n">
 		<properties>
 			<property name="text_domain" type="array">
-				<element value="vk-ai-connect"/>
+				<element value="vk-ai-connector-core"/>
 			</property>
 		</properties>
 	</rule>
@@ -34,8 +36,8 @@
 	<rule ref="WordPress.NamingConventions.PrefixAllGlobals">
 		<properties>
 			<property name="prefixes" type="array">
-				<element value="vk_ai_connect"/>
-				<element value="VK_AI_CONNECT"/>
+				<element value="vk_ai_connector_core"/>
+				<element value="VK_AI_CONNECTOR_CORE"/>
 			</property>
 		</properties>
 	</rule>

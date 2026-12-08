@@ -2,7 +2,7 @@
 /**
  * ファイル inc/media/upload-token.php と inc/media/upload-endpoint.php のテスト.
  *
- * @package vk-ai-connect
+ * @package vk-ai-connector-core
  */
 
 /**
@@ -10,7 +10,7 @@
  */
 class UploadEndpointTest extends WP_UnitTestCase {
 
-	use VK_AI_Connect_Ability_Test_Helpers;
+	use VK_AI_Connector_Core_Ability_Test_Helpers;
 
 	/**
 	 * 各テストの前に、REST サーバーを初期化する.
@@ -43,7 +43,7 @@ class UploadEndpointTest extends WP_UnitTestCase {
 	 * @return WP_REST_Response 応答.
 	 */
 	private function send_to_endpoint( $token, $binary ) {
-		$request = new WP_REST_Request( 'POST', '/' . VK_AI_CONNECT_REST_NAMESPACE . '/media-upload/' . $token );
+		$request = new WP_REST_Request( 'POST', '/' . \VektorInc\AiConnectorCore\Media\UploadToken::VK_AI_CONNECTOR_CORE_REST_NAMESPACE . '/media-upload/' . $token );
 		$request->set_header( 'Content-Type', 'application/octet-stream' );
 		$request->set_body( $binary );
 		return rest_do_request( $request );
@@ -56,7 +56,7 @@ class UploadEndpointTest extends WP_UnitTestCase {
 	 * @return string トークン.
 	 */
 	private function issue_token( $input ) {
-		$result = $this->run_ability( 'vk-ai-connect/request-media-upload', $input );
+		$result = $this->run_ability( 'vk-ai-connector-core/request-media-upload', $input );
 		$this->assertFalse( is_wp_error( $result ), '発行できる' );
 		return basename( $result['upload_url'] );
 	}
@@ -66,7 +66,7 @@ class UploadEndpointTest extends WP_UnitTestCase {
 	 *
 	 * @return void
 	 */
-	public function test_vk_ai_connect_request_media_upload() {
+	public function test_vk_ai_connector_core_request_media_upload() {
 		// テストの配列.
 		$test_cases = array(
 			array(
@@ -79,25 +79,25 @@ class UploadEndpointTest extends WP_UnitTestCase {
 				'test_condition_name' => '寄稿者 => 権限エラー',
 				'role'                => 'contributor',
 				'input'               => array( 'filename' => 'photo.jpg' ),
-				'expected'            => 'vk_ai_connect_cannot_upload',
+				'expected'            => 'vk_ai_connector_core_cannot_upload',
 			),
 			array(
 				'test_condition_name' => '購読者 => 権限エラー',
 				'role'                => 'subscriber',
 				'input'               => array( 'filename' => 'photo.jpg' ),
-				'expected'            => 'vk_ai_connect_cannot_upload',
+				'expected'            => 'vk_ai_connector_core_cannot_upload',
 			),
 			array(
 				'test_condition_name' => 'SVG の名前 => 断る',
 				'role'                => 'author',
 				'input'               => array( 'filename' => 'x.svg' ),
-				'expected'            => 'vk_ai_connect_unsupported_image',
+				'expected'            => 'vk_ai_connector_core_unsupported_image',
 			),
 			array(
 				'test_condition_name' => '拡張子が無い名前 => 断る',
 				'role'                => 'author',
 				'input'               => array( 'filename' => 'photo' ),
-				'expected'            => 'vk_ai_connect_unsupported_image',
+				'expected'            => 'vk_ai_connector_core_unsupported_image',
 			),
 			array(
 				'test_condition_name' => '編集できない記事に紐づける => 断る',
@@ -106,13 +106,13 @@ class UploadEndpointTest extends WP_UnitTestCase {
 					'filename' => 'photo.jpg',
 					'post_id'  => 99999999,
 				),
-				'expected'            => 'vk_ai_connect_post_not_editable',
+				'expected'            => 'vk_ai_connector_core_post_not_editable',
 			),
 		);
 
 		foreach ( $test_cases as $case ) {
 			$this->login_as( $case['role'] );
-			$result = $this->run_ability( 'vk-ai-connect/request-media-upload', $case['input'] );
+			$result = $this->run_ability( 'vk-ai-connector-core/request-media-upload', $case['input'] );
 			$this->assertSame( $case['expected'], $this->error_code( $result ), $case['test_condition_name'] );
 
 			if ( '' === $case['expected'] ) {
@@ -130,7 +130,7 @@ class UploadEndpointTest extends WP_UnitTestCase {
 	 *
 	 * @return void
 	 */
-	public function test_vk_ai_connect_handle_upload_request() {
+	public function test_vk_ai_connector_core_handle_upload_request() {
 		$png = base64_decode( $this->png_base64() ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode -- テスト用の画像を用意する.
 
 		// 発行して、ログアウトした状態（curl と同じ）で送る.
@@ -155,7 +155,7 @@ class UploadEndpointTest extends WP_UnitTestCase {
 
 		// 使用済みのトークンは使えない.
 		$reused = $this->send_to_endpoint( $token, $png );
-		$this->assertSame( 'vk_ai_connect_invalid_upload_token', $reused->as_error()->get_error_code(), '使用済み => 拒否' );
+		$this->assertSame( 'vk_ai_connector_core_invalid_upload_token', $reused->as_error()->get_error_code(), '使用済み => 拒否' );
 		$this->assertSame( 403, $reused->get_status(), '使用済み => 403' );
 	}
 
@@ -164,7 +164,7 @@ class UploadEndpointTest extends WP_UnitTestCase {
 	 *
 	 * @return void
 	 */
-	public function test_vk_ai_connect_check_upload_request() {
+	public function test_vk_ai_connector_core_check_upload_request() {
 		$png = base64_decode( $this->png_base64() ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode -- テスト用の画像を用意する.
 
 		// テストの配列.
@@ -172,42 +172,42 @@ class UploadEndpointTest extends WP_UnitTestCase {
 			array(
 				'test_condition_name' => '期限切れ => 拒否',
 				'mutate'              => 'expire',
-				'expected'            => 'vk_ai_connect_invalid_upload_token',
+				'expected'            => 'vk_ai_connector_core_invalid_upload_token',
 			),
 			array(
 				'test_condition_name' => 'トークンの後半が違う（先頭 16 文字は同じ）=> 拒否',
 				'mutate'              => 'wrong_token',
-				'expected'            => 'vk_ai_connect_invalid_upload_token',
+				'expected'            => 'vk_ai_connector_core_invalid_upload_token',
 			),
 			array(
 				'test_condition_name' => '存在しないトークン => 拒否',
 				'mutate'              => 'unknown_token',
-				'expected'            => 'vk_ai_connect_invalid_upload_token',
+				'expected'            => 'vk_ai_connector_core_invalid_upload_token',
 			),
 			array(
 				'test_condition_name' => '別のユーザーでログインして送る => 拒否',
 				'mutate'              => 'other_user',
-				'expected'            => 'vk_ai_connect_upload_token_user_mismatch',
+				'expected'            => 'vk_ai_connector_core_upload_token_user_mismatch',
 			),
 			array(
 				'test_condition_name' => '発行後に発行ユーザーが権限を失った => 拒否',
 				'mutate'              => 'demote',
-				'expected'            => 'vk_ai_connect_cannot_upload',
+				'expected'            => 'vk_ai_connector_core_cannot_upload',
 			),
 			array(
 				'test_condition_name' => '画像でない中身を送る => 拒否',
 				'mutate'              => 'fake_body',
-				'expected'            => 'vk_ai_connect_unsupported_image',
+				'expected'            => 'vk_ai_connector_core_unsupported_image',
 			),
 			array(
 				'test_condition_name' => '上限を超える大きさを送る => 拒否',
 				'mutate'              => 'too_large',
-				'expected'            => 'vk_ai_connect_image_too_large',
+				'expected'            => 'vk_ai_connector_core_image_too_large',
 			),
 			array(
 				'test_condition_name' => '本文が空 => 拒否',
 				'mutate'              => 'empty_body',
-				'expected'            => 'vk_ai_connect_empty_image',
+				'expected'            => 'vk_ai_connector_core_empty_image',
 			),
 			array(
 				'test_condition_name' => '何も変えない => 登録できる',
@@ -224,7 +224,7 @@ class UploadEndpointTest extends WP_UnitTestCase {
 
 			switch ( $case['mutate'] ) {
 				case 'expire':
-					$key                  = vk_ai_connect_get_upload_token_key( $token );
+					$key                  = \VektorInc\AiConnectorCore\Media\UploadToken::vk_ai_connector_core_get_upload_token_key( $token );
 					$record               = get_transient( $key );
 					$record['expires_at'] = time() - 1;
 					set_transient( $key, $record, 600 );
@@ -248,7 +248,7 @@ class UploadEndpointTest extends WP_UnitTestCase {
 					$filter = static function () {
 						return 10;
 					};
-					add_filter( 'vk_ai_connect_max_image_bytes', $filter );
+					add_filter( 'vk_ai_connector_core_max_image_bytes', $filter );
 					break;
 				case 'empty_body':
 					$body = '';
@@ -263,18 +263,18 @@ class UploadEndpointTest extends WP_UnitTestCase {
 			$this->assertSame( $case['expected'], $actual, $case['test_condition_name'] );
 
 			if ( $filter ) {
-				remove_filter( 'vk_ai_connect_max_image_bytes', $filter );
+				remove_filter( 'vk_ai_connector_core_max_image_bytes', $filter );
 			}
 		}
 	}
 
 	/**
-	 * 関数 vk_ai_connect_find_upload_token() のテスト.
+	 * 関数 \VektorInc\AiConnectorCore\Media\UploadToken::vk_ai_connector_core_find_upload_token() のテスト.
 	 *
 	 * @return void
 	 */
-	public function test_vk_ai_connect_find_upload_token() {
-		$token = vk_ai_connect_create_upload_token( 1, array( 'filename' => 'a.png' ) );
+	public function test_vk_ai_connector_core_find_upload_token() {
+		$token = \VektorInc\AiConnectorCore\Media\UploadToken::vk_ai_connector_core_create_upload_token( 1, array( 'filename' => 'a.png' ) );
 
 		// テストの配列.
 		$test_cases = array(
@@ -286,12 +286,12 @@ class UploadEndpointTest extends WP_UnitTestCase {
 			array(
 				'test_condition_name' => '形式が違う文字列 => エラー',
 				'token'               => 'abc',
-				'expected'            => 'vk_ai_connect_invalid_upload_token',
+				'expected'            => 'vk_ai_connector_core_invalid_upload_token',
 			),
 			array(
 				'test_condition_name' => '使用済みにしたあと => エラー',
 				'token'               => 'consumed',
-				'expected'            => 'vk_ai_connect_invalid_upload_token',
+				'expected'            => 'vk_ai_connector_core_invalid_upload_token',
 			),
 		);
 
@@ -299,16 +299,16 @@ class UploadEndpointTest extends WP_UnitTestCase {
 			$target = $case['token'];
 			if ( 'consumed' === $target ) {
 				$target = $token;
-				$this->assertTrue( vk_ai_connect_consume_upload_token( $token ), '1 回目の使用済み化 => 成功' );
-				$this->assertFalse( vk_ai_connect_consume_upload_token( $token ), '2 回目の使用済み化 => 失敗' );
+				$this->assertTrue( \VektorInc\AiConnectorCore\Media\UploadToken::vk_ai_connector_core_consume_upload_token( $token ), '1 回目の使用済み化 => 成功' );
+				$this->assertFalse( \VektorInc\AiConnectorCore\Media\UploadToken::vk_ai_connector_core_consume_upload_token( $token ), '2 回目の使用済み化 => 失敗' );
 			}
-			$result = vk_ai_connect_find_upload_token( $target );
+			$result = \VektorInc\AiConnectorCore\Media\UploadToken::vk_ai_connector_core_find_upload_token( $target );
 			$this->assertSame( $case['expected'], $this->error_code( $result ), $case['test_condition_name'] );
 		}
 
 		// 保存されているのはハッシュで、トークンそのものではない.
-		$another = vk_ai_connect_create_upload_token( 1, array( 'filename' => 'a.png' ) );
-		$record  = get_transient( vk_ai_connect_get_upload_token_key( $another ) );
+		$another = \VektorInc\AiConnectorCore\Media\UploadToken::vk_ai_connector_core_create_upload_token( 1, array( 'filename' => 'a.png' ) );
+		$record  = get_transient( \VektorInc\AiConnectorCore\Media\UploadToken::vk_ai_connector_core_get_upload_token_key( $another ) );
 		$this->assertNotSame( $another, $record['hash'], 'トークンそのものは保存しない' );
 		$this->assertSame( hash( 'sha256', $another ), $record['hash'], 'ハッシュを保存する' );
 	}

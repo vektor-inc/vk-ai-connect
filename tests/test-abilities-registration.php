@@ -2,7 +2,7 @@
 /**
  * 道具（Ability）の登録内容のテスト.
  *
- * @package vk-ai-connect
+ * @package vk-ai-connector-core
  */
 
 /**
@@ -10,63 +10,63 @@
  */
 class AbilitiesRegistrationTest extends WP_UnitTestCase {
 
-	use VK_AI_Connect_Ability_Test_Helpers;
+	use VK_AI_Connector_Core_Ability_Test_Helpers;
 
 	/**
 	 * 道具の登録内容のテスト.
 	 *
 	 * @return void
 	 */
-	public function test_vk_ai_connect_register_ability() {
+	public function test_vk_ai_connector_core_register_ability() {
 		// テストの配列.
 		$test_cases = array(
 			array(
 				'test_condition_name' => 'list-post-types => 読み取り専用',
-				'name'                => 'vk-ai-connect/list-post-types',
+				'name'                => 'vk-ai-connector-core/list-post-types',
 				'readonly'            => true,
 				'destructive'         => false,
 			),
 			array(
 				'test_condition_name' => 'get-post => 読み取り専用',
-				'name'                => 'vk-ai-connect/get-post',
+				'name'                => 'vk-ai-connector-core/get-post',
 				'readonly'            => true,
 				'destructive'         => false,
 			),
 			array(
 				'test_condition_name' => 'create-draft => 書き込み・破壊的ではない',
-				'name'                => 'vk-ai-connect/create-draft',
+				'name'                => 'vk-ai-connector-core/create-draft',
 				'readonly'            => false,
 				'destructive'         => false,
 			),
 			array(
 				'test_condition_name' => 'update-post => 書き込み・破壊的',
-				'name'                => 'vk-ai-connect/update-post',
+				'name'                => 'vk-ai-connector-core/update-post',
 				'readonly'            => false,
 				'destructive'         => true,
 			),
 			array(
 				'test_condition_name' => 'publish-post => 書き込み・破壊的',
-				'name'                => 'vk-ai-connect/publish-post',
+				'name'                => 'vk-ai-connector-core/publish-post',
 				'readonly'            => false,
 				'destructive'         => true,
 				'idempotent'          => true,
 			),
 			array(
 				'test_condition_name' => 'trash-post => 書き込み・破壊的・繰り返すと結果が変わる',
-				'name'                => 'vk-ai-connect/trash-post',
+				'name'                => 'vk-ai-connector-core/trash-post',
 				'readonly'            => false,
 				'destructive'         => true,
 				'idempotent'          => false,
 			),
 			array(
 				'test_condition_name' => 'upload-media => 書き込み・破壊的ではない',
-				'name'                => 'vk-ai-connect/upload-media',
+				'name'                => 'vk-ai-connector-core/upload-media',
 				'readonly'            => false,
 				'destructive'         => false,
 			),
 			array(
 				'test_condition_name' => 'request-media-upload => 書き込み・破壊的ではない',
-				'name'                => 'vk-ai-connect/request-media-upload',
+				'name'                => 'vk-ai-connector-core/request-media-upload',
 				'readonly'            => false,
 				'destructive'         => false,
 			),
@@ -99,22 +99,22 @@ class AbilitiesRegistrationTest extends WP_UnitTestCase {
 		$test_cases = array(
 			array(
 				'test_condition_name' => 'update-post => 指定しない項目は変わらない',
-				'name'                => 'vk-ai-connect/update-post',
+				'name'                => 'vk-ai-connector-core/update-post',
 				'expected_text'       => 'Fields you omit are left unchanged.',
 			),
 			array(
 				'test_condition_name' => 'update-post => 状態は変わらない',
-				'name'                => 'vk-ai-connect/update-post',
+				'name'                => 'vk-ai-connector-core/update-post',
 				'expected_text'       => 'The post status does not change',
 			),
 			array(
 				'test_condition_name' => 'upload-media => サイズ上限を明記',
-				'name'                => 'vk-ai-connect/upload-media',
-				'expected_text'       => size_format( vk_ai_connect_get_max_image_bytes( 'inline' ), 1 ),
+				'name'                => 'vk-ai-connector-core/upload-media',
+				'expected_text'       => size_format( \VektorInc\AiConnectorCore\Media\ImageUpload::vk_ai_connector_core_get_max_image_bytes( 'inline' ), 1 ),
 			),
 			array(
 				'test_condition_name' => 'create-draft => 公開しない',
-				'name'                => 'vk-ai-connect/create-draft',
+				'name'                => 'vk-ai-connector-core/create-draft',
 				'expected_text'       => 'never publishes',
 			),
 		);
@@ -136,10 +136,10 @@ class AbilitiesRegistrationTest extends WP_UnitTestCase {
 
 		// 他人の記事を、別の投稿者が書き換えようとする（権限チェックの段階）.
 		$this->login_as( 'author' );
-		$expected_permission = vk_ai_connect_post_not_editable_error( $post_id )->get_error_message();
+		$expected_permission = \VektorInc\AiConnectorCore\Content\PostFields::vk_ai_connector_core_post_not_editable_error( $post_id )->get_error_message();
 		$permission          = \WP\MCP\Abilities\ExecuteAbilityAbility::check_permission(
 			array(
-				'ability_name' => 'vk-ai-connect/update-post',
+				'ability_name' => 'vk-ai-connector-core/update-post',
 				'parameters'   => array(
 					'id'    => $post_id,
 					'title' => 'x',
@@ -151,7 +151,7 @@ class AbilitiesRegistrationTest extends WP_UnitTestCase {
 		wp_set_current_user( $author_id );
 		$executed = \WP\MCP\Abilities\ExecuteAbilityAbility::execute(
 			array(
-				'ability_name' => 'vk-ai-connect/update-post',
+				'ability_name' => 'vk-ai-connector-core/update-post',
 				'parameters'   => array(
 					'id'    => $post_id,
 					'terms' => array( 'category' => array( 99999999 ) ),

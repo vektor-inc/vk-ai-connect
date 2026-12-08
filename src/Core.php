@@ -1,0 +1,90 @@
+<?php
+/**
+ * ライブラリの起動入口。
+ *
+ * @package vk-ai-connector-core
+ */
+
+namespace VektorInc\AiConnectorCore;
+
+/**
+ * 共有ライブラリの公開入口。
+ *
+ * @api
+ */
+class Core {
+	/**
+	 * キャッシュ用の版。
+	 *
+	 * @var string
+	 */
+	public const VERSION = '0.0.1';
+
+	/**
+	 * フックを登録したか。
+	 *
+	 * @var bool
+	 */
+	private static $initialized = false;
+
+	/**
+	 * 必要なフックを一度だけ登録する。
+	 *
+	 * 公開拡張点は vk_ai_connector_core_ で始まるフィルターと Ability カテゴリ。
+	 *
+	 * @api
+	 * @return void
+	 */
+	public static function init() {
+		if ( self::$initialized ) {
+			return;
+		}
+		self::$initialized = true;
+
+		add_action( 'plugins_loaded', array( Mcp\McpAdapter::class, 'vk_ai_connector_core_load_mcp_adapter' ) );
+		add_action( 'plugins_loaded', array( OAuth\OauthBootstrap::class, 'vk_ai_connector_core_boot_oauth' ), 11 );
+		add_filter( 'wpmedia_mcp_oauth_trusted_publishers', array( OAuth\OauthBootstrap::class, 'vk_ai_connector_core_add_trusted_publishers' ) );
+		add_action( 'template_redirect', array( OAuth\OauthBootstrap::class, 'vk_ai_connector_core_block_oauth_when_unavailable' ), 5 );
+		add_filter( 'redirect_canonical', array( OAuth\OauthBootstrap::class, 'vk_ai_connector_core_skip_oauth_canonical_redirect' ), 10, 2 );
+		add_filter( 'rest_request_after_callbacks', array( OAuth\OauthConnections::class, 'vk_ai_connector_core_record_connection_usage' ), 10, 3 );
+		add_action( 'init', array( OAuth\OauthConsentText::class, 'vk_ai_connector_core_load_textdomain' ) );
+		add_filter( 'gettext', array( OAuth\OauthConsentText::class, 'vk_ai_connector_core_filter_oauth_text' ), 10, 3 );
+		add_action( 'init', array( OAuth\OauthDiscovery::class, 'vk_ai_connector_core_add_openid_configuration_rewrite_rule' ) );
+		add_action( 'init', array( OAuth\OauthDiscovery::class, 'vk_ai_connector_core_maybe_flush_openid_rewrite_rules' ), 20 );
+		add_action( 'admin_menu', array( OAuth\OauthConnectionsPage::class, 'vk_ai_connector_core_register_connections_page' ) );
+		add_action( 'admin_enqueue_scripts', array( OAuth\OauthConnectionsPage::class, 'vk_ai_connector_core_enqueue_connections_assets' ) );
+		add_filter( 'plugin_action_links_' . plugin_basename( self::root_path() . 'vk-ai-connect.php' ), array( OAuth\OauthConnectionsPage::class, 'vk_ai_connector_core_add_plugin_action_link' ) );
+		add_action( 'admin_post_vk_ai_connector_core_revoke_connection', array( OAuth\OauthConnectionsPage::class, 'vk_ai_connector_core_handle_revoke_connection' ) );
+		add_action( 'admin_post_vk_ai_connector_core_revoke_own_connections', array( OAuth\OauthConnectionsPage::class, 'vk_ai_connector_core_handle_revoke_own_connections' ) );
+		add_action( 'wp_abilities_api_categories_init', array( Mcp\AbilityCategory::class, 'vk_ai_connector_core_register_ability_category' ) );
+		add_action( 'wp_abilities_api_init', array( Mcp\SiteInfoAbility::class, 'vk_ai_connector_core_register_site_info_ability' ) );
+		add_action( 'wp_abilities_api_init', array( Content\PostTypes::class, 'vk_ai_connector_core_register_list_post_types_ability' ) );
+		add_action( 'wp_abilities_api_init', array( Content\PostAbilities::class, 'vk_ai_connector_core_register_post_abilities' ) );
+		add_action( 'wp_abilities_api_init', array( Media\ImageUpload::class, 'vk_ai_connector_core_register_upload_media_ability' ) );
+		add_action( 'wp_abilities_api_init', array( Media\UploadToken::class, 'vk_ai_connector_core_register_request_media_upload_ability' ) );
+		add_action( 'rest_api_init', array( Media\UploadEndpoint::class, 'vk_ai_connector_core_register_upload_route' ) );
+		add_action( 'rest_api_init', array( Diagnostics\DiagnosticsRest::class, 'vk_ai_connector_core_register_diagnostics_route' ) );
+		add_action( 'admin_enqueue_scripts', array( Diagnostics\DiagnosticsSection::class, 'vk_ai_connector_core_enqueue_diagnostics_assets' ) );
+	}
+
+	/**
+	 * 同梱された Core のルートディレクトリを返す。
+	 *
+	 * @api
+	 * @return string 絶対パス。
+	 */
+	public static function root_path() {
+		return dirname( __DIR__ ) . '/';
+	}
+
+	/**
+	 * 同梱されたアセットの URL を返す。
+	 *
+	 * @api
+	 * @param string $path ルートからの相対パス.
+	 * @return string URL。
+	 */
+	public static function asset_url( $path ) {
+		return plugins_url( $path, self::root_path() . 'vk-ai-connect.php' );
+	}
+}

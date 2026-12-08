@@ -2,7 +2,7 @@
 /**
  * ファイル inc/core/plugin-info.php のテスト.
  *
- * @package vk-ai-connect
+ * @package vk-ai-connector-core
  */
 
 /**
@@ -11,13 +11,13 @@
 class PluginInfoTest extends WP_UnitTestCase {
 
 	/**
-	 * 関数 vk_ai_connect_get_version() のテスト.
+	 * 関数 \VektorInc\AiConnectorCore\Core\PluginInfo::vk_ai_connector_core_get_version() のテスト.
 	 *
 	 * @return void
 	 */
-	public function test_vk_ai_connect_get_version() {
+	public function test_vk_ai_connector_core_get_version() {
 		// プラグインヘッダーのバージョンを取得.
-		$header = get_file_data( VK_AI_CONNECT_PATH . 'vk-ai-connect.php', array( 'Version' => 'Version' ) );
+		$header = get_file_data( \VektorInc\AiConnectorCore\Core::root_path() . 'vk-ai-connect.php', array( 'Version' => 'Version' ) );
 
 		// テストの配列.
 		$test_cases = array(
@@ -32,16 +32,16 @@ class PluginInfoTest extends WP_UnitTestCase {
 		);
 
 		foreach ( $test_cases as $case ) {
-			$this->assertSame( $case['expected'], vk_ai_connect_get_version(), $case['test_condition_name'] );
+			$this->assertSame( $case['expected'], \VektorInc\AiConnectorCore\Core\PluginInfo::vk_ai_connector_core_get_version(), $case['test_condition_name'] );
 		}
 	}
 
 	/**
-	 * 関数 vk_ai_connect_is_loaded() のテスト.
+	 * 関数 \VektorInc\AiConnectorCore\Core\PluginInfo::vk_ai_connector_core_is_loaded() のテスト.
 	 *
 	 * @return void
 	 */
-	public function test_vk_ai_connect_is_loaded() {
+	public function test_vk_ai_connector_core_is_loaded() {
 		// テストの配列.
 		$test_cases = array(
 			array(
@@ -51,7 +51,7 @@ class PluginInfoTest extends WP_UnitTestCase {
 		);
 
 		foreach ( $test_cases as $case ) {
-			$actual = vk_ai_connect_is_loaded();
+			$actual = \VektorInc\AiConnectorCore\Core\PluginInfo::vk_ai_connector_core_is_loaded();
 			$this->assertSame( $case['expected'], $actual, $case['test_condition_name'] );
 		}
 	}

@@ -39,7 +39,7 @@ AI（Claude Code・Claude のアプリ・Codex）が、このサイトにつな�
 
 ### 起動
 
-- `inc/oauth/` に処理をまとめる。`vk-ai-connect.php` には `require` だけを書く
+- `src/OAuth/` に処理をまとめる。`vk-ai-connect.php` は Jetpack Autoloader を読み込み、`Core::init()` だけを呼ぶ
 - MCP Adapter の読み込み（`plugins_loaded` の優先度 10）より後の優先度 11 で、ライブラリを起動する
 
 ### 信頼する AI の発行元
@@ -52,8 +52,8 @@ AI（Claude Code・Claude のアプリ・Codex）が、このサイトにつな�
 
 ### OpenID Connect 用の発見用の文書の URL
 
-- `inc/oauth/oauth-discovery.php` が、書き換えルール `^\.well-known/openid-configuration$` を足し、ライブラリが `/.well-known/oauth-authorization-server` を返すときと同じクエリ変数（`mcp_oauth_discovery=authorization-server`）に向ける。文書そのものはライブラリが返すため、このプラグインでは組み立てない（二重に持たない）
-- 既に有効化済みのサイトでは、ライブラリは自分のルールが無いときしか書き換えルールを保存し直さない。そこでこのプラグインが、自分のルールの版の番号（オプション `vk_ai_connect_oauth_openid_rewrite_version`）と、保存済みのルールの一覧にあるかを `init` の優先度 20 で確かめ、足りなければ 1 回だけ保存し直す。ライブラリと同じく、「基本」のパーマリンクでは版の番号だけで判断する
+- `src/OAuth/OauthDiscovery.php` が、書き換えルール `^\.well-known/openid-configuration$` を足し、ライブラリが `/.well-known/oauth-authorization-server` を返すときと同じクエリ変数（`mcp_oauth_discovery=authorization-server`）に向ける。文書そのものはライブラリが返すため、このプラグインでは組み立てない（二重に持たない）
+- 既に有効化済みのサイトでは、ライブラリは自分のルールが無いときしか書き換えルールを保存し直さない。そこでこのプラグインが、自分のルールの版の番号（オプション `vk_ai_connector_core_oauth_openid_rewrite_version`）と、保存済みのルールの一覧にあるかを `init` の優先度 20 で確かめ、足りなければ 1 回だけ保存し直す。ライブラリと同じく、「基本」のパーマリンクでは版の番号だけで判断する
 
 ### 末尾のスラッシュの転送
 
@@ -61,7 +61,7 @@ AI（Claude Code・Claude のアプリ・Codex）が、このサイトにつな�
 
 ### 許可画面
 
-- 画面はライブラリの既定のまま使い、文言だけを翻訳のフィルター（テキストドメイン `mcp-oauth`）で、このプラグインの文言（テキストドメイン `vk-ai-connect`）に差し替える。文言の原文（msgid）は英語で、日本語訳は `languages/vk-ai-connect-ja.po`（`.mo` を同じ場所に置く）に持つ
+- 画面はライブラリの既定のまま使い、文言だけを翻訳のフィルター（テキストドメイン `mcp-oauth`）で、このプラグインの文言（テキストドメイン `vk-ai-connector-core`）に差し替える。文言の原文（msgid）は英語で、日本語訳は `languages/vk-ai-connector-core-ja.po`（`.mo` を同じ場所に置く）に持つ
 - 独自の許可画面は作らない。道具を増やしたときに、許可画面の直し忘れが起きやすく、保守の手間が増えるため
 - 説明文は 1 段落で、次を伝える。専門用語（MCP の道具・アプリケーションパスワードなど）は使わない
   - 許可を求めている AI の名前と、つなぐサイトの名前

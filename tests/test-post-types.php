@@ -2,7 +2,7 @@
 /**
  * ファイル inc/content/post-types.php のテスト.
  *
- * @package vk-ai-connect
+ * @package vk-ai-connector-core
  */
 
 /**
@@ -10,14 +10,14 @@
  */
 class PostTypesTest extends WP_UnitTestCase {
 
-	use VK_AI_Connect_Ability_Test_Helpers;
+	use VK_AI_Connector_Core_Ability_Test_Helpers;
 
 	/**
-	 * 関数 vk_ai_connect_get_allowed_post_types() のテスト.
+	 * 関数 \VektorInc\AiConnectorCore\Content\PostTypes::vk_ai_connector_core_get_allowed_post_types() のテスト.
 	 *
 	 * @return void
 	 */
-	public function test_vk_ai_connect_get_allowed_post_types() {
+	public function test_vk_ai_connector_core_get_allowed_post_types() {
 		// 本文エディターを使わない公開の投稿タイプを用意する.
 		register_post_type(
 			'vkac_noeditor',
@@ -76,17 +76,17 @@ class PostTypesTest extends WP_UnitTestCase {
 		);
 
 		foreach ( $test_cases as $case ) {
-			$this->assertSame( $case['expected'], vk_ai_connect_is_allowed_post_type( $case['post_type'] ), $case['test_condition_name'] );
+			$this->assertSame( $case['expected'], \VektorInc\AiConnectorCore\Content\PostTypes::vk_ai_connector_core_is_allowed_post_type( $case['post_type'] ), $case['test_condition_name'] );
 		}
 
 		// フィルターで対象を絞れる.
 		add_filter(
-			'vk_ai_connect_allowed_post_types',
+			'vk_ai_connector_core_allowed_post_types',
 			static function () {
 				return array( 'page', 'not_exists' );
 			}
 		);
-		$this->assertSame( array( 'page' ), vk_ai_connect_get_allowed_post_types(), 'フィルターで page だけに絞る => page のみ（実在しないものは除く）' );
+		$this->assertSame( array( 'page' ), \VektorInc\AiConnectorCore\Content\PostTypes::vk_ai_connector_core_get_allowed_post_types(), 'フィルターで page だけに絞る => page のみ（実在しないものは除く）' );
 
 		unregister_post_type( 'vkac_noeditor' );
 		unregister_post_type( 'vkac_norest' );
@@ -97,7 +97,7 @@ class PostTypesTest extends WP_UnitTestCase {
 	 *
 	 * @return void
 	 */
-	public function test_vk_ai_connect_list_post_types() {
+	public function test_vk_ai_connector_core_list_post_types() {
 		$term_ids = self::factory()->category->create_many( 3 );
 
 		// テストの配列.
@@ -118,13 +118,13 @@ class PostTypesTest extends WP_UnitTestCase {
 				'test_condition_name' => '購読者 => 何も作れないのでエラー',
 				'role'                => 'subscriber',
 				'input'               => array(),
-				'expected_types'      => 'vk_ai_connect_forbidden',
+				'expected_types'      => 'vk_ai_connector_core_forbidden',
 			),
 		);
 
 		foreach ( $test_cases as $case ) {
 			$this->login_as( $case['role'] );
-			$result = $this->run_ability( 'vk-ai-connect/list-post-types', $case['input'] );
+			$result = $this->run_ability( 'vk-ai-connector-core/list-post-types', $case['input'] );
 
 			if ( is_string( $case['expected_types'] ) ) {
 				$this->assertSame( $case['expected_types'], $this->error_code( $result ), $case['test_condition_name'] );
@@ -135,7 +135,7 @@ class PostTypesTest extends WP_UnitTestCase {
 
 		// 分類の項目が上限を超える場合は打ち切って知らせる.
 		$this->login_as( 'author' );
-		$limited       = $this->run_ability( 'vk-ai-connect/list-post-types', array( 'max_terms_per_taxonomy' => 2 ) );
+		$limited       = $this->run_ability( 'vk-ai-connector-core/list-post-types', array( 'max_terms_per_taxonomy' => 2 ) );
 		$category_info = null;
 		foreach ( $limited['post_types'][0]['taxonomies'] as $taxonomy ) {
 			if ( 'category' === $taxonomy['name'] ) {

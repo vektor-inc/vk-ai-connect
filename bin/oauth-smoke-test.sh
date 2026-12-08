@@ -7,7 +7,7 @@
 # 使い方: bin/oauth-smoke-test.sh [サイトの URL] [管理者のユーザー名]
 #   既定は wp-env の http://localhost:8888 / admin。ポートを変えているときは第 1 引数で渡す.
 #   管理者のパスワードは、引数では受け取らない（プロセス一覧に出るため）。
-#   環境変数 VK_AI_CONNECT_ADMIN_PASSWORD に入れるか、聞かれたときに入力する（入力は画面に出ない）.
+#   環境変数 VK_AI_CONNECTOR_CORE_ADMIN_PASSWORD に入れるか、聞かれたときに入力する（入力は画面に出ない）.
 #   Codex の発行元で試すときは、CLIENT_ID=https://chatgpt.com/oauth/codex/client.json CLIENT_NAME=Codex を付ける.
 # 前提: wp-env が起動していて、パーマリンクが「投稿名」の形になっていること（/oauth/* に必須）。
 #       サイトから claude.ai（Codex は chatgpt.com）へ通信できること（AI の説明書を取りに行くため）.
@@ -21,13 +21,13 @@ umask 077
 
 SITE="${1:-http://localhost:8888}"
 USER_LOGIN="${2:-admin}"
-if [ -n "${VK_AI_CONNECT_ADMIN_PASSWORD:-}" ]; then
-	USER_PASS="$VK_AI_CONNECT_ADMIN_PASSWORD"
+if [ -n "${VK_AI_CONNECTOR_CORE_ADMIN_PASSWORD:-}" ]; then
+	USER_PASS="$VK_AI_CONNECTOR_CORE_ADMIN_PASSWORD"
 elif [ -t 0 ]; then
 	read -r -s -p "管理者（${USER_LOGIN}）のパスワード: " USER_PASS
 	echo
 else
-	echo "管理者のパスワードを、環境変数 VK_AI_CONNECT_ADMIN_PASSWORD で渡してください。" >&2
+	echo "管理者のパスワードを、環境変数 VK_AI_CONNECTOR_CORE_ADMIN_PASSWORD で渡してください。" >&2
 	exit 1
 fi
 # 既定は Claude Code の client_id。戻り先は http://localhost の任意のポート（ポート番号は無視される）.
@@ -35,7 +35,7 @@ CLIENT_ID="${CLIENT_ID:-https://claude.ai/oauth/claude-code-client-metadata}"
 CLIENT_NAME="${CLIENT_NAME:-Claude Code}"
 REDIRECT_URI="http://localhost:54321/callback"
 ENDPOINT="${SITE}/wp-json/mcp/mcp-oauth-server"
-PAGE_URL="${SITE}/wp-admin/users.php?page=vk-ai-connect-connections"
+PAGE_URL="${SITE}/wp-admin/users.php?page=vk-ai-connector-core-connections"
 JAR="$(mktemp)"
 cleanup() { rm -f "$JAR"; }
 trap cleanup EXIT
@@ -202,7 +202,7 @@ mcp '{"jsonrpc":"2.0","method":"notifications/initialized"}' "$SESSION" > /dev/n
 TOOLS="$(mcp '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' "$SESSION")"
 grep -q 'mcp-adapter-execute-ability' <<< "$TOOLS"
 check "tools/list で道具の一覧が返る" $?
-CALL="$(mcp '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"mcp-adapter-execute-ability","arguments":{"ability_name":"vk-ai-connect/get-site-info","parameters":{}}}}' "$SESSION")"
+CALL="$(mcp '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"mcp-adapter-execute-ability","arguments":{"ability_name":"vk-ai-connector-core/get-site-info","parameters":{}}}}' "$SESSION")"
 grep -q 'wp_version\|WordPress' <<< "$CALL"
 RESULT=$?
 check "道具（get-site-info）を実行できる" $RESULT
@@ -218,7 +218,7 @@ check "トークンから、今回の接続（app_pass_id）とユーザー（su
 
 # 画面の切断フォームを 1 件ずつの行にする。
 list_forms() {
-	curl -s -b "$JAR" "$PAGE_URL" | tr '\n' ' ' | sed 's#</form>#</form>\n#g' | grep 'vk-ai-connect-revoke-form'
+	curl -s -b "$JAR" "$PAGE_URL" | tr '\n' ' ' | sed 's#</form>#</form>\n#g' | grep 'vk-ai-connector-core-revoke-form'
 }
 FORMS="$(list_forms)"
 BEFORE_COUNT="$(grep -c . <<< "$FORMS")"
@@ -234,14 +234,14 @@ check "窓口を使った接続は、最後に使った日時が記録されて�
 
 NONCE="$(grep -o 'name="_wpnonce" value="[^"]*"' <<< "$MINE" | head -1 | sed 's/.*value="//;s/"$//')"
 # nonce が無い切断は断られる.
-CODE_NO_NONCE="$(curl -s -o /dev/null -w '%{http_code}' -b "$JAR" -X POST "${SITE}/wp-admin/admin-post.php" -d 'action=vk_ai_connect_revoke_connection' -d "uuid=${APP_PASS_ID}" -d "user_id=${SUB}")"
+CODE_NO_NONCE="$(curl -s -o /dev/null -w '%{http_code}' -b "$JAR" -X POST "${SITE}/wp-admin/admin-post.php" -d 'action=vk_ai_connector_core_revoke_connection' -d "uuid=${APP_PASS_ID}" -d "user_id=${SUB}")"
 [ "$CODE_NO_NONCE" = "403" ]
 check "nonce が無い切断は 403 で断られる（HTTP ${CODE_NO_NONCE}）" $?
 {
 	cfg url "${SITE}/wp-admin/admin-post.php"
 	cfg data-urlencode "uuid=${APP_PASS_ID}"
 	cfg data-urlencode "_wpnonce=${NONCE}"
-} | curl --config - -s -o /dev/null -b "$JAR" -X POST -d 'action=vk_ai_connect_revoke_connection' -d "user_id=${SUB}"
+} | curl --config - -s -o /dev/null -b "$JAR" -X POST -d 'action=vk_ai_connector_core_revoke_connection' -d "user_id=${SUB}"
 
 # 今回の接続だけが消え、ほかの接続は残る.
 FORMS_AFTER="$(list_forms)"

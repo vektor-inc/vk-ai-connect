@@ -4,20 +4,22 @@ Claude や Codex などの AI から WordPress サイトの記事を直接編集
 
 ## ディレクトリ構成
 
-- `vk-ai-connect.php`: プラグイン本体。定数定義と `inc/` のファイルの `require` だけを書く。処理は書かない
-- `inc/<機能名>/`: 処理の本体。機能ごとにディレクトリを分ける（例: `inc/core/plugin-info.php`）
-- `assets/`: 管理画面の CSS・JavaScript（「ユーザー > AI との接続」画面用）
-- `languages/`: 翻訳ファイル（日本語。`.po` を直したら `msgfmt` で `.mo` も作り直す）
-- `bin/`: 手元の確認用スクリプト（`oauth-smoke-test.sh`）
-- `tests/`: PHPUnit テスト（`bootstrap.php` と `test-*.php`）
+- `vk-ai-connect.php`: 開発用の薄いプラグイン起動ファイル。Jetpack Autoloader を読み込み、`Core::init()` を呼ぶ
+- `src/Core.php`: 公開の起動入口。フックは一度だけ登録する
+- `src/<機能名>/`: PSR-4 クラスの本体（Mcp、OAuth、Content、Media、Diagnostics）
+- `assets/`: 管理画面の CSS・JavaScript
+- `languages/`: Core 自身が読み込む `vk-ai-connector-core-<locale>.mo`
+- `tests/fixtures/plugins/`: 同時有効化の確認用プラグイン 2 つ
+- `tests/`: PHPUnit テスト
 
 ## コマンド
 
-- `npm install`: 依存を入れる
-- `npm run wp-env -- start`（または `npm start`）: wp-env を起動する
-- `npm run phpunit`: PHPUnit を実行する（テスト用の `tests-cli` コンテナで実行される。`cli` に変えないこと）
-- `npm run lint`: phpcs で検査する
-- `npm run format`: phpcbf で自動整形する
+- `composer install`: Jetpack Autoloader と依存を入れる
+- `npm install`: wp-env などを入れる
+- `npm run wp-env -- start`: wp-env を起動する
+- `npm run phpunit`: PHPUnit をテスト用 `tests-cli` で実行する
+- `composer lint`: PHPCS で検査する
+- `composer format`: PHPCBF で整形する
 
 ## wp-env のポート
 

@@ -5,13 +5,13 @@
 ( function () {
 	'use strict';
 
-	var data = window.vkAiConnectDiagnostics;
-	var runButton = document.getElementById( 'vk-ai-connect-diagnose-run' );
-	var summary = document.getElementById( 'vk-ai-connect-diagnose-summary' );
-	var list = document.getElementById( 'vk-ai-connect-diagnose-list' );
-	var lastRun = document.getElementById( 'vk-ai-connect-diagnose-last' );
-	var copyRow = document.getElementById( 'vk-ai-connect-diagnose-copy-row' );
-	var copyField = document.getElementById( 'vk-ai-connect-diagnose-copy' );
+	var data = window.vkAiConnectorCoreDiagnostics;
+	var runButton = document.getElementById( 'vk-ai-connector-core-diagnose-run' );
+	var summary = document.getElementById( 'vk-ai-connector-core-diagnose-summary' );
+	var list = document.getElementById( 'vk-ai-connector-core-diagnose-list' );
+	var lastRun = document.getElementById( 'vk-ai-connector-core-diagnose-last' );
+	var copyRow = document.getElementById( 'vk-ai-connector-core-diagnose-copy-row' );
+	var copyField = document.getElementById( 'vk-ai-connector-core-diagnose-copy' );
 	if ( ! data || ! runButton || ! summary || ! list ) {
 		return;
 	}
@@ -49,7 +49,7 @@
 
 	// 状態（アイコンと文字）を作る。アイコンは読み上げない。
 	function createState( status ) {
-		var state = createElement( 'span', 'vk-ai-connect-diagnose-state' );
+		var state = createElement( 'span', 'vk-ai-connector-core-diagnose-state' );
 		var icon = createElement( 'span', 'dashicons ' + icons[ status ] );
 		icon.setAttribute( 'aria-hidden', 'true' );
 		state.appendChild( icon );
@@ -62,17 +62,17 @@
 		list.textContent = '';
 		items.forEach( function ( item ) {
 			var status = item.status || 'checking';
-			var row = createElement( 'li', 'vk-ai-connect-diagnose-item is-' + status );
-			row.id = 'vk-ai-connect-diagnose-item-' + item.id;
-			var head = createElement( 'div', 'vk-ai-connect-diagnose-head' );
+			var row = createElement( 'li', 'vk-ai-connector-core-diagnose-item is-' + status );
+			row.id = 'vk-ai-connector-core-diagnose-item-' + item.id;
+			var head = createElement( 'div', 'vk-ai-connector-core-diagnose-head' );
 			head.appendChild( createState( status ) );
-			head.appendChild( createElement( 'span', 'vk-ai-connect-diagnose-title', item.title ) );
+			head.appendChild( createElement( 'span', 'vk-ai-connector-core-diagnose-title', item.title ) );
 			row.appendChild( head );
 
 			// 要確認の行だけ、何が起きているか → 次にやること を出す。
 			if ( 'warning' === status ) {
-				row.appendChild( createElement( 'p', 'vk-ai-connect-diagnose-problem', item.problem ) );
-				var action = createElement( 'p', 'vk-ai-connect-diagnose-action' );
+				row.appendChild( createElement( 'p', 'vk-ai-connector-core-diagnose-problem', item.problem ) );
+				var action = createElement( 'p', 'vk-ai-connector-core-diagnose-action' );
 				appendAction( action, item.action, item.link );
 				row.appendChild( action );
 			}
@@ -99,7 +99,7 @@
 					paragraph.appendChild( document.createTextNode( ' / ' ) );
 				}
 				var anchor = createElement( 'a', '', titles[ id ] );
-				anchor.href = '#vk-ai-connect-diagnose-item-' + id;
+				anchor.href = '#vk-ai-connector-core-diagnose-item-' + id;
 				paragraph.appendChild( anchor );
 			} );
 		}

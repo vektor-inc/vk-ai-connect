@@ -2,7 +2,7 @@
 /**
  * ファイル inc/media/image-upload.php のテスト.
  *
- * @package vk-ai-connect
+ * @package vk-ai-connector-core
  */
 
 /**
@@ -10,15 +10,15 @@
  */
 class ImageUploadTest extends WP_UnitTestCase {
 
-	use VK_AI_Connect_Ability_Test_Helpers;
+	use VK_AI_Connector_Core_Ability_Test_Helpers;
 
 	/**
-	 * 関数 vk_ai_connect_get_allowed_image_mime_types() のテスト.
+	 * 関数 \VektorInc\AiConnectorCore\Media\ImageUpload::vk_ai_connector_core_get_allowed_image_mime_types() のテスト.
 	 *
 	 * @return void
 	 */
-	public function test_vk_ai_connect_get_allowed_image_mime_types() {
-		$types = vk_ai_connect_get_allowed_image_mime_types();
+	public function test_vk_ai_connector_core_get_allowed_image_mime_types() {
+		$types = \VektorInc\AiConnectorCore\Media\ImageUpload::vk_ai_connector_core_get_allowed_image_mime_types();
 
 		// テストの配列.
 		$test_cases = array(
@@ -50,24 +50,24 @@ class ImageUploadTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * 関数 vk_ai_connect_get_max_image_bytes() のテスト.
+	 * 関数 \VektorInc\AiConnectorCore\Media\ImageUpload::vk_ai_connector_core_get_max_image_bytes() のテスト.
 	 *
 	 * @return void
 	 */
-	public function test_vk_ai_connect_get_max_image_bytes() {
+	public function test_vk_ai_connector_core_get_max_image_bytes() {
 		// テストの配列.
 		$test_cases = array(
 			array(
 				'test_condition_name' => 'base64 で直接送る場合 => 既定値とサーバー上限の小さいほう',
 				'method'              => 'inline',
 				'filter'              => null,
-				'expected'            => min( wp_max_upload_size(), VK_AI_CONNECT_INLINE_IMAGE_MAX_BYTES ),
+				'expected'            => min( wp_max_upload_size(), \VektorInc\AiConnectorCore\Media\ImageUpload::VK_AI_CONNECTOR_CORE_INLINE_IMAGE_MAX_BYTES ),
 			),
 			array(
 				'test_condition_name' => '手元から直接送る場合 => 既定値とサーバー上限の小さいほう',
 				'method'              => 'direct',
 				'filter'              => null,
-				'expected'            => min( wp_max_upload_size(), VK_AI_CONNECT_DIRECT_IMAGE_MAX_BYTES ),
+				'expected'            => min( wp_max_upload_size(), \VektorInc\AiConnectorCore\Media\ImageUpload::VK_AI_CONNECTOR_CORE_DIRECT_IMAGE_MAX_BYTES ),
 			),
 			array(
 				'test_condition_name' => 'フィルターで変更 => フィルターの値',
@@ -84,21 +84,21 @@ class ImageUploadTest extends WP_UnitTestCase {
 				$callback = static function () use ( $value ) {
 					return $value;
 				};
-				add_filter( 'vk_ai_connect_max_image_bytes', $callback );
+				add_filter( 'vk_ai_connector_core_max_image_bytes', $callback );
 			}
-			$this->assertSame( $case['expected'], vk_ai_connect_get_max_image_bytes( $case['method'] ), $case['test_condition_name'] );
+			$this->assertSame( $case['expected'], \VektorInc\AiConnectorCore\Media\ImageUpload::vk_ai_connector_core_get_max_image_bytes( $case['method'] ), $case['test_condition_name'] );
 			if ( $callback ) {
-				remove_filter( 'vk_ai_connect_max_image_bytes', $callback );
+				remove_filter( 'vk_ai_connector_core_max_image_bytes', $callback );
 			}
 		}
 	}
 
 	/**
-	 * 関数 vk_ai_connect_decode_base64_image() のテスト.
+	 * 関数 \VektorInc\AiConnectorCore\Media\ImageUpload::vk_ai_connector_core_decode_base64_image() のテスト.
 	 *
 	 * @return void
 	 */
-	public function test_vk_ai_connect_decode_base64_image() {
+	public function test_vk_ai_connector_core_decode_base64_image() {
 		$png = base64_decode( $this->png_base64() ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode -- テスト用の画像を用意する.
 
 		// テストの配列.
@@ -119,36 +119,36 @@ class ImageUploadTest extends WP_UnitTestCase {
 				'test_condition_name' => 'アルファベット外の文字 => invalid_base64',
 				'data'                => 'not*base64!!',
 				'max_bytes'           => 1000,
-				'expected'            => 'vk_ai_connect_invalid_base64',
+				'expected'            => 'vk_ai_connector_core_invalid_base64',
 			),
 			array(
 				'test_condition_name' => 'パディングが欠けている => invalid_base64',
 				'data'                => rtrim( $this->png_base64(), '=' ),
 				'max_bytes'           => 1000,
-				'expected'            => 'vk_ai_connect_invalid_base64',
+				'expected'            => 'vk_ai_connector_core_invalid_base64',
 			),
 			array(
 				'test_condition_name' => 'data: 接頭辞つき => invalid_base64',
 				'data'                => 'data:image/png;base64,' . $this->png_base64(),
 				'max_bytes'           => 1000,
-				'expected'            => 'vk_ai_connect_invalid_base64',
+				'expected'            => 'vk_ai_connector_core_invalid_base64',
 			),
 			array(
 				'test_condition_name' => '空 => invalid_base64',
 				'data'                => '',
 				'max_bytes'           => 1000,
-				'expected'            => 'vk_ai_connect_invalid_base64',
+				'expected'            => 'vk_ai_connector_core_invalid_base64',
 			),
 			array(
 				'test_condition_name' => '文字数が上限を超える => image_too_large',
 				'data'                => $this->png_base64(),
 				'max_bytes'           => 10,
-				'expected'            => 'vk_ai_connect_image_too_large',
+				'expected'            => 'vk_ai_connector_core_image_too_large',
 			),
 		);
 
 		foreach ( $test_cases as $case ) {
-			$result = vk_ai_connect_decode_base64_image( $case['data'], $case['max_bytes'] );
+			$result = \VektorInc\AiConnectorCore\Media\ImageUpload::vk_ai_connector_core_decode_base64_image( $case['data'], $case['max_bytes'] );
 			$actual = is_wp_error( $result ) ? $result->get_error_code() : $result;
 			$this->assertSame( $case['expected'], $actual, $case['test_condition_name'] );
 		}
@@ -159,7 +159,7 @@ class ImageUploadTest extends WP_UnitTestCase {
 	 *
 	 * @return void
 	 */
-	public function test_vk_ai_connect_upload_media() {
+	public function test_vk_ai_connector_core_upload_media() {
 		$svg = '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"><script>alert(1)</script></svg>';
 
 		// テストの配列.
@@ -194,7 +194,7 @@ class ImageUploadTest extends WP_UnitTestCase {
 					'data'     => 'not*base64!!',
 					'filename' => 'a.png',
 				),
-				'expected'            => 'vk_ai_connect_invalid_base64',
+				'expected'            => 'vk_ai_connector_core_invalid_base64',
 			),
 			array(
 				'test_condition_name' => 'SVG（拡張子も svg）=> 断る',
@@ -203,7 +203,7 @@ class ImageUploadTest extends WP_UnitTestCase {
 					'data'     => base64_encode( $svg ), // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- テスト用の入力を作る.
 					'filename' => 'evil.svg',
 				),
-				'expected'            => 'vk_ai_connect_unsupported_image',
+				'expected'            => 'vk_ai_connector_core_unsupported_image',
 			),
 			array(
 				'test_condition_name' => '拡張子だけ PNG の偽ファイル => 断る',
@@ -212,7 +212,7 @@ class ImageUploadTest extends WP_UnitTestCase {
 					'data'     => base64_encode( '<?php echo 1;' ), // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- テスト用の入力を作る.
 					'filename' => 'fake.png',
 				),
-				'expected'            => 'vk_ai_connect_unsupported_image',
+				'expected'            => 'vk_ai_connector_core_unsupported_image',
 			),
 			array(
 				'test_condition_name' => 'PNG の中身を .jpg と名乗る => 断る',
@@ -221,7 +221,7 @@ class ImageUploadTest extends WP_UnitTestCase {
 					'data'     => $this->png_base64(),
 					'filename' => 'wrong.jpg',
 				),
-				'expected'            => 'vk_ai_connect_image_type_mismatch',
+				'expected'            => 'vk_ai_connector_core_image_type_mismatch',
 			),
 			array(
 				'test_condition_name' => '寄稿者（アップロード権限なし）=> 断る',
@@ -230,7 +230,7 @@ class ImageUploadTest extends WP_UnitTestCase {
 					'data'     => $this->png_base64(),
 					'filename' => 'a.png',
 				),
-				'expected'            => 'vk_ai_connect_cannot_upload',
+				'expected'            => 'vk_ai_connector_core_cannot_upload',
 			),
 			array(
 				'test_condition_name' => '購読者 => 断る',
@@ -239,7 +239,7 @@ class ImageUploadTest extends WP_UnitTestCase {
 					'data'     => $this->png_base64(),
 					'filename' => 'a.png',
 				),
-				'expected'            => 'vk_ai_connect_cannot_upload',
+				'expected'            => 'vk_ai_connector_core_cannot_upload',
 			),
 			array(
 				'test_condition_name' => '編集できない記事に紐づける => 断る',
@@ -249,13 +249,13 @@ class ImageUploadTest extends WP_UnitTestCase {
 					'filename' => 'a.png',
 					'post_id'  => 99999999,
 				),
-				'expected'            => 'vk_ai_connect_post_not_editable',
+				'expected'            => 'vk_ai_connector_core_post_not_editable',
 			),
 		);
 
 		foreach ( $test_cases as $case ) {
 			$this->login_as( $case['role'] );
-			$result = $this->run_ability( 'vk-ai-connect/upload-media', $case['input'] );
+			$result = $this->run_ability( 'vk-ai-connector-core/upload-media', $case['input'] );
 			$this->assertSame( $case['expected'], $this->error_code( $result ), $case['test_condition_name'] );
 
 			if ( '' === $case['expected'] ) {
@@ -269,18 +269,18 @@ class ImageUploadTest extends WP_UnitTestCase {
 		// 上限を超えた場合は、元に戻したあとの大きさで断る.
 		$this->login_as( 'author' );
 		add_filter(
-			'vk_ai_connect_max_image_bytes',
+			'vk_ai_connector_core_max_image_bytes',
 			static function () {
 				return 60;
 			}
 		);
 		$too_large = $this->run_ability(
-			'vk-ai-connect/upload-media',
+			'vk-ai-connector-core/upload-media',
 			array(
 				'data'     => $this->png_base64(),
 				'filename' => 'big.png',
 			)
 		);
-		$this->assertSame( 'vk_ai_connect_image_too_large', $this->error_code( $too_large ), '上限を超える => 断る' );
+		$this->assertSame( 'vk_ai_connector_core_image_too_large', $this->error_code( $too_large ), '上限を超える => 断る' );
 	}
 }
