@@ -16,7 +16,7 @@ class McpAdapter {
 	/**
 	 * Composer の読み込み用ファイルのパスを返す.
 	 *
-	 * @return string vendor/autoload.php の絶対パス.
+	 * @return string vendor/autoload_packages.php の絶対パス.
 	 * @internal
 	 */
 	public static function vk_ai_connector_core_get_autoload_path() {
@@ -26,23 +26,24 @@ class McpAdapter {
 	/**
 	 * MCP Adapter を読み込んで窓口を開く.
 	 *
-	 * 読み込み用ファイル（vendor/autoload.php）が無い場合は致命的エラーにせず、窓口を開かずに false を返す.
+	 * ライブラリが未読込で、読み込み用ファイル（vendor/autoload_packages.php）も無い場合は false を返す.
 	 *
-	 * @param string $autoload_path 読み込む vendor/autoload.php のパス。空なら既定のパスを使う.
+	 * @param string $autoload_path 読み込む vendor/autoload_packages.php のパス。空なら既定のパスを使う.
 	 * @return bool 窓口を開く準備ができたら true。読み込めなかった場合は false.
 	 * @internal
 	 */
 	public static function vk_ai_connector_core_load_mcp_adapter( $autoload_path = '' ) {
-		// パスが未指定なら既定のパスを使う.
-		if ( '' === $autoload_path ) {
-			$autoload_path = self::vk_ai_connector_core_get_autoload_path();
+		// 他のプラグインが読み込んでいれば、そのライブラリを使う.
+		if ( ! class_exists( '\WP\MCP\Plugin' ) ) {
+			// 未読込の場合だけ、Core 自身の読み込み用ファイルを探す.
+			if ( '' === $autoload_path ) {
+				$autoload_path = self::vk_ai_connector_core_get_autoload_path();
+			}
+			if ( ! is_readable( $autoload_path ) ) {
+				return false;
+			}
+			require_once $autoload_path;
 		}
-
-		// 読み込み用ファイルが無ければ何もしない.
-		if ( ! is_readable( $autoload_path ) ) {
-			return false;
-		}
-		require_once $autoload_path;
 
 		// ライブラリ本体が使えない場合も何もしない.
 		if ( ! class_exists( '\WP\MCP\Plugin' ) ) {

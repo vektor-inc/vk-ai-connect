@@ -19,7 +19,7 @@ class McpTest extends WP_UnitTestCase {
 		// テストの配列.
 		$test_cases = array(
 			array(
-				'test_condition_name' => '既定の場合 => プラグイン直下の vendor/autoload.php',
+				'test_condition_name' => '既定の場合 => プラグイン直下の vendor/autoload_packages.php',
 				'expected'            => \VektorInc\AiConnectorCore\Core::root_path() . 'vendor/autoload_packages.php',
 			),
 		);
@@ -38,12 +38,12 @@ class McpTest extends WP_UnitTestCase {
 		// テストの配列.
 		$test_cases = array(
 			array(
-				'test_condition_name' => 'vendor/autoload.php が無い場合 => 致命的エラーにならず false',
-				'autoload_path'       => \VektorInc\AiConnectorCore\Core::root_path() . 'vendor/not-exists/autoload.php',
-				'expected'            => false,
+				'test_condition_name' => 'クラスが読み込める場合 => 存在しないパスでも true',
+				'autoload_path'       => \VektorInc\AiConnectorCore\Core::root_path() . 'vendor/not-exists/autoload_packages.php',
+				'expected'            => true,
 			),
 			array(
-				'test_condition_name' => 'vendor/autoload.php がある場合 => true',
+				'test_condition_name' => 'vendor/autoload_packages.php がある場合 => true',
 				'autoload_path'       => '',
 				'expected'            => true,
 			),
