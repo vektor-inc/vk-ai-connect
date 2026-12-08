@@ -669,24 +669,30 @@ class OauthConnectionsTest extends WP_UnitTestCase {
 		$old_request = $_REQUEST; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- テストのグローバル状態を退避する。
 		$this->make_die_and_redirect_throw();
 		try {
-			foreach ( array( 'administrator', 'author' ) as $role ) {
+			foreach ( array( 'administrator', 'editor' ) as $role ) {
 				wp_set_current_user( self::factory()->user->create( array( 'role' => $role ) ) );
 				foreach ( array( 'users.php', 'profile.php' ) as $page ) {
-					$pagenow      = $page;
-					$_GET['page'] = 'vk-ai-connector-core-connections';
-					try {
-						\VektorInc\AiConnectorCore\OAuth\OauthConnectionsPage::vk_ai_connector_core_redirect_legacy_page();
-						$this->fail( '転送される' );
-					} catch ( RuntimeException $e ) {
-						$this->assertSame( 'redirect:' . \VektorInc\AiConnectorCore\Core::get_connections_url(), $e->getMessage() );
+					foreach ( array( 'wp_admin_page_not_found', 'admin_page_access_denied' ) as $hook ) {
+						$pagenow      = $page;
+						$_GET['page'] = 'vk-ai-connector-core-connections';
+						try {
+							do_action( $hook );
+							$this->fail( '転送される: ' . $hook );
+						} catch ( RuntimeException $e ) {
+							$this->assertSame( 'redirect:' . \VektorInc\AiConnectorCore\Core::get_connections_url(), $e->getMessage() );
+						}
 					}
 				}
 			}
 			$pagenow = 'options-general.php';
-			\VektorInc\AiConnectorCore\OAuth\OauthConnectionsPage::vk_ai_connector_core_redirect_legacy_page();
+			foreach ( array( 'wp_admin_page_not_found', 'admin_page_access_denied' ) as $hook ) {
+				do_action( $hook );
+			}
 			$pagenow      = 'users.php';
 			$_GET['page'] = 'unrelated';
-			\VektorInc\AiConnectorCore\OAuth\OauthConnectionsPage::vk_ai_connector_core_redirect_legacy_page();
+			foreach ( array( 'wp_admin_page_not_found', 'admin_page_access_denied' ) as $hook ) {
+				do_action( $hook );
+			}
 			$_REQUEST['return_screen'] = 'user-edit';
 			$other_id                  = self::factory()->user->create( array( 'role' => 'author' ) );
 			$this->assertSame( \VektorInc\AiConnectorCore\Core::get_connections_url(), \VektorInc\AiConnectorCore\OAuth\OauthConnectionsPage::vk_ai_connector_core_get_return_url( $other_id ) );

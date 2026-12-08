@@ -52,7 +52,9 @@ class Core {
 		add_action( 'init', array( OAuth\OauthDiscovery::class, 'vk_ai_connector_core_add_openid_configuration_rewrite_rule' ) );
 		add_action( 'init', array( OAuth\OauthDiscovery::class, 'vk_ai_connector_core_maybe_flush_openid_rewrite_rules' ), 20 );
 		add_action( 'admin_menu', array( OAuth\OauthConnectionsPage::class, 'vk_ai_connector_core_register_connections_page' ) );
-		add_action( 'admin_init', array( OAuth\OauthConnectionsPage::class, 'vk_ai_connector_core_redirect_legacy_page' ) );
+		// WordPress が未登録ページを拒否する直前に、旧 URL だけを転送する.
+		add_action( 'wp_admin_page_not_found', array( OAuth\OauthConnectionsPage::class, 'vk_ai_connector_core_redirect_legacy_page' ) );
+		add_action( 'admin_page_access_denied', array( OAuth\OauthConnectionsPage::class, 'vk_ai_connector_core_redirect_legacy_page' ) );
 		add_action( 'show_user_profile', array( OAuth\OauthConnectionsPage::class, 'vk_ai_connector_core_render_profile_connections' ), 1 );
 		add_action( 'edit_user_profile', array( OAuth\OauthConnectionsPage::class, 'vk_ai_connector_core_render_profile_connections' ), 1 );
 		add_action( 'admin_enqueue_scripts', array( OAuth\OauthConnectionsPage::class, 'vk_ai_connector_core_enqueue_connections_assets' ) );
