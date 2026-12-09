@@ -117,9 +117,16 @@ class AiPermissionsTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'id="vk-ai-permissions-choices"', $output );
 		$this->assertSame( 2 + count( \VektorInc\AiConnectorCore\Permissions\AiPermissions::items() ), substr_count( $output, 'class="vk-ai-permissions-option"' ) );
 		$this->assertSame( 0, substr_count( $output, '<br><span class="description"' ) );
-		$this->assertLessThan( strpos( $output, 'id="vk-ai-permissions-choices"' ), strpos( $output, 'class="description vk-ai-permissions-overview"' ) );
+		$overview_position = strpos( $output, 'class="description vk-ai-permissions-overview"' );
+		$all_position      = strpos( $output, 'value="all"' );
+		$select_position   = strpos( $output, 'value="select"' );
+		$choices_position  = strpos( $output, 'id="vk-ai-permissions-choices"' );
+		$this->assertLessThan( $all_position, $overview_position );
+		$this->assertLessThan( $select_position, $all_position );
+		$this->assertLessThan( $choices_position, $select_position );
 		$this->assertStringNotContainsString( '<script', $output );
 	}
+
 	/**
 	 * 管理者は他人を保存でき、編集権限のない人は保存できない。
 	 *

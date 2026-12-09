@@ -205,7 +205,7 @@
 	margin-bottom: 0;
 }
 
-/* 欄全体の説明を個別の画像の補足文と区別する。 */
+/* 欄全体の説明を選択肢ごとの補足文と区別する。 */
 .vk-ai-permissions-overview {
-	margin: 24px 0;
+	margin: 0 0 24px;
 }
