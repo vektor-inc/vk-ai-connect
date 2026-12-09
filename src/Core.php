@@ -44,6 +44,7 @@ class Core {
 		add_action( 'plugins_loaded', array( Mcp\McpAdapter::class, 'vk_ai_connector_core_load_mcp_adapter' ) );
 		add_action( 'plugins_loaded', array( OAuth\OauthBootstrap::class, 'vk_ai_connector_core_boot_oauth' ), 11 );
 		add_filter( 'wpmedia_mcp_oauth_trusted_publishers', array( OAuth\OauthBootstrap::class, 'vk_ai_connector_core_add_trusted_publishers' ) );
+		add_filter( 'http_response', array( OAuth\OauthBootstrap::class, 'vk_ai_connector_core_accept_chatgpt_public_client' ), 10, 3 );
 		add_action( 'template_redirect', array( OAuth\OauthBootstrap::class, 'vk_ai_connector_core_block_oauth_when_unavailable' ), 5 );
 		add_filter( 'redirect_canonical', array( OAuth\OauthBootstrap::class, 'vk_ai_connector_core_skip_oauth_canonical_redirect' ), 10, 2 );
 		add_filter( 'rest_request_after_callbacks', array( OAuth\OauthConnections::class, 'vk_ai_connector_core_record_connection_usage' ), 10, 3 );

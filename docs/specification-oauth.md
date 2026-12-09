@@ -4,7 +4,7 @@ issue #4 で利用者の承認を得て確定した仕様です。以後はこ�
 
 ## 何ができるか
 
-AI（Claude Code・Claude のアプリ・Codex）が、このサイトにつなぐとき、利用者は次の操作だけで済みます。
+AI（Claude Code・Claude のアプリ・Codex・ChatGPT のアプリ）が、このサイトにつなぐとき、利用者は次の操作だけで済みます。
 
 1. AI の画面で、サイトの「AI に伝えるアドレス」を追加する
 2. ブラウザに WordPress のログイン画面が出るので、ログインする
@@ -22,7 +22,7 @@ AI（Claude Code・Claude のアプリ・Codex）が、このサイトにつな�
 
 ## ライブラリの動き（このプラグインが前提にしていること）
 
-- AI がサイトに自分を示す方式は CIMD（AI が自分の説明書の URL を `client_id` として示す方式）だけ。DCR（事前登録なしの登録）には対応しない。Claude Code・Claude のアプリ・Codex はいずれも CIMD でつながる
+- AI がサイトに自分を示す方式は CIMD（AI が自分の説明書の URL を `client_id` として示す方式）だけ。DCR（事前登録なしの登録）には対応しない。Claude Code・Claude のアプリ・Codex・ChatGPT のアプリはいずれも CIMD でつながる
 - 認可コードの横取りを防ぐ PKCE（S256）が必須。戻り先 URL は完全一致で照合し、localhost だけはポート番号を無視する
 - アクセストークンは 1 時間、更新用のトークンは 30 日で切れる。更新のたびに作り直す
 - 接続は 1 件ごとに、WordPress 標準のアプリケーションパスワードとして保存される。`app_id` は AI の `client_id`（https の URL）。アプリケーションパスワードを消すと、その AI はすぐに使えなくなる
@@ -45,6 +45,8 @@ AI（Claude Code・Claude のアプリ・Codex）が、このサイトにつな�
 ### 信頼する AI の発行元
 
 - ライブラリは、既定で Claude（`claude.ai`）だけを信頼する。Codex の発行元（`https://chatgpt.com/oauth/codex/client.json`）を、フィルター `wpmedia_mcp_oauth_trusted_publishers` で加える。加えないと、Codex は「未検証」として断られる
+- ChatGPT のアプリの発行元（`https://chatgpt.com/oauth/client.json`）も、同じフィルターで加える
+- ChatGPT のアプリは、身元の文書で鍵で署名する方式（`token_endpoint_auth_method` が `private_key_jwt`）を名乗る。一方、対応できる方式の一覧（`token_endpoint_auth_methods_supported`）には、鍵を使わない方式（`none`）も載せている。ライブラリは `none` を名乗る AI しか受け入れず、変えるためのフィルターも無い。そこで、WordPress が外部から取得した結果を書き換えるフィルター `http_response` で、この URL の文書に限り、一覧に `none` があるときだけ `none` に揃える（`OauthBootstrap::vk_ai_connector_core_accept_chatgpt_public_client()`）。サイトは `none` だけを案内するため、ChatGPT のアプリも鍵を使わずにトークンを受け取る。ライブラリが一覧の `none` を受け入れるようになったら、この書き換えは外す
 
 ### アプリケーションパスワードが使えない場合
 
@@ -80,7 +82,7 @@ AI（Claude Code・Claude のアプリ・Codex）が、このサイトにつな�
 画面の構成（上から）:
 
 1. 切断のお知らせ（切った直後だけ）と、つなげない理由の赤い注意（アプリケーションパスワードが使えない・パーマリンクが「基本」）
-2. 「AI をつなぐ」: Claude Code・Codex などに貼るメッセージと、Claude のアプリへ登録するアドレス。それぞれ読み取り専用の欄と「コピー」ボタンがある。コピー結果は読み上げ領域（`aria-live`）で伝える。サイトが http で、localhost でもない場合は、通信が暗号化されないことを注意する
+2. 「AI をつなぐ」: Claude Code・Codex などに貼るメッセージと、Claude のアプリへ登録するアドレス、ChatGPT のアプリへの追加手順。それぞれ読み取り専用の欄と「コピー」ボタンがある。コピー結果は読み上げ領域（`aria-live`）で伝える。サイトが http で、localhost でもない場合は、通信が暗号化されないことを注意する
 3. 「つないである AI」: ログイン中の人が編集できる（`edit_user`）ユーザーの接続の表。ほかのユーザーの接続を集めるのは `edit_users` 権限がある場合だけ。単一サイトの管理者なら全ユーザーの接続を表示する
 4. 「つながらないとき（接続の診断）」: 「診断する」ボタンと結果
 

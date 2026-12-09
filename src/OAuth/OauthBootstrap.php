@@ -17,6 +17,11 @@ namespace VektorInc\AiConnectorCore\OAuth;
  */
 class OauthBootstrap {
 	/**
+	 * ChatGPT のアプリ（コネクタ）が名乗る client_id（身元の文書の URL）.
+	 */
+	const CHATGPT_CLIENT_ID = 'https://chatgpt.com/oauth/client.json';
+
+	/**
 	 * OAuth のライブラリを起動する.
 	 *
 	 * MCP Adapter の読み込み（plugins_loaded の優先度 10）より後の優先度 11 で呼ぶ。
@@ -36,12 +41,12 @@ class OauthBootstrap {
 	}
 
 	/**
-	 * Codex の発行元（chatgpt.com）を、信頼済みの発行元に加える.
+	 * Codex と ChatGPT のアプリの発行元（chatgpt.com）を、信頼済みの発行元に加える.
 	 *
 	 * 加えないと、許可画面に「未検証」の扱いが出て、つなげない.
 	 *
 	 * @param array $publishers ライブラリが信頼している発行元の一覧.
-	 * @return array Codex を加えた一覧.
+	 * @return array Codex と ChatGPT のアプリを加えた一覧.
 	 * @internal
 	 */
 	public static function vk_ai_connector_core_add_trusted_publishers( $publishers ) {
@@ -54,7 +59,48 @@ class OauthBootstrap {
 			'client_ids' => array( 'https://chatgpt.com/oauth/codex/client.json' ),
 			'host'       => 'chatgpt.com',
 		);
+
+		$publishers['openai-chatgpt'] = array(
+			'client_ids' => array( self::CHATGPT_CLIENT_ID ),
+			'host'       => 'chatgpt.com',
+		);
 		return $publishers;
+	}
+
+	/**
+	 * ChatGPT のアプリの身元の文書を、鍵を使わない方式（none）でつなぐ AI として読めるように書き換える.
+	 *
+	 * ChatGPT のアプリは、身元の文書で鍵で署名する方式（private_key_jwt）を名乗る一方、
+	 * 対応できる方式の一覧に none も載せている。ライブラリ wp-media/mcp-oauth は none を名乗る AI しか受け入れず、
+	 * 書き換えの手段（フィルター）も無いため、文書を取得した結果（http_response）の段階で none に揃える.
+	 * 対象は ChatGPT のアプリの client_id の URL だけで、一覧に none が無い場合は書き換えない.
+	 *
+	 * @param array|\WP_Error $response    取得した結果.
+	 * @param array           $parsed_args 取得のときの引数.
+	 * @param string          $url         取得した URL.
+	 * @return array|\WP_Error 書き換えた取得結果。対象外なら、受け取ったまま.
+	 * @internal
+	 */
+	public static function vk_ai_connector_core_accept_chatgpt_public_client( $response, $parsed_args, $url ) {
+		// ChatGPT のアプリの身元の文書以外と、取得に失敗した結果は触らない.
+		if ( self::CHATGPT_CLIENT_ID !== $url || ! is_array( $response ) ) {
+			return $response;
+		}
+
+		$doc = json_decode( (string) wp_remote_retrieve_body( $response ), true );
+		if ( ! is_array( $doc ) ) {
+			return $response;
+		}
+
+		// 既に none を名乗っている、または none に対応していない場合は書き換えない.
+		$supported = isset( $doc['token_endpoint_auth_methods_supported'] ) && is_array( $doc['token_endpoint_auth_methods_supported'] ) ? $doc['token_endpoint_auth_methods_supported'] : array();
+		if ( 'none' === ( $doc['token_endpoint_auth_method'] ?? 'none' ) || ! in_array( 'none', $supported, true ) ) {
+			return $response;
+		}
+
+		$doc['token_endpoint_auth_method'] = 'none';
+		$response['body']                  = wp_json_encode( $doc );
+		return $response;
 	}
 
 	/**

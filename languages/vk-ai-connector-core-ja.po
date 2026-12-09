@@ -612,3 +612,18 @@ msgstr "このサイトの設定により、次のことは任されていませ
 
 msgid ", "
 msgstr "、"
+
+msgid "ChatGPT app"
+msgstr "ChatGPT のアプリ"
+
+msgid "In ChatGPT, add the same address as a custom MCP server yourself."
+msgstr "ChatGPT では、上と同じアドレスを、カスタム MCP サーバーとして自分で追加します。"
+
+msgid "Open \"Plugins\" in the left menu, choose \"Add > Add custom MCP server\", and paste the address into the server URL."
+msgstr "左のメニューの「プラグイン」を開き、「追加 > カスタム MCP サーバーを追加」を選んで、サーバー URL にアドレスを貼ります。"
+
+msgid "Leave the authentication as \"OAuth\", check \"I understand and want to continue\", and choose \"Create as plugin\"."
+msgstr "認証は「OAuth」のまま、「理解したうえで続けます」にチェックを入れて、「プラグインとして作成」を選びます。"
+
+msgid "Choose \"Connect\" on the added plugin, log in and allow."
+msgstr "追加したプラグインの「接続」を選び、ログインして許可します。"
