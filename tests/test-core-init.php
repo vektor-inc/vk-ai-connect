@@ -23,6 +23,7 @@ class CoreInitTest extends WP_UnitTestCase {
 			'admin_page_access_denied' => array( \VektorInc\AiConnectorCore\OAuth\OauthConnectionsPage::class, 'vk_ai_connector_core_redirect_legacy_page' ),
 			'show_user_profile'        => array( \VektorInc\AiConnectorCore\OAuth\OauthConnectionsPage::class, 'vk_ai_connector_core_render_profile_connections' ),
 			'edit_user_profile'        => array( \VektorInc\AiConnectorCore\OAuth\OauthConnectionsPage::class, 'vk_ai_connector_core_render_profile_connections' ),
+			'personal_options_update'  => array( \VektorInc\AiConnectorCore\Permissions\PermissionsProfile::class, 'save' ),
 		);
 
 		// 起動前後のフック数を比較する.

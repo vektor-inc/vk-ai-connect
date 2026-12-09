@@ -126,6 +126,20 @@ class UploadEndpointTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * URL 発行後に画像の許可を外すと受け取りを断る。
+	 *
+	 * @return void
+	 */
+	public function test_upload_permission_revoked_after_token_issue() {
+		$user_id = $this->login_as( 'author' );
+		$token   = $this->issue_token( array( 'filename' => 'photo.png' ) );
+		\VektorInc\AiConnectorCore\Permissions\AiPermissions::save( $user_id, 'select', array() );
+		$response = $this->send_to_endpoint( $token, base64_decode( $this->png_base64() ) ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode -- テスト画像。
+		$this->assertSame( 403, $response->get_status() );
+		$this->assertSame( 'vk_ai_connector_core_ai_operation_denied', $response->get_data()['code'] );
+	}
+
+	/**
 	 * 受け口での登録のテスト（正常系と拒否）.
 	 *
 	 * @return void

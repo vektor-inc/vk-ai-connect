@@ -95,7 +95,7 @@ class PostAbilities {
 					),
 				),
 				'execute_callback'    => array( self::class, 'vk_ai_connector_core_get_post' ),
-				'permission_callback' => array( self::class, 'vk_ai_connector_core_can_edit_post_input' ),
+				'permission_callback' => array( self::class, 'vk_ai_connector_core_can_get_post_input' ),
 				'meta'                => array(
 					'annotations' => array(
 						'readonly'    => true,
@@ -312,6 +312,16 @@ class PostAbilities {
 		$post_id = isset( $input['id'] ) ? (int) $input['id'] : 0;
 		$post    = \VektorInc\AiConnectorCore\Content\PostFields::vk_ai_connector_core_get_editable_post( $post_id );
 		return is_wp_error( $post ) ? $post : true;
+	}
+
+	/**
+	 * 記事を取得してよいユーザーかを返す。
+	 *
+	 * @param array<string, mixed>|null $input 道具の入力.
+	 * @return true|\WP_Error 取得できれば true。
+	 */
+	public static function vk_ai_connector_core_can_get_post_input( $input = null ) {
+		return self::vk_ai_connector_core_can_edit_post_input( $input );
 	}
 
 	/**

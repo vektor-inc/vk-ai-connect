@@ -156,8 +156,8 @@ grep -q 'name="mcp_action" value="allow"' <<< "$CONSENT_HTML"
 check "許可画面が出る" $?
 grep -q "${CLIENT_NAME}" <<< "$CONSENT_HTML"
 check "許可を求めている AI の名前が出る" $?
-grep -q '公開中の記事' <<< "$CONSENT_HTML"
-check "公開中の記事も書き換わることが伝わる（日本語のサイトの場合）" $?
+grep -Eq '公開中の記事を書き換える|Rewrite published posts' <<< "$CONSENT_HTML"
+check "公開中の記事を書き換える操作が表示される" $?
 [ "$GOT" -eq 0 ]
 check "許可すると認可コードが返る" $?
 [ "$GOT" -eq 0 ] || fatal "認可コードが取れなかったため、続けられません"

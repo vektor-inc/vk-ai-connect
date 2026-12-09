@@ -132,14 +132,13 @@ class OauthTest extends WP_UnitTestCase {
 		// 説明文は、AI の名前・サイトの名前を差し込め、できることと公開中の記事への影響を伝える.
 		$text = sprintf( __( $consent, 'mcp-oauth' ), 'Claude', 'サンプル工務店', 'Claude' ); // phpcs:ignore WordPress.WP.I18n.NonSingularStringLiteralText,WordPress.WP.I18n.MissingTranslatorsComment -- テストで原文を変数で渡すため.
 		$this->assertStringContainsString( 'Claude が、あなたの代わりに サンプル工務店 へつなぐ', $text, '許可を求めている AI の名前とサイトの名前が入る' );
-		$this->assertStringContainsString( '記事の読み取り（下書きを含む）', $text, '読み取りができると伝える' );
-		$this->assertStringContainsString( '下書きの作成', $text, '下書きの作成ができると伝える' );
-		$this->assertStringContainsString( '記事の書き換え', $text, '書き換えができると伝える' );
-		$this->assertStringContainsString( '画像の登録', $text, '画像の登録ができると伝える' );
-		$this->assertStringContainsString( 'サイト名と WordPress のバージョンの取得', $text, 'サイト情報の取得ができると伝える' );
-		$this->assertStringContainsString( '公開中の記事も書き換えられ、書き換えた内容はすぐにサイトに反映されます', $text, '公開中の記事にも及ぶと伝える' );
-		$this->assertStringContainsString( '下書きの公開（公開するとすぐにサイトに表示されます）と、記事のゴミ箱への移動もできます。ただし、完全に削除することはできません。', $text, '公開とゴミ箱への移動ができ、完全な削除はできないと伝える' );
-		$this->assertStringContainsString( 'あなたのユーザーの権限の範囲', $text, '権限の範囲を伝える' );
+		$this->assertStringContainsString( '記事（下書きを含む）を読み、サイト情報を知る', $text );
+		$this->assertStringContainsString( '下書きを作る・書き換える', $text );
+		$this->assertStringContainsString( '公開中の記事を書き換える', $text );
+		$this->assertStringContainsString( '下書きを公開する', $text );
+		$this->assertStringContainsString( '記事をゴミ箱に移す', $text );
+		$this->assertStringContainsString( '画像を登録する', $text );
+		$this->assertStringContainsString( '完全に削除することはできません', $text );
 		$this->assertStringNotContainsString( 'MCP', $text, '専門用語を使わない' );
 		$this->assertStringNotContainsString( 'アプリケーションパスワード', $text, '専門用語を使わない' );
 	}
@@ -173,9 +172,9 @@ class OauthTest extends WP_UnitTestCase {
 			$this->assertSame( $case['expected'], \VektorInc\AiConnectorCore\OAuth\OauthConsentText::vk_ai_connector_core_filter_oauth_text( ...$case['args'] ), $case['test_condition_name'] );
 		}
 
-		// 日本語以外でも、公開中の記事に及ぶことは英語で伝わる.
-		$this->assertStringContainsString( 'Published posts can also be rewritten, and the changes appear on your site immediately.', \VektorInc\AiConnectorCore\OAuth\OauthConsentText::vk_ai_connector_core_get_consent_text(), '英語の説明文にも書いてある' );
-		$this->assertStringContainsString( 'It can also publish drafts (a published post appears on your site immediately) and move posts to the trash, but it cannot delete anything permanently.', \VektorInc\AiConnectorCore\OAuth\OauthConsentText::vk_ai_connector_core_get_consent_text(), '公開とゴミ箱への移動も英語で伝わる' );
+		// 日本語以外でも、許可する項目を英語で伝える.
+		$this->assertStringContainsString( 'Rewrite published posts', \VektorInc\AiConnectorCore\OAuth\OauthConsentText::vk_ai_connector_core_get_consent_text() );
+		$this->assertStringContainsString( 'It cannot delete anything permanently.', \VektorInc\AiConnectorCore\OAuth\OauthConsentText::vk_ai_connector_core_get_consent_text() );
 	}
 
 	/**
