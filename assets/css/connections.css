@@ -206,6 +206,6 @@
 }
 
 /* 欄全体の説明を選択肢ごとの補足文と区別する。 */
-.vk-ai-permissions-overview {
+.form-table td p.vk-ai-permissions-overview {
 	margin: 0 0 24px;
 }
