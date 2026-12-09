@@ -184,3 +184,28 @@
 .vk-ai-connector-core-diagnose-heading {
 	margin-top: 44px;
 }
+
+/* 権限の補足文が次の選択肢に属して見えないよう、各選択肢の内外で余白を分ける。 */
+.vk-ai-permissions-option {
+	margin-bottom: 16px;
+}
+
+.vk-ai-permissions-option .description {
+	margin: 4px 0 0;
+	font-size: 14px;
+	line-height: 1.6;
+}
+
+/* グループ見出しは前の選択肢より、後ろの選択肢に近づける。 */
+#vk-ai-permissions-choices .vk-ai-permissions-group-heading {
+	margin: 28px 0 8px;
+}
+
+#vk-ai-permissions-choices .vk-ai-permissions-option:last-child {
+	margin-bottom: 0;
+}
+
+/* 欄全体の説明を選択肢ごとの補足文と区別する。 */
+.form-table td p.vk-ai-permissions-overview {
+	margin: 0 0 24px;
+}

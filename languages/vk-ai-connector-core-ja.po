@@ -489,3 +489,126 @@ msgstr "AI のつなぎ方は「%s」で確認できます。"
 
 msgid "Settings > AI Connector"
 msgstr "設定 > AI Connector"
+
+msgid "Create or rewrite drafts"
+msgstr "下書きを作る・書き換える"
+
+msgid "Rewrite published posts"
+msgstr "公開中の記事を書き換える"
+
+msgid "Changes appear on the site immediately. Scheduled and private posts are included."
+msgstr "書き換えた内容は、すぐにサイトに反映されます。予約投稿・非公開の記事も含みます。"
+
+msgid "Publish drafts"
+msgstr "下書きを公開する"
+
+msgid "Published posts appear on the site immediately."
+msgstr "公開すると、すぐにサイトに表示されます。"
+
+msgid "Move posts to the trash"
+msgstr "記事をゴミ箱に移す"
+
+msgid "Published posts disappear from the site. Posts in the trash can be restored by a person."
+msgstr "公開中の記事を移すと、サイトから消えます。ゴミ箱の記事は、管理画面で元に戻せます。"
+
+msgid "Upload images"
+msgstr "画像を登録する"
+
+msgid "Operations entrusted to AI"
+msgstr "AI に任せる操作"
+
+msgid "Allow everything this user can do"
+msgstr "このユーザーにできることは、すべて任せる"
+
+msgid "Future AI operations will also be allowed."
+msgstr "今後、AI にできる操作が増えたときも任せます。"
+
+msgid "Choose operations to allow"
+msgstr "任せる操作を選ぶ"
+
+msgid "Future AI operations will remain unavailable until enabled here."
+msgstr "今後、AI にできる操作が増えたときは、ここでオンにするまで任せません。"
+
+msgid "Connected AI can always read posts, including drafts, and see the site name and WordPress version."
+msgstr "記事（下書きを含む）を読むことと、サイト名・WordPress のバージョンを知ることは、つないである AI なら常にできます。"
+
+msgid "Posts"
+msgstr "記事"
+
+msgid "Images"
+msgstr "画像"
+
+msgid "Changes take effect for every AI connected as this user when you save the profile."
+msgstr "プロフィールを更新すると、このユーザーがつないだ AI すべてにすぐ反映されます。"
+
+msgid "All"
+msgstr "すべて"
+
+msgid "Some (%1$d of %2$d)"
+msgstr "一部（%2$d つのうち %1$d つ）"
+
+msgid "Change"
+msgstr "変更"
+
+msgid "This operation"
+msgstr "この操作"
+
+msgid "AI connected as %1$s is not allowed to %2$s on this site."
+msgstr "このサイトでは、ユーザー「%1$s」でつないだ AI に「%2$s」が任されていません。"
+
+msgid "Nothing was changed."
+msgstr "何も変更していません。"
+
+msgid "The user or an administrator can enable this operation under AI Connections:"
+msgstr "任せるには、ユーザー本人か管理者が、次の画面の「AI との接続」欄で操作をオンにします。"
+
+msgid "AI cannot change this setting. Ask a person to perform the operation in the editor if urgent."
+msgstr "この設定は AI からは変えられません。急ぐときは、人が編集画面で操作してください。"
+
+msgid "Read posts (including drafts) and site information"
+msgstr "記事（下書きを含む）を読み、サイト情報を知る"
+
+msgid "The following operations are allowed:"
+msgstr "次のことができます。"
+
+msgid "This site does not allow the following operations:"
+msgstr "このサイトの設定により、次のことは任されていません。"
+
+msgid "It cannot delete anything permanently."
+msgstr "完全に削除することはできません。"
+
+msgid "You can review allowed operations under \"AI Connections\" on your profile screen."
+msgstr "任せる操作は、プロフィール画面の「AI との接続」で確かめられます。"
+
+msgid "AI can only perform operations allowed by this user’s role (%1$s) and enabled here. Press “%2$s” to apply the change to all connected AI immediately."
+msgstr "AI ができるのは、このユーザーの権限グループ（%1$s）でできることのうち、ここで任せた操作です。「%2$s」を押すと、つないである AI にすぐ反映されます。"
+
+msgid "Update Profile"
+msgstr "プロフィールを更新"
+
+msgid "Update User"
+msgstr "ユーザーを更新"
+
+msgid "Entrusted operations are set per user and apply to every AI connected as that user. Choose Change to open AI Connections on the user’s profile."
+msgstr "任せる操作はユーザーごとの設定で、同じユーザーがつないだ AI すべてに効きます。「変更」を押すと、そのユーザーの編集画面の「AI との接続」欄が開きます。"
+
+msgid "AI cannot change this setting."
+msgstr "この設定は AI からは変えられません。"
+
+msgid "Ask a person to perform the operation in the editor if urgent."
+msgstr "急ぐときは、人が編集画面で操作してください。"
+
+msgid "The user can enable \"%s\" under AI Connections on their profile, or an administrator can enable it on the user edit screen."
+msgstr "任せるには、ユーザー本人がプロフィール画面で、または管理者がユーザー編集画面で、「AI との接続」欄の「%s」をオンにします。"
+
+msgid "User: %1$s Administrator: %2$s"
+msgstr "本人: %1$s 管理者: %2$s"
+
+msgid "The following operations are allowed: %s."
+msgstr "次のことができます。%s。"
+
+msgid "This site does not allow the following operations: %s."
+msgstr "このサイトの設定により、次のことは任されていません。%s。"
+
+msgid ", "
+msgstr "、"

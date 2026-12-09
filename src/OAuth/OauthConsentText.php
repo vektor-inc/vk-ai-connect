@@ -51,21 +51,33 @@ class OauthConsentText {
 	 * @internal
 	 */
 	public static function vk_ai_connector_core_get_consent_text() {
-		return self::vk_ai_connector_core_join_sentences(
-			array(
-				/* translators: 1: AI name, 2: site name. */
-				__( '%1$s is asking to connect to %2$s on your behalf.', 'vk-ai-connector-core' ),
-				/* translators: %1$s: AI name. */
-				__( 'If you choose "Allow", %1$s can do the following, within the permissions of your user.', 'vk-ai-connector-core' ),
-				__( 'Read posts (including drafts), create drafts, rewrite posts, upload images, and get the site name and WordPress version.', 'vk-ai-connector-core' ),
-				__( 'Published posts can also be rewritten, and the changes appear on your site immediately.', 'vk-ai-connector-core' ),
-				__( 'It can also publish drafts (a published post appears on your site immediately) and move posts to the trash, but it cannot delete anything permanently.', 'vk-ai-connector-core' ),
-				__( 'You can disconnect it at any time from "AI Connections" on your profile screen.', 'vk-ai-connector-core' ),
-				__( 'If you do not recognize this request, choose "Deny".', 'vk-ai-connector-core' ),
-			)
+		$allowed = array( __( 'Read posts (including drafts) and site information', 'vk-ai-connector-core' ) );
+		$denied  = array();
+		foreach ( \VektorInc\AiConnectorCore\Permissions\AiPermissions::items() as $key => $item ) {
+			if ( \VektorInc\AiConnectorCore\Permissions\AiPermissions::allows( get_current_user_id(), $key ) ) {
+				$allowed[] = $item['label'];
+			} else {
+				$denied[] = $item['label'];
+			}
+		}
+		$sentences = array(
+			/* translators: 1: AI name, 2: site name. */
+			__( '%1$s is asking to connect to %2$s on your behalf.', 'vk-ai-connector-core' ),
+			/* translators: %1$s: AI name. */
+			__( 'If you choose "Allow", %1$s can do the following, within the permissions of your user.', 'vk-ai-connector-core' ),
+			/* translators: %s: localized list of allowed operations. */
+			str_replace( '%', '%%', sprintf( __( 'The following operations are allowed: %s.', 'vk-ai-connector-core' ), implode( __( ', ', 'vk-ai-connector-core' ), $allowed ) ) ),
 		);
+		if ( $denied ) {
+			/* translators: %s: localized list of unavailable operations. */
+			$sentences[] = str_replace( '%', '%%', sprintf( __( 'This site does not allow the following operations: %s.', 'vk-ai-connector-core' ), implode( __( ', ', 'vk-ai-connector-core' ), $denied ) ) );
+		}
+		$sentences[] = __( 'It cannot delete anything permanently.', 'vk-ai-connector-core' );
+		$sentences[] = __( 'You can disconnect it at any time from "AI Connections" on your profile screen.', 'vk-ai-connector-core' );
+		$sentences[] = __( 'You can review allowed operations under "AI Connections" on your profile screen.', 'vk-ai-connector-core' );
+		$sentences[] = __( 'If you do not recognize this request, choose "Deny".', 'vk-ai-connector-core' );
+		return self::vk_ai_connector_core_join_sentences( $sentences );
 	}
-
 	/**
 	 * ライブラリの文言を、このプラグインの文言に差し替える.
 	 *

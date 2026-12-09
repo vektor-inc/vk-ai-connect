@@ -64,6 +64,9 @@ class UploadEndpoint {
 				403
 			);
 		}
+		if ( ! \VektorInc\AiConnectorCore\Permissions\AiPermissions::allows( (int) $record['user_id'], 'image' ) ) {
+			return \VektorInc\AiConnectorCore\Permissions\AiPermissions::denied( (int) $record['user_id'], 'image' );
+		}
 		return true;
 	}
 

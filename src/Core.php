@@ -57,6 +57,10 @@ class Core {
 		add_action( 'admin_page_access_denied', array( OAuth\OauthConnectionsPage::class, 'vk_ai_connector_core_redirect_legacy_page' ) );
 		add_action( 'show_user_profile', array( OAuth\OauthConnectionsPage::class, 'vk_ai_connector_core_render_profile_connections' ), 1 );
 		add_action( 'edit_user_profile', array( OAuth\OauthConnectionsPage::class, 'vk_ai_connector_core_render_profile_connections' ), 1 );
+		add_action( 'show_user_profile', array( Permissions\PermissionsProfile::class, 'render' ), 2 );
+		add_action( 'edit_user_profile', array( Permissions\PermissionsProfile::class, 'render' ), 2 );
+		add_action( 'personal_options_update', array( Permissions\PermissionsProfile::class, 'save' ) );
+		add_action( 'edit_user_profile_update', array( Permissions\PermissionsProfile::class, 'save' ) );
 		add_action( 'admin_enqueue_scripts', array( OAuth\OauthConnectionsPage::class, 'vk_ai_connector_core_enqueue_connections_assets' ) );
 		add_filter( 'plugin_action_links_' . plugin_basename( self::root_path() . 'vk-ai-connect.php' ), array( OAuth\OauthConnectionsPage::class, 'vk_ai_connector_core_add_plugin_action_link' ) );
 		add_action( 'admin_post_vk_ai_connector_core_revoke_connection', array( OAuth\OauthConnectionsPage::class, 'vk_ai_connector_core_handle_revoke_connection' ) );
