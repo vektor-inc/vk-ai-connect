@@ -20,7 +20,7 @@ class PermissionsProfile {
 	 * @return void
 	 */
 	public static function render( $user ) {
-		if ( ! current_user_can( 'edit_user', $user->ID ) ) {
+		if ( is_network_admin() || ! current_user_can( 'edit_user', $user->ID ) ) {
 			return;
 		}
 		$settings = AiPermissions::get( $user->ID );
@@ -29,6 +29,7 @@ class PermissionsProfile {
 		<th scope="row"><?php esc_html_e( 'Operations entrusted to AI', 'vk-ai-connector-core' ); ?></th>
 		<td>
 			<fieldset>
+				<legend class="screen-reader-text"><span><?php esc_html_e( 'Operations entrusted to AI', 'vk-ai-connector-core' ); ?></span></legend>
 				<label><input type="radio" name="vk_ai_permissions_mode" value="all" <?php checked( $settings['mode'], 'all' ); ?> /><?php esc_html_e( 'Allow everything this user can do', 'vk-ai-connector-core' ); ?></label>
 				<p class="description"><?php esc_html_e( 'Future AI operations will also be allowed.', 'vk-ai-connector-core' ); ?></p>
 				<label><input type="radio" name="vk_ai_permissions_mode" value="select" <?php checked( $settings['mode'], 'select' ); ?> /><?php esc_html_e( 'Choose operations to allow', 'vk-ai-connector-core' ); ?></label>
@@ -52,7 +53,7 @@ class PermissionsProfile {
 				<?php
 				$roles = array_map(
 					static function ( $role ) {
-						return wp_roles()->roles[ $role ]['name'] ?? $role;
+						return translate_user_role( wp_roles()->roles[ $role ]['name'] ?? $role );
 					},
 					$user->roles
 				);
@@ -71,7 +72,7 @@ class PermissionsProfile {
 	 * @return void
 	 */
 	public static function save( $user_id ) {
-		if ( ! current_user_can( 'edit_user', $user_id ) || ! isset( $_POST['vk_ai_permissions_nonce'], $_POST['vk_ai_permissions_mode'] ) ) {
+		if ( is_network_admin() || ! current_user_can( 'edit_user', $user_id ) || ! isset( $_POST['vk_ai_permissions_nonce'], $_POST['vk_ai_permissions_mode'] ) ) {
 			return;
 		}
 		$nonce = sanitize_text_field( wp_unslash( $_POST['vk_ai_permissions_nonce'] ) );

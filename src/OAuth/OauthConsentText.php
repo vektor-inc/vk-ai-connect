@@ -63,10 +63,14 @@ class OauthConsentText {
 		$sentences = array(
 			/* translators: 1: AI name, 2: site name. */
 			__( '%1$s is asking to connect to %2$s on your behalf.', 'vk-ai-connector-core' ),
-			__( 'The following operations are allowed:', 'vk-ai-connector-core' ) . ' ' . implode( ', ', $allowed ) . '.',
+			/* translators: %1$s: AI name. */
+			__( 'If you choose "Allow", %1$s can do the following, within the permissions of your user.', 'vk-ai-connector-core' ),
+			/* translators: %s: localized list of allowed operations. */
+			str_replace( '%', '%%', sprintf( __( 'The following operations are allowed: %s.', 'vk-ai-connector-core' ), implode( __( ', ', 'vk-ai-connector-core' ), $allowed ) ) ),
 		);
 		if ( $denied ) {
-			$sentences[] = __( 'This site does not allow the following operations:', 'vk-ai-connector-core' ) . ' ' . implode( ', ', $denied ) . '.';
+			/* translators: %s: localized list of unavailable operations. */
+			$sentences[] = str_replace( '%', '%%', sprintf( __( 'This site does not allow the following operations: %s.', 'vk-ai-connector-core' ), implode( __( ', ', 'vk-ai-connector-core' ), $denied ) ) );
 		}
 		$sentences[] = __( 'It cannot delete anything permanently.', 'vk-ai-connector-core' );
 		$sentences[] = __( 'You can disconnect it at any time from "AI Connections" on your profile screen.', 'vk-ai-connector-core' );

@@ -161,14 +161,18 @@ class AiPermissions {
 	 * @return \WP_Error 不許可エラー。
 	 */
 	public static function denied( $user_id, $item ) {
-		$user  = get_userdata( $user_id );
-		$items = self::items();
-		$label = isset( $items[ $item ] ) ? $items[ $item ]['label'] : __( 'This operation', 'vk-ai-connector-core' );
-		$url   = admin_url( 'profile.php#vk-ai-connector-core-connections' );
+		$user        = get_userdata( $user_id );
+		$items       = self::items();
+		$label       = isset( $items[ $item ] ) ? $items[ $item ]['label'] : __( 'This operation', 'vk-ai-connector-core' );
+		$profile_url = admin_url( 'profile.php#vk-ai-connector-core-connections' );
+		$edit_url    = admin_url( 'user-edit.php?user_id=' . (int) $user_id . '#vk-ai-connector-core-connections' );
 		/* translators: 1: connected user's name, 2: operation label. */
 		$message  = sprintf( __( 'AI connected as %1$s is not allowed to %2$s on this site.', 'vk-ai-connector-core' ), $user ? $user->display_name : '', $label );
 		$message .= ' ' . __( 'Nothing was changed.', 'vk-ai-connector-core' );
-		$message .= ' ' . __( 'The user or an administrator can enable this operation under AI Connections:', 'vk-ai-connector-core' ) . ' ' . $url;
+		/* translators: %s: operation label. */
+		$message .= ' ' . sprintf( __( 'The user can enable "%s" under AI Connections on their profile, or an administrator can enable it on the user edit screen.', 'vk-ai-connector-core' ), $label );
+		/* translators: 1: profile URL, 2: user edit URL. */
+		$message .= ' ' . sprintf( __( 'User: %1$s Administrator: %2$s', 'vk-ai-connector-core' ), $profile_url, $edit_url );
 		$message .= ' ' . __( 'AI cannot change this setting.', 'vk-ai-connector-core' );
 		$message .= ' ' . __( 'Ask a person to perform the operation in the editor if urgent.', 'vk-ai-connector-core' );
 		return new \WP_Error( 'vk_ai_connector_core_ai_operation_denied', $message, array( 'status' => 403 ) );

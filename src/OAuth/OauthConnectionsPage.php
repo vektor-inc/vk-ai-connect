@@ -456,8 +456,8 @@ class OauthConnectionsPage {
 							<th scope="col"><?php esc_html_e( 'AI name', 'vk-ai-connector-core' ); ?></th>
 							<?php if ( $show_user ) : ?>
 								<th scope="col"><?php esc_html_e( 'User', 'vk-ai-connector-core' ); ?></th>
+								<th scope="col"><?php esc_html_e( 'Operations entrusted to AI', 'vk-ai-connector-core' ); ?></th>
 							<?php endif; ?>
-							<th scope="col"><?php esc_html_e( 'Operations entrusted to AI', 'vk-ai-connector-core' ); ?></th>
 							<th scope="col"><?php esc_html_e( 'Allowed on', 'vk-ai-connector-core' ); ?></th>
 							<th scope="col"><?php esc_html_e( 'Last used', 'vk-ai-connector-core' ); ?></th>
 							<th scope="col"><?php esc_html_e( 'Action', 'vk-ai-connector-core' ); ?></th>
@@ -611,7 +611,7 @@ class OauthConnectionsPage {
 		<?php endif; ?>
 		<?php if ( $show_user ) : ?>
 			<?php $permissions = \VektorInc\AiConnectorCore\Permissions\AiPermissions::get( $connection['user_id'] ); ?>
-			<td><?php echo esc_html( 'all' === $permissions['mode'] ? __( 'All', 'vk-ai-connector-core' ) : sprintf( /* translators: 1: number of allowed operations, 2: total operations. */ __( 'Some (%1$d of %2$d)', 'vk-ai-connector-core' ), count( $permissions['allowed'] ), count( \VektorInc\AiConnectorCore\Permissions\AiPermissions::items() ) ) ); ?>
+			<td data-label="<?php echo esc_attr__( 'Operations entrusted to AI', 'vk-ai-connector-core' ); ?>"><?php echo esc_html( 'all' === $permissions['mode'] ? __( 'All', 'vk-ai-connector-core' ) : sprintf( /* translators: 1: number of allowed operations, 2: total operations. */ __( 'Some (%1$d of %2$d)', 'vk-ai-connector-core' ), count( $permissions['allowed'] ), count( \VektorInc\AiConnectorCore\Permissions\AiPermissions::items() ) ) ); ?>
 			<?php $edit_url = $is_own ? admin_url( 'profile.php#vk-ai-connector-core-connections' ) : admin_url( 'user-edit.php?user_id=' . $connection['user_id'] . '#vk-ai-connector-core-connections' ); ?>
 			<a href="<?php echo esc_url( $edit_url ); ?>"><?php esc_html_e( 'Change', 'vk-ai-connector-core' ); ?></a></td>
 		<?php endif; ?>

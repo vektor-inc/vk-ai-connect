@@ -597,3 +597,18 @@ msgstr "この設定は AI からは変えられません。"
 
 msgid "Ask a person to perform the operation in the editor if urgent."
 msgstr "急ぐときは、人が編集画面で操作してください。"
+
+msgid "The user can enable \"%s\" under AI Connections on their profile, or an administrator can enable it on the user edit screen."
+msgstr "任せるには、ユーザー本人がプロフィール画面で、または管理者がユーザー編集画面で、「AI との接続」欄の「%s」をオンにします。"
+
+msgid "User: %1$s Administrator: %2$s"
+msgstr "本人: %1$s 管理者: %2$s"
+
+msgid "The following operations are allowed: %s."
+msgstr "次のことができます。%s。"
+
+msgid "This site does not allow the following operations: %s."
+msgstr "このサイトの設定により、次のことは任されていません。%s。"
+
+msgid ", "
+msgstr "、"

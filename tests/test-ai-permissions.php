@@ -124,6 +124,39 @@ class AiPermissionsTest extends WP_UnitTestCase {
 		$this->assertFalse( $permissions::allows( $target_id, 'image' ) );
 		unset( $_POST['vk_ai_permissions_mode'], $_POST['vk_ai_permissions_allowed'], $_POST['vk_ai_permissions_nonce'] );
 	}
+
+	/**
+	 * 拒否文に本人と管理者それぞれの設定画面を示す。
+	 *
+	 * @return void
+	 */
+	public function test_denied_links_to_both_edit_screens() {
+		$user_id = self::factory()->user->create();
+		$error   = \VektorInc\AiConnectorCore\Permissions\AiPermissions::denied( $user_id, 'publish' );
+		$this->assertStringContainsString( admin_url( 'profile.php#vk-ai-connector-core-connections' ), $error->get_error_message() );
+		$this->assertStringContainsString( admin_url( 'user-edit.php?user_id=' . $user_id . '#vk-ai-connector-core-connections' ), $error->get_error_message() );
+	}
+
+	/**
+	 * ネットワーク管理画面では表示も保存も行わない。
+	 *
+	 * @return void
+	 */
+	public function test_network_admin_does_not_render_or_save() {
+		$user_id = self::factory()->user->create( array( 'role' => 'administrator' ) );
+		wp_set_current_user( $user_id );
+		$previous_screen = get_current_screen();
+		set_current_screen( 'user-edit-network' );
+		ob_start();
+		\VektorInc\AiConnectorCore\Permissions\PermissionsProfile::render( get_userdata( $user_id ) );
+		$this->assertSame( '', ob_get_clean() );
+		$_POST['vk_ai_permissions_mode']  = 'select';
+		$_POST['vk_ai_permissions_nonce'] = wp_create_nonce( 'vk_ai_permissions_' . $user_id );
+		\VektorInc\AiConnectorCore\Permissions\PermissionsProfile::save( $user_id );
+		$this->assertSame( 'all', \VektorInc\AiConnectorCore\Permissions\AiPermissions::get( $user_id )['mode'] );
+		unset( $_POST['vk_ai_permissions_mode'], $_POST['vk_ai_permissions_nonce'] );
+		set_current_screen( $previous_screen ? $previous_screen->id : 'front' );
+	}
 	/**
 	 * WordPress 権限不足は AI 設定による拒否より先に返す。
 	 *
