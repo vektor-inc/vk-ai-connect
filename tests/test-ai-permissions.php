@@ -115,6 +115,9 @@ class AiPermissionsTest extends WP_UnitTestCase {
 		\VektorInc\AiConnectorCore\Permissions\PermissionsProfile::render( get_userdata( $user_id ) );
 		$output = ob_get_clean();
 		$this->assertStringContainsString( 'id="vk-ai-permissions-choices"', $output );
+		$this->assertSame( 2 + count( \VektorInc\AiConnectorCore\Permissions\AiPermissions::items() ), substr_count( $output, 'class="vk-ai-permissions-option"' ) );
+		$this->assertSame( 0, substr_count( $output, '<br><span class="description"' ) );
+		$this->assertLessThan( strpos( $output, 'id="vk-ai-permissions-choices"' ), strpos( $output, 'class="description vk-ai-permissions-overview"' ) );
 		$this->assertStringNotContainsString( '<script', $output );
 	}
 	/**
