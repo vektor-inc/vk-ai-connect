@@ -61,7 +61,6 @@ class PermissionsProfile {
 				<p class="description"><?php printf( /* translators: 1: user's role names, 2: save button name. */ esc_html__( 'AI can only perform operations allowed by this user’s role (%1$s) and enabled here. Press “%2$s” to apply the change to all connected AI immediately.', 'vk-ai-connector-core' ), esc_html( implode( ', ', $roles ) ), esc_html( get_current_user_id() === $user->ID ? __( 'Update Profile', 'vk-ai-connector-core' ) : __( 'Update User', 'vk-ai-connector-core' ) ) ); ?></p>
 			</fieldset>
 		</td></tr></table>
-		<script>document.addEventListener('DOMContentLoaded',function(){var box=document.getElementById('vk-ai-permissions-choices');var radios=document.querySelectorAll('input[name="vk_ai_permissions_mode"]');function sync(){box.hidden=document.querySelector('input[name="vk_ai_permissions_mode"]:checked').value!=='select';}radios.forEach(function(radio){radio.addEventListener('change',sync);});sync();});</script>
 		<?php
 	}
 

@@ -4,6 +4,20 @@
 ( function () {
 	'use strict';
 
+	// ユーザーが選んだ許可方式に合わせて、操作の選択肢を表示する。
+	var permissionChoices = document.getElementById( 'vk-ai-permissions-choices' );
+	if ( permissionChoices ) {
+		var permissionRadios = document.querySelectorAll( 'input[name="vk_ai_permissions_mode"]' );
+		var syncPermissionChoices = function () {
+			var selectedMode = document.querySelector( 'input[name="vk_ai_permissions_mode"]:checked' );
+			permissionChoices.hidden = ! selectedMode || 'select' !== selectedMode.value;
+		};
+		permissionRadios.forEach( function ( radio ) {
+			radio.addEventListener( 'change', syncPermissionChoices );
+		} );
+		syncPermissionChoices();
+	}
+
 	// コピー。ボタンの data-target に書いた id の入力欄（input / textarea）を、コピーする。結果は読み上げ領域に出す。
 	// 最後に押されたコピーの番号。先に押したコピーが遅れて終わっても、古い結果を表示しないために使う。
 	var latestCopyId = 0;

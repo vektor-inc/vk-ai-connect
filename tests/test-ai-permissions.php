@@ -102,6 +102,21 @@ class AiPermissionsTest extends WP_UnitTestCase {
 		$this->assertTrue( $permissions::allows( $user_id, 'image' ) );
 		unset( $_POST['vk_ai_permissions_mode'], $_POST['vk_ai_permissions_allowed'], $_POST['vk_ai_permissions_nonce'] );
 	}
+
+	/**
+	 * 許可設定の出力に選択肢を残し、インラインスクリプトを含めない。
+	 *
+	 * @return void
+	 */
+	public function test_render() {
+		$user_id = self::factory()->user->create( array( 'role' => 'administrator' ) );
+		wp_set_current_user( $user_id );
+		ob_start();
+		\VektorInc\AiConnectorCore\Permissions\PermissionsProfile::render( get_userdata( $user_id ) );
+		$output = ob_get_clean();
+		$this->assertStringContainsString( 'id="vk-ai-permissions-choices"', $output );
+		$this->assertStringNotContainsString( '<script', $output );
+	}
 	/**
 	 * 管理者は他人を保存でき、編集権限のない人は保存できない。
 	 *
