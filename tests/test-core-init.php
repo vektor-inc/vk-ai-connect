@@ -60,4 +60,41 @@ class CoreInitTest extends WP_UnitTestCase {
 		$this->assertCount( 1, $routes['/vk-ai-connector-core/v1/diagnostics/evaluate'] );
 		$this->assertCount( 1, $routes['/vk-ai-connector-core/v1/media-upload/(?P<token>[0-9a-f]{48})'] );
 	}
+
+	/**
+	 * Abilities API が無いとき、フックを一つも登録せず $initialized も立てない。
+	 *
+	 * @return void
+	 */
+	public function test_init_skips_when_abilities_api_unavailable() {
+		$core_class = new ReflectionClass( \VektorInc\AiConnectorCore\Core::class );
+		$required   = $core_class->getProperty( 'required_functions' );
+		$flag       = $core_class->getProperty( 'initialized' );
+		if ( PHP_VERSION_ID < 80100 ) {
+			$required->setAccessible( true );
+			$flag->setAccessible( true );
+		}
+		$callback        = array( \VektorInc\AiConnectorCore\Mcp\McpAdapter::class, 'vk_ai_connector_core_load_mcp_adapter' );
+		$original_needed = $required->getValue();
+		$original_flag   = $flag->getValue();
+
+		try {
+			// 存在しない関数を必須にして、未起動かつフック未登録の状態で init() を呼ぶ.
+			$required->setValue( null, array( 'vk_ai_connector_core_no_such_function' ) );
+			$flag->setValue( null, false );
+			remove_action( 'plugins_loaded', $callback );
+
+			\VektorInc\AiConnectorCore\Core::init();
+
+			$this->assertFalse( has_action( 'plugins_loaded', $callback ), 'フックが登録されない' );
+			$this->assertFalse( $flag->getValue(), '$initialized が false のまま' );
+		} finally {
+			// 他のテストに影響しないよう、状態とフックを元に戻す.
+			$required->setValue( null, $original_needed );
+			$flag->setValue( null, $original_flag );
+			if ( false === has_action( 'plugins_loaded', $callback ) ) {
+				add_action( 'plugins_loaded', $callback );
+			}
+		}
+	}
 }
