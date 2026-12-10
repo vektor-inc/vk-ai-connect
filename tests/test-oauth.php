@@ -83,6 +83,8 @@ class OauthTest extends WP_UnitTestCase {
 		$publishers = apply_filters( 'wpmedia_mcp_oauth_trusted_publishers', array() );
 		$this->assertSame( 'chatgpt.com', $publishers['openai-codex']['host'], 'Codex の発行元が加わる' );
 		$this->assertSame( array( 'https://chatgpt.com/oauth/codex/client.json' ), $publishers['openai-codex']['client_ids'], 'Codex の client_id が加わる' );
+		$this->assertSame( 'chatgpt.com', $publishers['openai-chatgpt']['host'], 'ChatGPT のアプリの発行元が加わる' );
+		$this->assertSame( array( 'https://chatgpt.com/oauth/client.json' ), $publishers['openai-chatgpt']['client_ids'], 'ChatGPT のアプリの client_id が加わる' );
 
 		// 既にある発行元は消さない。配列以外が来ても壊れない.
 		$kept = \VektorInc\AiConnectorCore\OAuth\OauthBootstrap::vk_ai_connector_core_add_trusted_publishers( array( 'claude' => array( 'host' => 'claude.ai' ) ) );
@@ -94,6 +96,45 @@ class OauthTest extends WP_UnitTestCase {
 		$this->assertTrue( $verifier->is_trusted_host( 'https://chatgpt.com/oauth/codex/client.json' ), 'Codex を信頼する' );
 		$this->assertTrue( $verifier->is_trusted_host( 'https://claude.ai/oauth/claude-code-client-metadata' ), 'Claude Code も信頼したまま' );
 		$this->assertFalse( $verifier->is_trusted_host( 'https://example.com/client.json' ), '知らない発行元は信頼しない' );
+	}
+
+	/**
+	 * 関数 \VektorInc\AiConnectorCore\OAuth\OauthBootstrap::vk_ai_connector_core_accept_chatgpt_public_client() のテスト.
+	 *
+	 * @return void
+	 */
+	public function test_vk_ai_connector_core_accept_chatgpt_public_client() {
+		$chatgpt_doc = array(
+			'client_id'                             => 'https://chatgpt.com/oauth/client.json',
+			'token_endpoint_auth_method'            => 'private_key_jwt',
+			'token_endpoint_auth_methods_supported' => array( 'none', 'private_key_jwt' ),
+		);
+		$make        = static function ( $doc ) {
+			return array( 'body' => wp_json_encode( $doc ) );
+		};
+		$filter      = array( \VektorInc\AiConnectorCore\OAuth\OauthBootstrap::class, 'vk_ai_connector_core_accept_chatgpt_public_client' );
+
+		// ChatGPT のアプリの文書は、none に書き換わる.
+		$result = call_user_func( $filter, $make( $chatgpt_doc ), array(), 'https://chatgpt.com/oauth/client.json' );
+		$doc    = json_decode( $result['body'], true );
+		$this->assertSame( 'none', $doc['token_endpoint_auth_method'], 'ChatGPT のアプリは none に揃う' );
+		$this->assertSame( 'https://chatgpt.com/oauth/client.json', $doc['client_id'], 'ほかの項目は変わらない' );
+
+		// 一覧に none が無ければ書き換えない.
+		$no_none = array_merge( $chatgpt_doc, array( 'token_endpoint_auth_methods_supported' => array( 'private_key_jwt' ) ) );
+		$this->assertSame( $make( $no_none ), call_user_func( $filter, $make( $no_none ), array(), 'https://chatgpt.com/oauth/client.json' ), 'none に対応していなければそのまま' );
+
+		// ほかの URL・取得の失敗・JSON でない本文は触らない.
+		$this->assertSame( $make( $chatgpt_doc ), call_user_func( $filter, $make( $chatgpt_doc ), array(), 'https://example.com/client.json' ), 'ほかの URL はそのまま' );
+		$error = new WP_Error( 'http_request_failed', 'failed' );
+		$this->assertSame( $error, call_user_func( $filter, $error, array(), 'https://chatgpt.com/oauth/client.json' ), '取得の失敗はそのまま' );
+		$this->assertSame( array( 'body' => 'not json' ), call_user_func( $filter, array( 'body' => 'not json' ), array(), 'https://chatgpt.com/oauth/client.json' ), 'JSON でなければそのまま' );
+
+		// フックに登録され、ライブラリが書き換え後の文書で ChatGPT のアプリを信頼する.
+		$this->assertSame( 10, has_filter( 'http_response', $filter ), 'http_response に登録されている' );
+		$verifier = new \WPMedia\MCP\OAuth\Auth\ClaudeClientVerifier();
+		$this->assertTrue( $verifier->verify( 'https://chatgpt.com/oauth/client.json', $doc )['verified'], '書き換え後は検証済みになる' );
+		$this->assertFalse( $verifier->verify( 'https://chatgpt.com/oauth/client.json', $chatgpt_doc )['verified'], '書き換え前は検証されない' );
 	}
 
 	/**

@@ -888,5 +888,8 @@ class OauthConnectionsTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'data-target="vk-ai-connector-core-address"', $html, 'アドレスのコピーボタン' );
 		// 読み上げ領域は、コピーのボタンごとに 3 つと、診断のまとめの 1 つ.
 		$this->assertSame( 4, substr_count( $html, 'role="status"' ), '読み上げ領域がボタンごとにある' );
+		// ChatGPT のアプリへの追加手順が出る.
+		$this->assertStringContainsString( 'ChatGPT app', $html, 'ChatGPT のアプリの見出し' );
+		$this->assertStringContainsString( 'Add custom MCP server', $html, 'ChatGPT のアプリの追加手順' );
 	}
 }

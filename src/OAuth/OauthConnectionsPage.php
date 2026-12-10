@@ -423,6 +423,16 @@ class OauthConnectionsPage {
 			</p>
 		</section>
 
+		<section class="vk-ai-connector-core-section">
+			<h3><?php esc_html_e( 'ChatGPT app', 'vk-ai-connector-core' ); ?></h3>
+			<p class="vk-ai-connector-core-description"><?php esc_html_e( 'In ChatGPT, add the same address as a custom MCP server yourself.', 'vk-ai-connector-core' ); ?></p>
+			<ul class="ul-disc vk-ai-connector-core-steps">
+				<li><?php esc_html_e( 'Open "Plugins" in the left menu, choose "Add > Add custom MCP server", and paste the address into the server URL.', 'vk-ai-connector-core' ); ?></li>
+				<li><?php esc_html_e( 'Leave the authentication as "OAuth", check "I understand and want to continue", and choose "Create as plugin".', 'vk-ai-connector-core' ); ?></li>
+				<li><?php esc_html_e( 'Choose "Connect" on the added plugin, log in and allow.', 'vk-ai-connector-core' ); ?></li>
+			</ul>
+		</section>
+
 		<section class="vk-ai-connector-core-section vk-ai-connector-core-section-last">
 			<h3><?php esc_html_e( 'After connecting', 'vk-ai-connector-core' ); ?></h3>
 			<ul class="ul-disc vk-ai-connector-core-notes">
