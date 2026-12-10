@@ -60,4 +60,34 @@ class CoreInitTest extends WP_UnitTestCase {
 		$this->assertCount( 1, $routes['/vk-ai-connector-core/v1/diagnostics/evaluate'] );
 		$this->assertCount( 1, $routes['/vk-ai-connector-core/v1/media-upload/(?P<token>[0-9a-f]{48})'] );
 	}
+
+	/**
+	 * 存在する関数だけを渡すと true になる。
+	 *
+	 * @return void
+	 */
+	public function test_functions_exist_true() {
+		$this->assertTrue( \VektorInc\AiConnectorCore\Core::functions_exist( array( 'wp_register_ability', 'wp_get_abilities' ) ) );
+		$this->assertTrue( \VektorInc\AiConnectorCore\Core::functions_exist( array() ) );
+	}
+
+	/**
+	 * 存在しない関数名が一つでも混じると false になる。
+	 *
+	 * @return void
+	 */
+	public function test_functions_exist_false() {
+		$this->assertFalse( \VektorInc\AiConnectorCore\Core::functions_exist( array( 'vk_ai_connector_core_no_such_function' ) ) );
+		$this->assertFalse( \VektorInc\AiConnectorCore\Core::functions_exist( array( 'wp_get_abilities', 'vk_ai_connector_core_no_such_function' ) ) );
+	}
+
+	/**
+	 * テスト環境（WordPress 6.9 以上）では Abilities API が使えると判定され、フックが登録済みである。
+	 *
+	 * @return void
+	 */
+	public function test_abilities_api_available_and_hooks_registered() {
+		$this->assertTrue( \VektorInc\AiConnectorCore\Core::is_abilities_api_available() );
+		$this->assertNotFalse( has_action( 'plugins_loaded', array( \VektorInc\AiConnectorCore\Mcp\McpAdapter::class, 'vk_ai_connector_core_load_mcp_adapter' ) ) );
+	}
 }

@@ -32,11 +32,18 @@ class Core {
 	 *
 	 * 公開拡張点は vk_ai_connector_core_ で始まるフィルターと Ability カテゴリ。
 	 *
+	 * Abilities API（WordPress 6.9 以降）が無い環境では、フックを一つも登録せずに戻る。
+	 * この場合は $initialized を立てない。何も登録していないので再度呼ばれても害は無く、
+	 * 後から関数が使えるようになった場合に正しく起動できる。
+	 *
 	 * @api
 	 * @return void
 	 */
 	public static function init() {
 		if ( self::$initialized ) {
+			return;
+		}
+		if ( ! self::is_abilities_api_available() ) {
 			return;
 		}
 		self::$initialized = true;
@@ -75,6 +82,30 @@ class Core {
 		add_action( 'rest_api_init', array( Media\UploadEndpoint::class, 'vk_ai_connector_core_register_upload_route' ) );
 		add_action( 'rest_api_init', array( Diagnostics\DiagnosticsRest::class, 'vk_ai_connector_core_register_diagnostics_route' ) );
 		add_action( 'admin_enqueue_scripts', array( Diagnostics\DiagnosticsSection::class, 'vk_ai_connector_core_enqueue_diagnostics_assets' ) );
+	}
+
+	/**
+	 * Abilities API が使えるかを返す。MCP Adapter が必要とする関数が揃っているかで判定する。
+	 *
+	 * @return bool 必要な関数が全て存在すれば true。
+	 */
+	public static function is_abilities_api_available() {
+		return self::functions_exist( array( 'wp_register_ability', 'wp_get_abilities' ) );
+	}
+
+	/**
+	 * 指定した関数が全て定義されているかを返す。
+	 *
+	 * @param string[] $function_names 確認する関数名の一覧.
+	 * @return bool 全て存在すれば true。一つでも無ければ false。
+	 */
+	public static function functions_exist( array $function_names ) {
+		foreach ( $function_names as $function_name ) {
+			if ( ! function_exists( $function_name ) ) {
+				return false;
+			}
+		}
+		return true;
 	}
 
 	/**
