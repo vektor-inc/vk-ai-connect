@@ -469,8 +469,8 @@ msgstr "返ってきた応答が想定と違ったため、確認できません
 msgid "It could not be checked because the communication itself failed."
 msgstr "通信そのものが失敗したため、確認できませんでした。"
 
-msgid "AI Connector"
-msgstr "AI Connector"
+msgid "VK AI Connector"
+msgstr "VK AI Connector"
 
 msgid "This user has no connected AI."
 msgstr "このユーザーがつないでいる AI はありません。"
@@ -487,8 +487,8 @@ msgstr "この画面を表示する権限がありません。"
 msgid "Learn how to connect an AI in %s."
 msgstr "AI のつなぎ方は「%s」で確認できます。"
 
-msgid "Settings > AI Connector"
-msgstr "設定 > AI Connector"
+msgid "Settings > VK AI Connector"
+msgstr "設定 > VK AI Connector"
 
 msgid "Create or rewrite drafts"
 msgstr "下書きを作る・書き換える"

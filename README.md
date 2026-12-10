@@ -88,6 +88,6 @@ Claude や Codex などの AI から WordPress サイトの記事を編集でき
 
 `vektor-inc/vk-ai-connector-core` は Composer の `library` パッケージです。`VektorInc\AiConnectorCore\Core::init()` が唯一の起動入口で、フックを一度だけ登録します。`src/` の PSR-4 クラスと MCP Adapter・OAuth の依存は Jetpack Autoloader が読み込みます。Core の翻訳は `languages/vk-ai-connector-core-<locale>.mo` から読み込みます。
 
-`composer install` と `npm install` の後、`.wp-env.override.json` に `{"port": 9596, "testsPort": 9597}` を書いて `npx wp-env start` を実行してください。`.wp-env.json` は本体と `tests/fixtures/plugins/` の確認用プラグイン A・B を有効化します。`npx wp-env run cli wp plugin list` で3つが active であることを確認します。`npx wp-env run cli wp eval 'print_r( array_keys( rest_get_server()->get_routes() ) );'` で `vk-ai-connector-core/v1` の画像アップロード・診断ルートが1本ずつあることを確認できます。管理画面の「設定 > AI Connector」も1件です。
+`composer install` と `npm install` の後、`.wp-env.override.json` に `{"port": 9596, "testsPort": 9597}` を書いて `npx wp-env start` を実行してください。`.wp-env.json` は本体と `tests/fixtures/plugins/` の確認用プラグイン A・B を有効化します。`npx wp-env run cli wp plugin list` で3つが active であることを確認します。`npx wp-env run cli wp eval 'print_r( array_keys( rest_get_server()->get_routes() ) );'` で `vk-ai-connector-core/v1` の画像アップロード・診断ルートが1本ずつあることを確認できます。管理画面の「設定 > VK AI Connector」も1件です。
 
 PHPUnit は `npx wp-env run tests-cli --env-cwd="wp-content/plugins/$(basename "$PWD")" vendor/bin/phpunit -c phpunit.xml.dist` で実行します。終了後は `npx wp-env stop` を実行します。MCP の窓口 URL は `/mcp/mcp-oauth-server` のままです。

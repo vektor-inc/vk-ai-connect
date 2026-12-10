@@ -1,6 +1,6 @@
 <?php
 /**
- * 管理画面「設定 > AI Connector」: AI に伝えるアドレスと、つないである AI の一覧・切断.
+ * 管理画面「設定 > VK AI Connector」: AI に伝えるアドレスと、つないである AI の一覧・切断.
  *
  * @package vk-ai-connector-core
  */
@@ -14,7 +14,7 @@ namespace VektorInc\AiConnectorCore\OAuth;
  */
 class OauthConnectionsPage {
 	/**
-	 * 「設定 > AI Connector」のページのスラッグ.
+	 * 「設定 > VK AI Connector」のページのスラッグ.
 	 *
 	 * @return string ページのスラッグ.
 	 * @internal
@@ -138,15 +138,15 @@ class OauthConnectionsPage {
 	}
 
 	/**
-	 * メニュー「設定 > AI Connector」を登録する.
+	 * メニュー「設定 > VK AI Connector」を登録する.
 	 *
 	 * @return void
 	 * @internal
 	 */
 	public static function vk_ai_connector_core_register_connections_page() {
 		add_options_page(
-			__( 'AI Connector', 'vk-ai-connector-core' ),
-			__( 'AI Connector', 'vk-ai-connector-core' ),
+			__( 'VK AI Connector', 'vk-ai-connector-core' ),
+			__( 'VK AI Connector', 'vk-ai-connector-core' ),
 			'manage_options',
 			self::vk_ai_connector_core_get_connections_page_slug(),
 			array( self::class, 'vk_ai_connector_core_render_connections_page' )
@@ -170,7 +170,7 @@ class OauthConnectionsPage {
 	}
 
 	/**
-	 * プラグイン一覧の行に「AI Connector」へのリンクを足す.
+	 * プラグイン一覧の行に「VK AI Connector」へのリンクを足す.
 	 *
 	 * @param string[] $links 既存のリンクの HTML の配列.
 	 * @return string[] リンクを足した配列.
@@ -180,7 +180,7 @@ class OauthConnectionsPage {
 		$link = sprintf(
 			'<a href="%1$s">%2$s</a>',
 			esc_url( self::vk_ai_connector_core_get_connections_page_url() ),
-			esc_html__( 'AI Connector', 'vk-ai-connector-core' )
+			esc_html__( 'VK AI Connector', 'vk-ai-connector-core' )
 		);
 		array_unshift( $links, $link );
 		return $links;
@@ -338,7 +338,7 @@ class OauthConnectionsPage {
 	}
 
 	/**
-	 * 画面「設定 > AI Connector」を表示する.
+	 * 画面「設定 > VK AI Connector」を表示する.
 	 *
 	 * @return void
 	 * @internal
@@ -355,7 +355,7 @@ class OauthConnectionsPage {
 		$show_user = true;
 		?>
 	<div class="wrap vk-ai-connector-core-connections">
-		<h1><?php esc_html_e( 'AI Connector', 'vk-ai-connector-core' ); ?></h1>
+		<h1><?php esc_html_e( 'VK AI Connector', 'vk-ai-connector-core' ); ?></h1>
 
 		<?php if ( $notice ) : ?>
 			<div class="notice notice-<?php echo esc_attr( $notice['type'] ); ?> is-dismissible" role="status"><p><?php echo esc_html( $notice['message'] ); ?></p></div>
@@ -554,7 +554,7 @@ class OauthConnectionsPage {
 		<?php if ( empty( $connections ) ) : ?>
 			<p><?php echo esc_html( $is_own ? __( 'No AI is connected yet.', 'vk-ai-connector-core' ) : __( 'This user has no connected AI.', 'vk-ai-connector-core' ) ); ?></p>
 			<?php if ( $is_own && current_user_can( 'manage_options' ) ) : ?>
-				<p><?php printf( /* translators: %s: link to AI Connector settings. */ esc_html__( 'Learn how to connect an AI in %s.', 'vk-ai-connector-core' ), '<a href="' . esc_url( \VektorInc\AiConnectorCore\Core::get_connections_url() ) . '">' . esc_html__( 'Settings > AI Connector', 'vk-ai-connector-core' ) . '</a>' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- リンクの各要素をエスケープ済み。 ?></p>
+				<p><?php printf( /* translators: %s: link to VK AI Connector settings. */ esc_html__( 'Learn how to connect an AI in %s.', 'vk-ai-connector-core' ), '<a href="' . esc_url( \VektorInc\AiConnectorCore\Core::get_connections_url() ) . '">' . esc_html__( 'Settings > VK AI Connector', 'vk-ai-connector-core' ) . '</a>' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- リンクの各要素をエスケープ済み。 ?></p>
 			<?php endif; ?>
 			<?php if ( $is_own && ! current_user_can( 'manage_options' ) ) : ?>
 				<p><?php esc_html_e( 'To connect an AI, ask the administrator for connection instructions.', 'vk-ai-connector-core' ); ?></p>
