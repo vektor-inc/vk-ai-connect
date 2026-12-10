@@ -28,13 +28,19 @@ class Core {
 	private static $initialized = false;
 
 	/**
+	 * 起動に必要な Abilities API の関数名。MCP Adapter が呼ぶものを並べる。
+	 *
+	 * @var string[]
+	 */
+	private static $required_functions = array( 'wp_register_ability', 'wp_get_abilities' );
+
+	/**
 	 * 必要なフックを一度だけ登録する。
 	 *
 	 * 公開拡張点は vk_ai_connector_core_ で始まるフィルターと Ability カテゴリ。
 	 *
 	 * Abilities API（WordPress 6.9 以降）が無い環境では、フックを一つも登録せずに戻る。
-	 * この場合は $initialized を立てない。何も登録していないので再度呼ばれても害は無く、
-	 * 後から関数が使えるようになった場合に正しく起動できる。
+	 * この場合は $initialized を立てない。何も登録していないので、再度呼ばれても害は無いため。
 	 *
 	 * @api
 	 * @return void
@@ -85,22 +91,12 @@ class Core {
 	}
 
 	/**
-	 * Abilities API が使えるかを返す。MCP Adapter が必要とする関数が揃っているかで判定する。
+	 * Abilities API が使えるかを返す。必要な関数が全て定義されているかで判定する。
 	 *
-	 * @return bool 必要な関数が全て存在すれば true。
+	 * @return bool 必要な関数が全て存在すれば true。一つでも無ければ false。
 	 */
-	public static function is_abilities_api_available() {
-		return self::functions_exist( array( 'wp_register_ability', 'wp_get_abilities' ) );
-	}
-
-	/**
-	 * 指定した関数が全て定義されているかを返す。
-	 *
-	 * @param string[] $function_names 確認する関数名の一覧.
-	 * @return bool 全て存在すれば true。一つでも無ければ false。
-	 */
-	public static function functions_exist( array $function_names ) {
-		foreach ( $function_names as $function_name ) {
+	private static function is_abilities_api_available() {
+		foreach ( self::$required_functions as $function_name ) {
 			if ( ! function_exists( $function_name ) ) {
 				return false;
 			}
