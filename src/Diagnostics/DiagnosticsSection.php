@@ -1,6 +1,6 @@
 <?php
 /**
- * 接続の診断: 「設定 > AI Connector」画面の節の表示と、画面用の CSS・JavaScript の読み込み.
+ * 接続の診断: 「設定 > VK AI Connector」画面の節の表示と、画面用の CSS・JavaScript の読み込み.
  *
  * @package vk-ai-connector-core
  */

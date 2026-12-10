@@ -586,9 +586,19 @@ class OauthConnectionsTest extends WP_UnitTestCase {
 		wp_set_current_user( $admin_id );
 		$links = \VektorInc\AiConnectorCore\OAuth\OauthConnectionsPage::vk_ai_connector_core_add_plugin_action_link( array() );
 		$this->assertStringContainsString( 'options-general.php?page=vk-ai-connector-core-connections', $links[0] );
+		$this->assertStringContainsString( 'VK AI Connector', $links[0] );
 		global $submenu;
 		\VektorInc\AiConnectorCore\OAuth\OauthConnectionsPage::vk_ai_connector_core_register_connections_page();
-		$this->assertContains( 'vk-ai-connector-core-connections', wp_list_pluck( $submenu['options-general.php'], 2 ) );
+		$connections_menu = array_values(
+			array_filter(
+				$submenu['options-general.php'],
+				static function ( $item ) {
+					return 'vk-ai-connector-core-connections' === $item[2];
+				}
+			)
+		);
+		$this->assertCount( 1, $connections_menu );
+		$this->assertSame( 'VK AI Connector', $connections_menu[0][0] );
 		$this->assertSame( admin_url( 'options-general.php?page=vk-ai-connector-core-connections' ), \VektorInc\AiConnectorCore\Core::get_connections_url() );
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'author' ) ) );
 		$this->assertSame( admin_url( 'profile.php#vk-ai-connector-core-connections' ), \VektorInc\AiConnectorCore\Core::get_connections_url() );
@@ -878,6 +888,7 @@ class OauthConnectionsTest extends WP_UnitTestCase {
 		\VektorInc\AiConnectorCore\OAuth\OauthConnectionsPage::vk_ai_connector_core_render_connections_page();
 		$html = ob_get_clean();
 
+		$this->assertStringContainsString( '<h1>VK AI Connector</h1>', $html );
 		$this->assertStringContainsString( '<textarea id="vk-ai-connector-core-message"', $html, 'メッセージの欄がある' );
 		$this->assertStringContainsString( 'readonly', $html, '読み取り専用' );
 		$this->assertStringContainsString( 'Test &amp; &quot;Site&quot; &lt;b&gt;', $html, '引用符と < を含むサイト名が、無害化されて入る' );

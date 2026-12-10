@@ -2,7 +2,7 @@
 # OAuth でつなぐ流れを、curl だけで通しで確かめる（手元の wp-env 用）.
 #
 # 流れ: 401 と WWW-Authenticate → 発見用の文書 → authorize → ログイン → 許可 → token →
-#       Bearer で tools/list と道具の実行 → 「設定 > AI Connector」画面から今回の接続だけを切る → 401.
+#       Bearer で tools/list と道具の実行 → 「設定 > VK AI Connector」画面から今回の接続だけを切る → 401.
 #
 # 使い方: bin/oauth-smoke-test.sh [サイトの URL] [管理者のユーザー名]
 #   既定は wp-env の http://localhost:8888 / admin。ポートを変えているときは第 1 引数で渡す.
@@ -225,7 +225,7 @@ BEFORE_COUNT="$(grep -c . <<< "$FORMS")"
 MINE="$(grep -F "name=\"uuid\" value=\"${APP_PASS_ID}\"" <<< "$FORMS" | grep -F "name=\"user_id\" value=\"${SUB}\"")"
 MINE_COUNT="$(grep -c . <<< "$MINE")"
 [ "$MINE_COUNT" -eq 1 ]
-check "「設定 > AI Connector」画面に、今回の接続がちょうど 1 件出る（${MINE_COUNT} 件）" $?
+check "「設定 > VK AI Connector」画面に、今回の接続がちょうど 1 件出る（${MINE_COUNT} 件）" $?
 [ "$MINE_COUNT" -eq 1 ] || fatal "今回の接続のフォームを 1 件に特定できないため、切断せずに終えます"
 # 窓口を使ったあとなので、今回の接続の行には最後に使った日時が入る（「まだ使われていません」ではない）.
 MY_ROW="$(curl -s -b "$JAR" "$PAGE_URL" | tr '\n' ' ' | sed 's#</tr>#</tr>\n#g' | grep -F "${APP_PASS_ID}")"
