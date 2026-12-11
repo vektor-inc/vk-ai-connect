@@ -14,7 +14,7 @@ namespace VektorInc\AiConnectorCore\Permissions;
  */
 class PermissionsProfile {
 	/**
-	 * 操作許可欄を表示する。
+	 * 対象ごとにまとめた操作許可表と一括選択ボタンを表示する。
 	 *
 	 * @param \WP_User $user 表示中のユーザー.
 	 * @return void
@@ -29,6 +29,12 @@ class PermissionsProfile {
 			'Images' => __( 'Images', 'vk-ai-connector-core' ),
 			'Terms'  => __( 'Categories and tags', 'vk-ai-connector-core' ),
 		);
+		// 離れて定義された項目も、対象ごとにまとめる.
+		$groups = array();
+		foreach ( AiPermissions::items() as $key => $item ) {
+			$groups[ $item['group'] ][ $key ] = $item;
+		}
+
 		?>
 		<table class="form-table" role="presentation"><tr>
 		<th scope="row"><?php esc_html_e( 'Operations entrusted to AI', 'vk-ai-connector-core' ); ?></th>
@@ -55,19 +61,43 @@ class PermissionsProfile {
 				</div>
 				<div id="vk-ai-permissions-choices">
 					<p><?php esc_html_e( 'Connected AI can always read posts, including drafts, and see the site name and WordPress version.', 'vk-ai-connector-core' ); ?></p>
-					<?php $group = ''; foreach ( AiPermissions::items() as $key => $item ) : ?>
-						<?php
-						if ( $group !== $item['group'] ) :
-							$group = $item['group'];
-							?>
-							<h4 class="vk-ai-permissions-group-heading"><?php echo esc_html( $group_labels[ $group ] ); ?></h4><?php endif; ?>
-						<div class="vk-ai-permissions-option">
-							<label><input type="checkbox" name="vk_ai_permissions_allowed[]" value="<?php echo esc_attr( $key ); ?>" <?php echo $item['note'] ? 'aria-describedby="vk-ai-permissions-' . esc_attr( $key ) . '-description"' : ''; ?> <?php checked( in_array( $key, $settings['allowed'], true ) ); ?> /><?php echo esc_html( $item['label'] ); ?></label>
-							<?php if ( $item['note'] ) : ?>
-								<p class="description" id="vk-ai-permissions-<?php echo esc_attr( $key ); ?>-description"><?php echo esc_html( $item['note'] ); ?></p>
-							<?php endif; ?>
-						</div>
-					<?php endforeach; ?>
+
+					<div class="vk-ai-permissions-bulk" hidden>
+						<button type="button" class="button" data-selected="true" data-message="<?php esc_attr_e( 'All operations selected.', 'vk-ai-connector-core' ); ?>"><?php esc_html_e( 'Select all', 'vk-ai-connector-core' ); ?></button>
+						<button type="button" class="button" data-selected="false" data-message="<?php esc_attr_e( 'All operations deselected.', 'vk-ai-connector-core' ); ?>"><?php esc_html_e( 'Deselect all', 'vk-ai-connector-core' ); ?></button>
+					</div>
+					<span class="screen-reader-text vk-ai-permissions-status" role="status" aria-atomic="true"></span>
+					<table class="widefat vk-ai-permissions-table">
+						<caption class="screen-reader-text"><?php esc_html_e( 'Choose operations to allow', 'vk-ai-connector-core' ); ?></caption>
+						<thead><tr>
+							<th scope="col"><?php esc_html_e( 'Target', 'vk-ai-connector-core' ); ?></th>
+							<th scope="col"><?php esc_html_e( 'Operations to allow', 'vk-ai-connector-core' ); ?></th>
+							<th scope="col"><?php esc_html_e( 'Notes', 'vk-ai-connector-core' ); ?></th>
+						</tr></thead>
+						<?php foreach ( $groups as $group => $items ) : ?>
+							<tbody>
+							<?php
+							$first    = true;
+							$group_id = 'vk-ai-permissions-group-' . sanitize_key( $group );
+							foreach ( $items as $key => $item ) :
+								$note_id = 'vk-ai-permissions-' . $key . '-description';
+								?>
+								<tr class="<?php echo $item['note'] ? 'has-note' : ''; ?>">
+									<?php if ( $first ) : ?>
+										<th scope="rowgroup" rowspan="<?php echo esc_attr( count( $items ) ); ?>" id="<?php echo esc_attr( $group_id ); ?>"><?php echo esc_html( $group_labels[ $group ] ?? $group ); ?></th>
+										<?php $first = false; ?>
+									<?php endif; ?>
+									<td class="vk-ai-permissions-operation"><label><input type="checkbox" name="vk_ai_permissions_allowed[]" value="<?php echo esc_attr( $key ); ?>" aria-describedby="<?php echo esc_attr( $group_id . ( $item['note'] ? ' ' . $note_id : '' ) ); ?>" <?php checked( in_array( $key, $settings['allowed'], true ) ); ?> /><span><?php echo esc_html( $item['label'] ); ?></span></label></td>
+									<td class="vk-ai-permissions-note">
+										<?php if ( $item['note'] ) : ?>
+											<span id="<?php echo esc_attr( $note_id ); ?>"><?php echo esc_html( $item['note'] ); ?></span>
+										<?php endif; ?>
+									</td>
+								</tr>
+							<?php endforeach; ?>
+							</tbody>
+						<?php endforeach; ?>
+					</table>
 				</div>
 			</fieldset>
 		</td></tr></table>

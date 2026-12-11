@@ -114,12 +114,12 @@ class AiPermissionsTest extends WP_UnitTestCase {
 		ob_start();
 		\VektorInc\AiConnectorCore\Permissions\PermissionsProfile::render( get_userdata( $user_id ) );
 		$output = ob_get_clean();
-		$this->assertSame( 3, substr_count( $output, 'class="vk-ai-permissions-group-heading"' ) );
+		$this->assertSame( 3, substr_count( $output, 'scope="rowgroup"' ) );
 		foreach ( array( 'Posts', 'Images', 'Categories and tags', 'Create or edit terms', 'Delete terms', 'This cannot be undone.' ) as $label ) {
 			$this->assertStringContainsString( $label, $output );
 		}
 		$this->assertStringContainsString( 'id="vk-ai-permissions-choices"', $output );
-		$this->assertSame( 2 + count( \VektorInc\AiConnectorCore\Permissions\AiPermissions::items() ), substr_count( $output, 'class="vk-ai-permissions-option"' ) );
+		$this->assertSame( 2, substr_count( $output, 'class="vk-ai-permissions-option"' ) );
 		$this->assertSame( 0, substr_count( $output, '<br><span class="description"' ) );
 		$overview_position = strpos( $output, 'class="description vk-ai-permissions-overview"' );
 		$all_position      = strpos( $output, 'value="all"' );
@@ -129,6 +129,40 @@ class AiPermissionsTest extends WP_UnitTestCase {
 		$this->assertLessThan( $select_position, $all_position );
 		$this->assertLessThan( $choices_position, $select_position );
 		$this->assertStringNotContainsString( '<script', $output );
+		// 表の対象、項目、読み上げの参照先を検証する.
+		$document = new DOMDocument();
+		$document->loadHTML( '<?xml encoding="UTF-8">' . $output );
+		$xpath = new DOMXPath( $document );
+		$this->assertSame( 3, $xpath->query( '//table[contains(@class, "vk-ai-permissions-table")]/tbody' )->length );
+		$this->assertSame( 1, $xpath->query( '//caption[text()="Choose operations to allow"]' )->length );
+		$this->assertSame( 1, $xpath->query( '//*[@role="status"]' )->length );
+		$buttons = $xpath->query( '//div[@class="vk-ai-permissions-bulk"][@hidden]/button' );
+		$this->assertSame( 2, $buttons->length );
+		foreach ( $buttons as $button ) {
+			$this->assertSame( 'button', $button->getAttribute( 'type' ) );
+			$this->assertNotEmpty( $button->getAttribute( 'data-message' ) );
+		}
+		$checkboxes = $xpath->query( '//input[@name="vk_ai_permissions_allowed[]"]' );
+		$items      = \VektorInc\AiConnectorCore\Permissions\AiPermissions::items();
+		$this->assertCount( count( $items ), $checkboxes );
+		$values = array();
+		foreach ( $checkboxes as $checkbox ) {
+			$this->assertSame( 'checkbox', $checkbox->getAttribute( 'type' ) );
+			$key      = $checkbox->getAttribute( 'value' );
+			$values[] = $key;
+			$this->assertArrayHasKey( $key, $items );
+			$ids = explode( ' ', $checkbox->getAttribute( 'aria-describedby' ) );
+			$this->assertCount( $items[ $key ]['note'] ? 2 : 1, $ids );
+			foreach ( $ids as $id ) {
+				$this->assertSame( 1, $xpath->query( '//*[@id="' . $id . '"]' )->length );
+			}
+		}
+		$this->assertSame( array_keys( $items ), $values );
+		foreach ( array_count_values( array_column( $items, 'group' ) ) as $group => $count ) {
+			$headings = $xpath->query( '//th[@id="vk-ai-permissions-group-' . sanitize_key( $group ) . '"][@scope="rowgroup"]' );
+			$this->assertSame( 1, $headings->length );
+			$this->assertSame( (string) $count, $headings->item( 0 )->getAttribute( 'rowspan' ) );
+		}
 	}
 
 	/**
