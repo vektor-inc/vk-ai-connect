@@ -80,6 +80,12 @@
 	min-width: 640px;
 }
 
+/* 本文セルの文字と操作ボタンの縦位置を揃える */
+.vk-ai-connector-core-table.widefat > tbody > tr > th,
+.vk-ai-connector-core-table.widefat > tbody > tr > td {
+	vertical-align: middle;
+}
+
 .vk-ai-connector-core-table td {
 	white-space: nowrap;
 }
