@@ -183,6 +183,8 @@ curl -s "${H[@]}" -H "Mcp-Session-Id: <値>" -d '{"jsonrpc":"2.0","id":3,"method
 - `update-post`: 記事を書き換える（指定した項目だけを変え、状態は変えない）
 - `publish-post`: 下書き・レビュー待ちの記事を公開する（予約公開・公開の取り消しはできない）
 - `trash-post`: 記事をゴミ箱に移す（完全には削除しない。ゴミ箱が無効なサイトでは断る）
+- `request-images`: 利用者が画像をドロップ・貼り付けできるページのリンクを発行する
+- `get-requested-images`: そのページで入れられた画像を受け取る
 - `upload-media`: 小さな画像を登録する
 - `request-media-upload`: 写真など大きな画像を、`curl` で送るための送り先 URL を発行する
 

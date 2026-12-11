@@ -44,6 +44,7 @@ Core の道具は、つないだ WordPress ユーザーの権限と、そのユ�
   - 移したあとに状態を読み直し、実際にゴミ箱にあるときだけ成功を返す（フィルターなどで移されなかったときは失敗として返す）
   - 返すもの: ID・投稿タイプ・移す前の状態・移したあとの状態（`trash`）・元に戻す方法の案内（管理画面のゴミ箱から復元すると、下書きとして戻る）
   - 印（annotations）: `destructive: true`、`idempotent: false`
+- `request-images` / `get-requested-images`: 人が画像を入れるページのリンクを発行し、入れられた画像を受け取る（リンクは既定で 1 時間有効。ログイン不要）
 - `upload-media` / `request-media-upload`: 画像を登録する（小さい画像は直接、大きい画像は送り先の URL を発行して送る）
   - 必要な権限: ファイルを登録する権限（`upload_files`）
 - `get-site-info`: サイト名と WordPress のバージョンを返す。読み取り専用

@@ -155,8 +155,9 @@ class AiPermissions {
 			'trash-post'           => 'trash',
 			'upload-media'         => 'image',
 			'request-media-upload' => 'image',
+			'request-images'       => 'image',
 		);
-		if ( in_array( $operation, array( 'get-post', 'list-post-types', 'get-site-info' ), true ) ) {
+		if ( in_array( $operation, array( 'get-post', 'list-post-types', 'get-site-info', 'get-requested-images' ), true ) ) {
 			return null;
 		}
 		if ( 'update-post' === $operation ) {

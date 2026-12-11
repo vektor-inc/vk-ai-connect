@@ -1,0 +1,146 @@
+/* ==========================================================================
+   画像を入れるページ
+   ========================================================================== */
+
+/* 全体
+   ========================================================================== */
+:root {
+	color-scheme: light dark;
+	--image-request-text: #1d2327;
+	--image-request-muted: #50575e;
+	--image-request-background: #f6f7f7;
+	--image-request-surface: #fff;
+	--image-request-border: #8c8f94;
+	--image-request-accent: #2271b1;
+	--image-request-on-accent: #fff;
+	--image-request-error: #b32d2e;
+}
+
+@media (prefers-color-scheme: dark) {
+	:root {
+		--image-request-text: #f0f0f1;
+		--image-request-muted: #c3c4c7;
+		--image-request-background: #101517;
+		--image-request-surface: #1d2327;
+		--image-request-border: #8c8f94;
+		--image-request-accent: #72aee6;
+		--image-request-on-accent: #101517;
+		--image-request-error: #f86368;
+	}
+}
+
+body {
+	margin: 0;
+	background: var(--image-request-background);
+	color: var(--image-request-text);
+	font: 16px/1.7 system-ui, sans-serif;
+}
+
+.image-request {
+	box-sizing: border-box;
+	max-width: 640px;
+	margin: 0 auto;
+	padding: 32px 16px 48px;
+	overflow-wrap: anywhere;
+}
+
+.image-request h1 {
+	margin: 0 0 8px;
+	font-size: 28px;
+	line-height: 1.4;
+}
+
+.image-request p {
+	margin: 0;
+}
+
+.image-request__site,
+.image-request__hint {
+	color: var(--image-request-muted);
+	font-size: 14px;
+}
+
+.image-request__done {
+	padding-top: 32px;
+	font-weight: 700;
+}
+
+/* 枠
+   ========================================================================== */
+.image-request__slots {
+	display: grid;
+	gap: 32px;
+	padding-top: 32px;
+}
+
+.image-request__slot h2 {
+	margin: 0 0 8px;
+	font-size: 18px;
+	line-height: 1.5;
+}
+
+.image-request__drop {
+	display: flex;
+	position: relative;
+	flex-direction: column;
+	gap: 8px;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
+	min-height: 160px;
+	padding: 16px;
+	border: 2px dashed var(--image-request-border);
+	border-radius: 8px;
+	background: var(--image-request-surface);
+	text-align: center;
+	cursor: pointer;
+}
+
+.image-request__input {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	opacity: 0;
+}
+
+.image-request__preview {
+	max-width: 100%;
+	max-height: 240px;
+	border-radius: 4px;
+}
+
+.image-request__button {
+	padding: 8px 20px;
+	border-radius: 4px;
+	background: var(--image-request-accent);
+	color: var(--image-request-on-accent);
+	font-weight: 700;
+}
+
+.image-request__status:where(:not(:empty)) {
+	padding-top: 8px;
+}
+
+/* 枠の状態
+   ========================================================================== */
+.image-request__slot.is-active .image-request__drop {
+	border-color: var(--image-request-accent);
+}
+
+.image-request__drop:focus-within {
+	outline: 3px solid var(--image-request-accent);
+	outline-offset: 2px;
+}
+
+.image-request__slot.is-filled .image-request__drop {
+	border-style: solid;
+}
+
+.image-request__slot.is-uploading .image-request__drop {
+	opacity: 0.6;
+	cursor: progress;
+}
+
+.image-request__slot.is-error .image-request__status {
+	color: var(--image-request-error);
+}

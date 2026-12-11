@@ -87,6 +87,9 @@ class Core {
 		add_action( 'wp_abilities_api_init', array( Media\ImageUpload::class, 'vk_ai_connector_core_register_upload_media_ability' ) );
 		add_action( 'wp_abilities_api_init', array( Media\UploadToken::class, 'vk_ai_connector_core_register_request_media_upload_ability' ) );
 		add_action( 'rest_api_init', array( Media\UploadEndpoint::class, 'vk_ai_connector_core_register_upload_route' ) );
+		add_action( 'wp_abilities_api_init', array( Media\ImageRequest::class, 'register' ) );
+		add_action( 'rest_api_init', array( Media\ImageRequest::class, 'register_route' ) );
+		add_action( 'template_redirect', array( Media\ImageRequestPage::class, 'maybe_render' ), 0 );
 		add_action( 'rest_api_init', array( Diagnostics\DiagnosticsRest::class, 'vk_ai_connector_core_register_diagnostics_route' ) );
 		add_action( 'admin_enqueue_scripts', array( Diagnostics\DiagnosticsSection::class, 'vk_ai_connector_core_enqueue_diagnostics_assets' ) );
 	}
