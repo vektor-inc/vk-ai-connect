@@ -127,6 +127,16 @@
 	margin-top: 12px;
 }
 
+/* 中間幅で変更ボタン付きの表が枠からはみ出さないよう、セルの左右余白を詰める */
+@media screen and (min-width: 782px) and (max-width: 1040px) {
+	.vk-ai-connector-core-table:has(.vk-ai-connector-core-permissions-control).widefat > thead > tr > th,
+	.vk-ai-connector-core-table:has(.vk-ai-connector-core-permissions-control).widefat > tbody > tr > th,
+	.vk-ai-connector-core-table:has(.vk-ai-connector-core-permissions-control).widefat > tbody > tr > td {
+		padding-right: 6px;
+		padding-left: 6px;
+	}
+}
+
 /* 警告（アプリケーションパスワード不可・パーマリンク「基本」）と、次の節の見出しとの間を、節の間の間隔にそろえる */
 .vk-ai-connector-core-warnings {
 	margin-bottom: 28px;
