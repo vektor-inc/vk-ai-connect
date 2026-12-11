@@ -42,6 +42,22 @@ class OauthConsentText {
 	}
 
 	/**
+	 * 日本語の行頭禁則文字の直前で改行しないようにする.
+	 *
+	 * @param string $text 許可画面に表示する文章.
+	 * @return string 日本語の場合のみ改行を抑制した文章.
+	 * @internal
+	 */
+	public static function vk_ai_connector_core_prevent_japanese_line_breaks( $text ) {
+		if ( 0 !== strpos( determine_locale(), 'ja' ) ) {
+			return $text;
+		}
+
+		// ライブラリの許可画面には CSS を追加できないため、不可視文字で長音・小書き文字の行頭への折り返しを防ぐ.
+		return preg_replace( '/([ーぁぃぅぇぉっゃゅょゎゕゖァィゥェォッャュョヮヵヶㇰ-ㇿ])/u', "\u{2060}$1", $text );
+	}
+
+	/**
 	 * 許可画面の説明文を返す.
 	 *
 	 * 許可を求めている AI の名前（%1$s）とサイトの名前（%2$s）を差し込む書式として返す。
@@ -88,7 +104,7 @@ class OauthConsentText {
 		$sentences[] = __( 'You can disconnect it at any time from "AI Connections" on your profile screen.', 'vk-ai-connector-core' );
 		$sentences[] = __( 'You can review allowed operations under "AI Connections" on your profile screen.', 'vk-ai-connector-core' );
 		$sentences[] = __( 'If you do not recognize this request, choose "Deny".', 'vk-ai-connector-core' );
-		return self::vk_ai_connector_core_join_sentences( $sentences );
+		return self::vk_ai_connector_core_prevent_japanese_line_breaks( self::vk_ai_connector_core_join_sentences( $sentences ) );
 	}
 	/**
 	 * ライブラリの文言を、このプラグインの文言に差し替える.

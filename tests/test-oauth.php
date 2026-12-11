@@ -233,21 +233,54 @@ class OauthTest extends WP_UnitTestCase {
 	public function test_vk_ai_connector_core_get_consent_text_terms() {
 		$user_id = self::factory()->user->create();
 		wp_set_current_user( $user_id );
-		foreach ( array( 'en', 'ja' ) as $language ) {
+		foreach ( array( 'en_US', 'ja' ) as $language ) {
+			$locale_filter = static function () use ( $language ) {
+				return $language;
+			};
+			add_filter( 'locale', $locale_filter );
 			if ( 'ja' === $language ) {
 				$this->load_japanese();
 			}
-			$write  = 'ja' === $language ? 'カテゴリー・タグなどの項目の作成・編集' : 'Create or edit terms such as categories and tags';
-			$delete = 'ja' === $language ? 'カテゴリー・タグなどの項目の削除' : 'Delete terms such as categories and tags';
+			$write  = 'ja' === $language ? "カテゴリ\u{2060}ー・タグなどの項目の作成・編集" : 'Create or edit terms such as categories and tags';
+			$delete = 'ja' === $language ? "カテゴリ\u{2060}ー・タグなどの項目の削除" : 'Delete terms such as categories and tags';
 			foreach ( array( true, false ) as $allowed ) {
 				\VektorInc\AiConnectorCore\Permissions\AiPermissions::save( $user_id, 'select', $allowed ? array( 'term_write', 'term_delete' ) : array() );
 				$text      = \VektorInc\AiConnectorCore\OAuth\OauthConsentText::vk_ai_connector_core_get_consent_text();
 				$separator = __( ', ', 'vk-ai-connector-core' );
 				$this->assertStringContainsString( $write . $separator . $delete, $text );
 				if ( $allowed ) {
-					$warning = 'ja' === $language ? 'カテゴリー・タグなどの項目の削除は元に戻せません。' : 'Deleting terms such as categories and tags cannot be undone.';
+					$warning = 'ja' === $language ? "カテゴリ\u{2060}ー・タグなどの項目の削除は元に戻せません。" : 'Deleting terms such as categories and tags cannot be undone.';
 					$this->assertStringContainsString( $warning, $text );
 				}
+			}
+			remove_filter( 'locale', $locale_filter );
+		}
+	}
+
+	/**
+	 * 日本語の禁則文字と書式の保持を確かめる.
+	 *
+	 * @return void
+	 */
+	public function test_vk_ai_connector_core_prevent_japanese_line_breaks() {
+		// 長音と小書き文字を全件確認し、他言語では同じ入力を変更しない.
+		$characters = preg_split( '//u', 'ーぁぃぅぇぉっゃゅょゎゕゖァィゥェォッャュョヮヵヶㇰㇱㇲㇳㇴㇵㇶㇷㇸㇹㇺㇻㇼㇽㇾㇿ', -1, PREG_SPLIT_NO_EMPTY );
+		foreach ( array( 'ja', 'ja_JP', 'en_US' ) as $locale ) {
+			$locale_filter = static function () use ( $locale ) {
+				return $locale;
+			};
+			add_filter( 'locale', $locale_filter );
+			try {
+				foreach ( $characters as $character ) {
+					$text     = '%1$s カテゴリ' . $character . ' %2$s';
+					$expected = 'en_US' === $locale ? $text : '%1$s カテゴリ' . "\u{2060}" . $character . ' %2$s';
+					$actual   = \VektorInc\AiConnectorCore\OAuth\OauthConsentText::vk_ai_connector_core_prevent_japanese_line_breaks( $text );
+					$this->assertSame( $expected, $actual, $locale . ': ' . $character );
+					$this->assertSame( str_replace( array( '%1$s', '%2$s' ), array( 'AI', 'サイト' ), $expected ), sprintf( $actual, 'AI', 'サイト' ) );
+				}
+				$this->assertSame( '', \VektorInc\AiConnectorCore\OAuth\OauthConsentText::vk_ai_connector_core_prevent_japanese_line_breaks( '' ) );
+			} finally {
+				remove_filter( 'locale', $locale_filter );
 			}
 		}
 	}
