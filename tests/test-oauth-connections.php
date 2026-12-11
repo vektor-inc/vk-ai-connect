@@ -703,8 +703,46 @@ class OauthConnectionsTest extends WP_UnitTestCase {
 			\VektorInc\AiConnectorCore\OAuth\OauthConnectionsPage::vk_ai_connector_core_render_connection_row( $connection, true );
 			$html = ob_get_clean();
 
-			$this->assertMatchesRegularExpression( '/<a class="button" href="' . preg_quote( esc_url( $case['expected_url'] ), '/' ) . '">Change<\/a>/', $html, $case['test_condition_name'] );
+			$this->assertMatchesRegularExpression( '/<a class="button button-compact" href="' . preg_quote( esc_url( $case['expected_url'] ), '/' ) . '">Change<\/a>/', $html, $case['test_condition_name'] );
 		}
+	}
+
+	/**
+	 * 接続行の設定画面・プロフィール画面の切断ボタンが小さく、表外のボタンは通常サイズであることを確認する.
+	 *
+	 * @return void
+	 */
+	public function test_vk_ai_connector_core_render_connection_row_disconnect_buttons_use_compact_class() {
+		$user_id = self::factory()->user->create( array( 'role' => 'administrator' ) );
+		$uuid    = $this->create_password( $user_id, 'Claude' );
+		$this->create_password( $user_id, 'Codex' );
+		wp_set_current_user( $user_id );
+		$connection = null;
+		foreach ( \VektorInc\AiConnectorCore\OAuth\OauthConnections::vk_ai_connector_core_get_connections() as $item ) {
+			if ( $item['uuid'] === $uuid ) {
+				$connection = $item;
+				break;
+			}
+		}
+
+		// 設定画面は submit ボタン、プロフィールとユーザー編集画面はリンクになる.
+		foreach ( array( 'settings', 'profile', 'user-edit' ) as $screen ) {
+			ob_start();
+			\VektorInc\AiConnectorCore\OAuth\OauthConnectionsPage::vk_ai_connector_core_render_connection_row( $connection, true, $screen );
+			$html = ob_get_clean();
+			if ( 'settings' === $screen ) {
+				$this->assertMatchesRegularExpression( '/<button type="submit" class="button button-compact vk-ai-connector-core-revoke"/', $html, $screen );
+			} else {
+				$this->assertMatchesRegularExpression( '/<a class="button button-compact vk-ai-connector-core-revoke"/', $html, $screen );
+			}
+		}
+
+		// 一括切断ボタンは接続行の表の外なので compact にしない.
+		ob_start();
+		\VektorInc\AiConnectorCore\OAuth\OauthConnectionsPage::vk_ai_connector_core_render_profile_connections( get_userdata( $user_id ) );
+		$html = ob_get_clean();
+		$this->assertMatchesRegularExpression( '/<a class="button vk-ai-connector-core-revoke"[^>]*>Disconnect all of my connections<\/a>/', $html );
+		$this->assertDoesNotMatchRegularExpression( '/<a class="button button-compact vk-ai-connector-core-revoke"[^>]*>Disconnect all of my connections<\/a>/', $html );
 	}
 
 	/**
