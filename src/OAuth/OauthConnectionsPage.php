@@ -623,7 +623,7 @@ class OauthConnectionsPage {
 			<?php $permissions = \VektorInc\AiConnectorCore\Permissions\AiPermissions::get( $connection['user_id'] ); ?>
 			<td data-label="<?php echo esc_attr__( 'Operations entrusted to AI', 'vk-ai-connector-core' ); ?>"><span class="vk-ai-connector-core-permissions-control"><span><?php echo esc_html( 'all' === $permissions['mode'] ? __( 'All', 'vk-ai-connector-core' ) : sprintf( /* translators: 1: number of allowed operations, 2: total operations. */ __( 'Some (%1$d of %2$d)', 'vk-ai-connector-core' ), count( $permissions['allowed'] ), count( \VektorInc\AiConnectorCore\Permissions\AiPermissions::items() ) ) ); ?></span>
 			<?php $edit_url = $is_own ? admin_url( 'profile.php#vk-ai-connector-core-connections' ) : admin_url( 'user-edit.php?user_id=' . $connection['user_id'] . '#vk-ai-connector-core-connections' ); ?>
-			<a class="button" href="<?php echo esc_url( $edit_url ); ?>"><?php esc_html_e( 'Change', 'vk-ai-connector-core' ); ?></a></span></td>
+			<a class="button button-compact" href="<?php echo esc_url( $edit_url ); ?>"><?php esc_html_e( 'Change', 'vk-ai-connector-core' ); ?></a></span></td>
 		<?php endif; ?>
 		<td data-label="<?php echo esc_attr__( 'Allowed on', 'vk-ai-connector-core' ); ?>"><time datetime="<?php echo esc_attr( gmdate( 'c', $connection['created'] ) ); ?>"><?php echo esc_html( self::vk_ai_connector_core_format_datetime( $connection['created'] ) ); ?></time></td>
 		<td data-label="<?php echo esc_attr__( 'Last used', 'vk-ai-connector-core' ); ?>">
@@ -640,10 +640,10 @@ class OauthConnectionsPage {
 				<input type="hidden" name="user_id" value="<?php echo esc_attr( (string) $connection['user_id'] ); ?>">
 				<input type="hidden" name="uuid" value="<?php echo esc_attr( $connection['uuid'] ); ?>">
 				<input type="hidden" name="_wpnonce" value="<?php echo esc_attr( wp_create_nonce( 'vk_ai_connector_core_revoke_' . $connection['uuid'] ) ); ?>">
-				<button type="submit" class="button vk-ai-connector-core-revoke" aria-label="<?php echo esc_attr( $label ); ?>"><?php esc_html_e( 'Disconnect', 'vk-ai-connector-core' ); ?></button>
+				<button type="submit" class="button button-compact vk-ai-connector-core-revoke" aria-label="<?php echo esc_attr( $label ); ?>"><?php esc_html_e( 'Disconnect', 'vk-ai-connector-core' ); ?></button>
 			</form>
 			<?php else : ?>
-				<a class="button vk-ai-connector-core-revoke" data-confirm="<?php echo esc_attr( $confirm ); ?>" aria-label="<?php echo esc_attr( $label ); ?>" href="<?php echo esc_url( $revoke_url ); ?>"><?php esc_html_e( 'Disconnect', 'vk-ai-connector-core' ); ?></a>
+				<a class="button button-compact vk-ai-connector-core-revoke" data-confirm="<?php echo esc_attr( $confirm ); ?>" aria-label="<?php echo esc_attr( $label ); ?>" href="<?php echo esc_url( $revoke_url ); ?>"><?php esc_html_e( 'Disconnect', 'vk-ai-connector-core' ); ?></a>
 			<?php endif; ?>
 		</td>
 	</tr>
