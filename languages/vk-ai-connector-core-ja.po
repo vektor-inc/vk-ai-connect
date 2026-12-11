@@ -635,7 +635,7 @@ msgid "Delete terms"
 msgstr "項目の削除"
 
 msgid "This cannot be undone."
-msgstr "元に戻せません"
+msgstr "元に戻せません。"
 
 msgid "Categories and tags"
 msgstr "カテゴリー・タグ"
@@ -735,3 +735,24 @@ msgstr "カテゴリー・タグなどの項目の作成・編集"
 
 msgid "Delete terms such as categories and tags"
 msgstr "カテゴリー・タグなどの項目の削除"
+
+msgid "Select all"
+msgstr "すべて選択"
+
+msgid "Deselect all"
+msgstr "すべて解除"
+
+msgid "Target"
+msgstr "対象"
+
+msgid "Operations to allow"
+msgstr "任せる操作"
+
+msgid "Notes"
+msgstr "補足"
+
+msgid "All operations selected."
+msgstr "すべて選択しました。"
+
+msgid "All operations deselected."
+msgstr "すべて解除しました。"

@@ -16,6 +16,25 @@
 			radio.addEventListener( 'change', syncPermissionChoices );
 		} );
 		syncPermissionChoices();
+
+		// 保存やモード変更は行わず、チェック状態だけをまとめて変更する。
+		var bulk = permissionChoices.querySelector( '.vk-ai-permissions-bulk' );
+		var status = permissionChoices.querySelector( '.vk-ai-permissions-status' );
+		var announcementTimer;
+		bulk.querySelectorAll( 'button' ).forEach( function ( button ) {
+			button.addEventListener( 'click', function () {
+				permissionChoices.querySelectorAll( 'input[name="vk_ai_permissions_allowed[]"]' ).forEach( function ( checkbox ) {
+					checkbox.checked = 'true' === button.dataset.selected;
+				} );
+				// 同じ結果を続けて通知するため、いったん読み上げ領域を空にする。
+				window.clearTimeout( announcementTimer );
+				status.textContent = '';
+				announcementTimer = window.setTimeout( function () {
+					status.textContent = button.dataset.message;
+				}, 100 );
+			} );
+		} );
+		bulk.hidden = false;
 	}
 
 	// コピー。ボタンの data-target に書いた id の入力欄（input / textarea）を、コピーする。結果は読み上げ領域に出す。
