@@ -20,27 +20,37 @@ class AiPermissions {
 	 */
 	public static function items() {
 		return array(
-			'draft'   => array(
+			'draft'       => array(
 				'group' => 'Posts',
 				'label' => __( 'Create or rewrite drafts', 'vk-ai-connector-core' ),
 				'note'  => '',
 			),
-			'live'    => array(
+			'live'        => array(
 				'group' => 'Posts',
 				'label' => __( 'Rewrite published posts', 'vk-ai-connector-core' ),
 				'note'  => __( 'Changes appear on the site immediately. Scheduled and private posts are included.', 'vk-ai-connector-core' ),
 			),
-			'publish' => array(
+			'publish'     => array(
 				'group' => 'Posts',
 				'label' => __( 'Publish drafts', 'vk-ai-connector-core' ),
 				'note'  => __( 'Published posts appear on the site immediately.', 'vk-ai-connector-core' ),
 			),
-			'trash'   => array(
+			'trash'       => array(
 				'group' => 'Posts',
 				'label' => __( 'Move posts to the trash', 'vk-ai-connector-core' ),
 				'note'  => __( 'Published posts disappear from the site. Posts in the trash can be restored by a person.', 'vk-ai-connector-core' ),
 			),
-			'image'   => array(
+			'term_write'  => array(
+				'group' => 'Terms',
+				'label' => __( 'Create or edit terms', 'vk-ai-connector-core' ),
+				'note'  => '',
+			),
+			'term_delete' => array(
+				'group' => 'Terms',
+				'label' => __( 'Delete terms', 'vk-ai-connector-core' ),
+				'note'  => __( 'This cannot be undone.', 'vk-ai-connector-core' ),
+			),
+			'image'       => array(
 				'group' => 'Images',
 				'label' => __( 'Upload images', 'vk-ai-connector-core' ),
 				'note'  => '',
@@ -137,6 +147,9 @@ class AiPermissions {
 	public static function item_for_ability( $name, $input ) {
 		$operation = substr( $name, strlen( 'vk-ai-connector-core/' ) );
 		$map       = array(
+			'create-term'          => 'term_write',
+			'update-term'          => 'term_write',
+			'delete-term'          => 'term_delete',
 			'create-draft'         => 'draft',
 			'publish-post'         => 'publish',
 			'trash-post'           => 'trash',

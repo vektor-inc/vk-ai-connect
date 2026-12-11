@@ -23,7 +23,12 @@ class PermissionsProfile {
 		if ( is_network_admin() || ! current_user_can( 'edit_user', $user->ID ) ) {
 			return;
 		}
-		$settings = AiPermissions::get( $user->ID );
+		$settings     = AiPermissions::get( $user->ID );
+		$group_labels = array(
+			'Posts'  => __( 'Posts', 'vk-ai-connector-core' ),
+			'Images' => __( 'Images', 'vk-ai-connector-core' ),
+			'Terms'  => __( 'Categories and tags', 'vk-ai-connector-core' ),
+		);
 		?>
 		<table class="form-table" role="presentation"><tr>
 		<th scope="row"><?php esc_html_e( 'Operations entrusted to AI', 'vk-ai-connector-core' ); ?></th>
@@ -55,7 +60,7 @@ class PermissionsProfile {
 						if ( $group !== $item['group'] ) :
 							$group = $item['group'];
 							?>
-							<h4 class="vk-ai-permissions-group-heading"><?php echo esc_html( 'Posts' === $group ? __( 'Posts', 'vk-ai-connector-core' ) : __( 'Images', 'vk-ai-connector-core' ) ); ?></h4><?php endif; ?>
+							<h4 class="vk-ai-permissions-group-heading"><?php echo esc_html( $group_labels[ $group ] ); ?></h4><?php endif; ?>
 						<div class="vk-ai-permissions-option">
 							<label><input type="checkbox" name="vk_ai_permissions_allowed[]" value="<?php echo esc_attr( $key ); ?>" <?php echo $item['note'] ? 'aria-describedby="vk-ai-permissions-' . esc_attr( $key ) . '-description"' : ''; ?> <?php checked( in_array( $key, $settings['allowed'], true ) ); ?> /><?php echo esc_html( $item['label'] ); ?></label>
 							<?php if ( $item['note'] ) : ?>

@@ -40,7 +40,7 @@ class PostFields {
 			),
 			'terms'          => array(
 				'type'                 => 'object',
-				'description'          => 'Terms to assign, as taxonomy name to an array of existing term IDs, for example {"category": [12, 15]}. Get the IDs from list-post-types. Terms are never created. For a taxonomy you list, the assigned terms are replaced by exactly these IDs.',
+				'description'          => 'Terms to assign, as taxonomy name to an array of existing term IDs, for example {"category": [12, 15]}. Get the IDs from list-post-types. Use create-term first to create missing terms. For a taxonomy you list, the assigned terms are replaced by exactly these IDs.',
 				'additionalProperties' => array(
 					'type'  => 'array',
 					'items' => array( 'type' => 'integer' ),
@@ -190,10 +190,10 @@ class PostFields {
 						'term_not_found',
 						sprintf(
 						/* translators: 1: term ID, 2: taxonomy name. */
-							__( 'The term ID %1$s does not exist in the taxonomy "%2$s". This tool never creates terms. Call list-post-types to get valid IDs, or ask a person to create the term first.', 'vk-ai-connector-core' ),
+							__( 'The term ID %1$s does not exist in the taxonomy "%2$s".', 'vk-ai-connector-core' ),
 							is_scalar( $term_id ) ? (string) $term_id : gettype( $term_id ),
 							$taxonomy_name
-						)
+						) . ' ' . __( 'Call list-post-types to get valid IDs, or create-term to create the missing term first.', 'vk-ai-connector-core' )
 					);
 				}
 				$ids[] = $term_id;

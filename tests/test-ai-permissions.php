@@ -114,6 +114,10 @@ class AiPermissionsTest extends WP_UnitTestCase {
 		ob_start();
 		\VektorInc\AiConnectorCore\Permissions\PermissionsProfile::render( get_userdata( $user_id ) );
 		$output = ob_get_clean();
+		$this->assertSame( 3, substr_count( $output, 'class="vk-ai-permissions-group-heading"' ) );
+		foreach ( array( 'Posts', 'Images', 'Categories and tags', 'Create or edit terms', 'Delete terms', 'This cannot be undone.' ) as $label ) {
+			$this->assertStringContainsString( $label, $output );
+		}
 		$this->assertStringContainsString( 'id="vk-ai-permissions-choices"', $output );
 		$this->assertSame( 2 + count( \VektorInc\AiConnectorCore\Permissions\AiPermissions::items() ), substr_count( $output, 'class="vk-ai-permissions-option"' ) );
 		$this->assertSame( 0, substr_count( $output, '<br><span class="description"' ) );
