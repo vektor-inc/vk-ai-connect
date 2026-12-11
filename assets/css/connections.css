@@ -92,6 +92,18 @@
 	color: #646970;
 }
 
+/* 表では値の下に操作ボタンを並べ、同じ情報グループとして見せる */
+.vk-ai-connector-core-permissions-control {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 6px;
+}
+
+.wp-core-ui .vk-ai-connector-core-table .vk-ai-connector-core-permissions-control .button {
+	margin: 0;
+}
+
 /* 管理画面の標準ボタン（.wp-core-ui .button）の色より優先させるため、詳細度を上げている */
 .wp-core-ui .button.vk-ai-connector-core-revoke {
 	border-color: #d63638;
@@ -115,6 +127,15 @@
 
 /* WordPress 管理画面の区切り（782px）より狭いときは、表をやめて 1 件ずつのカードにする。操作のボタンはカードの下に置く */
 @media screen and (max-width: 781px) {
+	.vk-ai-connector-core-permissions-control {
+		display: inline-flex;
+		width: auto;
+		flex-direction: row;
+		align-items: center;
+		flex-wrap: wrap;
+		justify-content: flex-start;
+	}
+
 	.vk-ai-connector-core-table-wrap {
 		overflow-x: visible;
 	}
