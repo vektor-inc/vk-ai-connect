@@ -54,10 +54,17 @@ class OauthConsentText {
 		$allowed = array( __( 'Read posts (including drafts) and site information', 'vk-ai-connector-core' ) );
 		$denied  = array();
 		foreach ( \VektorInc\AiConnectorCore\Permissions\AiPermissions::items() as $key => $item ) {
+			// 許可画面では、分類の見出しがなくても対象が分かる文言にする.
+			$label = $item['label'];
+			if ( 'term_write' === $key ) {
+				$label = __( 'Create or edit terms such as categories and tags', 'vk-ai-connector-core' );
+			} elseif ( 'term_delete' === $key ) {
+				$label = __( 'Delete terms such as categories and tags', 'vk-ai-connector-core' );
+			}
 			if ( \VektorInc\AiConnectorCore\Permissions\AiPermissions::allows( get_current_user_id(), $key ) ) {
-				$allowed[] = $item['label'];
+				$allowed[] = $label;
 			} else {
-				$denied[] = $item['label'];
+				$denied[] = $label;
 			}
 		}
 		$sentences = array(
@@ -73,7 +80,7 @@ class OauthConsentText {
 			$sentences[] = str_replace( '%', '%%', sprintf( __( 'This site does not allow the following operations: %s.', 'vk-ai-connector-core' ), implode( __( ', ', 'vk-ai-connector-core' ), $denied ) ) );
 		}
 		if ( \VektorInc\AiConnectorCore\Permissions\AiPermissions::allows( get_current_user_id(), 'term_delete' ) ) {
-			$sentences[] = __( 'Deleting terms cannot be undone.', 'vk-ai-connector-core' );
+			$sentences[] = __( 'Deleting terms such as categories and tags cannot be undone.', 'vk-ai-connector-core' );
 			$sentences[] = __( 'It cannot permanently delete posts or images.', 'vk-ai-connector-core' );
 		} else {
 			$sentences[] = __( 'It cannot delete anything permanently.', 'vk-ai-connector-core' );

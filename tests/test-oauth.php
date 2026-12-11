@@ -215,14 +215,41 @@ class OauthTest extends WP_UnitTestCase {
 
 		// 日本語以外でも、許可する項目を英語で伝える.
 		$this->assertStringContainsString( 'Rewrite published posts', \VektorInc\AiConnectorCore\OAuth\OauthConsentText::vk_ai_connector_core_get_consent_text() );
-		$this->assertStringContainsString( 'Deleting terms cannot be undone.', \VektorInc\AiConnectorCore\OAuth\OauthConsentText::vk_ai_connector_core_get_consent_text() );
+		$this->assertStringContainsString( 'Deleting terms such as categories and tags cannot be undone.', \VektorInc\AiConnectorCore\OAuth\OauthConsentText::vk_ai_connector_core_get_consent_text() );
 		$this->assertStringContainsString( 'It cannot permanently delete posts or images.', \VektorInc\AiConnectorCore\OAuth\OauthConsentText::vk_ai_connector_core_get_consent_text() );
 		$user_id = self::factory()->user->create();
 		wp_set_current_user( $user_id );
 		\VektorInc\AiConnectorCore\Permissions\AiPermissions::save( $user_id, 'select', array( 'draft' ) );
 		$text = \VektorInc\AiConnectorCore\OAuth\OauthConsentText::vk_ai_connector_core_get_consent_text();
 		$this->assertStringContainsString( 'It cannot delete anything permanently.', $text );
-		$this->assertStringNotContainsString( 'Deleting terms cannot be undone.', $text );
+		$this->assertStringNotContainsString( 'Deleting terms such as categories and tags cannot be undone.', $text );
+	}
+
+	/**
+	 * 許可・不許可の両一覧で、項目操作の対象を英語と日本語で明示する.
+	 *
+	 * @return void
+	 */
+	public function test_vk_ai_connector_core_get_consent_text_terms() {
+		$user_id = self::factory()->user->create();
+		wp_set_current_user( $user_id );
+		foreach ( array( 'en', 'ja' ) as $language ) {
+			if ( 'ja' === $language ) {
+				$this->load_japanese();
+			}
+			$write  = 'ja' === $language ? 'カテゴリー・タグなどの項目の作成・編集' : 'Create or edit terms such as categories and tags';
+			$delete = 'ja' === $language ? 'カテゴリー・タグなどの項目の削除' : 'Delete terms such as categories and tags';
+			foreach ( array( true, false ) as $allowed ) {
+				\VektorInc\AiConnectorCore\Permissions\AiPermissions::save( $user_id, 'select', $allowed ? array( 'term_write', 'term_delete' ) : array() );
+				$text      = \VektorInc\AiConnectorCore\OAuth\OauthConsentText::vk_ai_connector_core_get_consent_text();
+				$separator = __( ', ', 'vk-ai-connector-core' );
+				$this->assertStringContainsString( $write . $separator . $delete, $text );
+				if ( $allowed ) {
+					$warning = 'ja' === $language ? 'カテゴリー・タグなどの項目の削除は元に戻せません。' : 'Deleting terms such as categories and tags cannot be undone.';
+					$this->assertStringContainsString( $warning, $text );
+				}
+			}
+		}
 	}
 
 	/**

@@ -640,8 +640,8 @@ msgstr "元に戻せません"
 msgid "Categories and tags"
 msgstr "カテゴリー・タグ"
 
-msgid "Deleting terms cannot be undone."
-msgstr "項目の削除は元に戻せません。"
+msgid "Deleting terms such as categories and tags cannot be undone."
+msgstr "カテゴリー・タグなどの項目の削除は元に戻せません。"
 
 msgid "It cannot permanently delete posts or images."
 msgstr "記事と画像を完全に削除することはできません。"
@@ -729,3 +729,9 @@ msgstr "項目 ID %1$s は分類「%2$s」に存在しません。"
 
 msgid "Call list-post-types to get valid IDs, or create-term to create the missing term first."
 msgstr "list-post-types で有効な ID を取得するか、先に create-term で項目を作成してください。"
+
+msgid "Create or edit terms such as categories and tags"
+msgstr "カテゴリー・タグなどの項目の作成・編集"
+
+msgid "Delete terms such as categories and tags"
+msgstr "カテゴリー・タグなどの項目の削除"

@@ -324,7 +324,9 @@ class TermAbilities {
 			/* translators: %d: new parent term ID, or 0 for the root. */
 			$message .= ' ' . sprintf( __( 'Its direct children move up one level to parent ID %d.', 'vk-ai-connector-core' ), $term->parent );
 		}
-		if ( ( $post_count || $child_count ) && empty( $input['confirmed'] ) ) {
+		// MCP 経由の文字列 false を確認済みと誤判定しないよう真偽値に変換する.
+		$confirmed = rest_sanitize_boolean( $input['confirmed'] ?? false );
+		if ( ( $post_count || $child_count ) && ! $confirmed ) {
 			/* translators: 1: number of posts, 2: number of direct children. */
 			$message = sprintf( __( 'This term is used by %1$d posts and has %2$d direct children.', 'vk-ai-connector-core' ), $post_count, $child_count ) . ' ' . __( 'Ask a person to confirm, then call delete-term with confirmed: true.', 'vk-ai-connector-core' ) . ' ' . $message;
 			$error   = AbilityCategory::vk_ai_connector_core_error( 'term_confirmation_required', $message );

@@ -394,6 +394,11 @@ class TermAbilitiesTest extends WP_UnitTestCase {
 			$result = $this->run_ability( 'vk-ai-connector-core/delete-term', $input );
 			$this->assertSame( 'vk_ai_connector_core_term_confirmation_required', $this->error_code( $result ), $status );
 			$this->assertSame( 1, $result->get_error_data()['post_count'] );
+			// 文字列の false でも削除せず、人の確認を要求する.
+			$input['confirmed'] = 'false';
+			$result             = $this->run_ability( 'vk-ai-connector-core/delete-term', $input );
+			$this->assertSame( 'vk_ai_connector_core_term_confirmation_required', $this->error_code( $result ), $status );
+			$this->assertInstanceOf( WP_Term::class, get_term( $id, 'category' ) );
 			$input['confirmed'] = true;
 			$this->assertTrue( $this->run_ability( 'vk-ai-connector-core/delete-term', $input )['deleted'] );
 			$this->assertNotNull( get_post( $post ) );
