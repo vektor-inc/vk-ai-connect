@@ -756,3 +756,48 @@ msgstr "すべて選択しました。"
 
 msgid "All operations deselected."
 msgstr "すべて解除しました。"
+
+msgid "Add images"
+msgstr "画像を入れる"
+
+msgid "This link cannot be used"
+msgstr "このリンクは使えません"
+
+msgid "Drop, paste or choose an image in each box."
+msgstr "それぞれの枠に、画像をドロップするか、貼り付けるか、選んで入れてください。"
+
+msgid "When you have added the images, go back to the chat and tell the AI you are done."
+msgstr "画像を入れ終わったら、AI との会話に戻って「入れたよ」と伝えてください。"
+
+msgid "This link is invalid or has expired. Ask the AI for a new link."
+msgstr "リンクの有効期限が切れたか、リンクが正しくありません。AI に新しいリンクを頼んでください。"
+
+msgid "Uploading images from AI is not allowed on this site. Ask the site administrator."
+msgstr "このサイトでは、AI からの画像の登録が許可されていません。サイトの管理者に確認してください。"
+
+msgid "Adding the image..."
+msgstr "画像を入れています…"
+
+msgid "Added. You can replace it with another image."
+msgstr "画像が入りました。別の画像に入れ替えることもできます。"
+
+msgid "The image could not be added. Try again."
+msgstr "画像を入れられませんでした。もう一度お試しください。"
+
+msgid "This file cannot be used. Choose a JPEG, PNG, GIF or WebP image."
+msgstr "このファイルは使えません。JPEG・PNG・GIF・WebP の画像を選んでください。"
+
+msgid "The image is too large. Choose a smaller image."
+msgstr "画像が大きすぎます。小さい画像を選んでください。"
+
+msgid "This link can no longer be used. Ask the AI for a new link."
+msgstr "このリンクは使えなくなりました。AI に新しいリンクを頼んでください。"
+
+msgid "Image %1$s: %2$s"
+msgstr "画像%1$s：%2$s"
+
+msgid "Choose an image"
+msgstr "画像を選ぶ"
+
+msgid "or drop or paste it here"
+msgstr "または、ここにドロップ・貼り付け"

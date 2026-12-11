@@ -70,6 +70,18 @@ class AbilitiesRegistrationTest extends WP_UnitTestCase {
 				'readonly'            => false,
 				'destructive'         => false,
 			),
+			array(
+				'test_condition_name' => 'request-images => 書き込み・破壊的ではない',
+				'name'                => 'vk-ai-connector-core/request-images',
+				'readonly'            => false,
+				'destructive'         => false,
+			),
+			array(
+				'test_condition_name' => 'get-requested-images => 読み取り専用',
+				'name'                => 'vk-ai-connector-core/get-requested-images',
+				'readonly'            => true,
+				'destructive'         => false,
+			),
 		);
 
 		foreach ( $test_cases as $case ) {
