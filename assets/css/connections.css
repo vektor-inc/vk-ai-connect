@@ -92,6 +92,18 @@
 	color: #646970;
 }
 
+/* 狭いカードでは値と操作をひとまとまりのまま折り返す */
+.vk-ai-connector-core-permissions-control {
+	display: inline-flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+}
+
+.wp-core-ui .vk-ai-connector-core-table .vk-ai-connector-core-permissions-control .button {
+	margin: 0;
+}
+
 /* 管理画面の標準ボタン（.wp-core-ui .button）の色より優先させるため、詳細度を上げている */
 .wp-core-ui .button.vk-ai-connector-core-revoke {
 	border-color: #d63638;

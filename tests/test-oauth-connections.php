@@ -668,6 +668,46 @@ class OauthConnectionsTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * 権限変更リンクが標準ボタンとして自分・他人のプロフィールを指すことを確認する.
+	 *
+	 * @return void
+	 */
+	public function test_vk_ai_connector_core_render_connection_row_change_button() {
+		$admin_id  = self::factory()->user->create( array( 'role' => 'administrator' ) );
+		$author_id = self::factory()->user->create( array( 'role' => 'author' ) );
+		$own       = $this->create_password( $admin_id, 'Own Claude' );
+		$other     = $this->create_password( $author_id, 'Other Claude' );
+		$cases     = array(
+			array(
+				'test_condition_name' => '自分の接続 => 自分のプロフィール',
+				'uuid'                => $own,
+				'expected_url'        => admin_url( 'profile.php#vk-ai-connector-core-connections' ),
+			),
+			array(
+				'test_condition_name' => '他人の接続 => 対象ユーザーの編集画面',
+				'uuid'                => $other,
+				'expected_url'        => admin_url( 'user-edit.php?user_id=' . $author_id . '#vk-ai-connector-core-connections' ),
+			),
+		);
+
+		wp_set_current_user( $admin_id );
+		foreach ( $cases as $case ) {
+			$connection = null;
+			foreach ( \VektorInc\AiConnectorCore\OAuth\OauthConnections::vk_ai_connector_core_get_connections() as $item ) {
+				if ( $item['uuid'] === $case['uuid'] ) {
+					$connection = $item;
+					break;
+				}
+			}
+			ob_start();
+			\VektorInc\AiConnectorCore\OAuth\OauthConnectionsPage::vk_ai_connector_core_render_connection_row( $connection, true );
+			$html = ob_get_clean();
+
+			$this->assertMatchesRegularExpression( '/<a class="button" href="' . preg_quote( esc_url( $case['expected_url'] ), '/' ) . '">Change<\/a>/', $html, $case['test_condition_name'] );
+		}
+	}
+
+	/**
 	 * 旧 URL と切断後の戻り先を権限別に確かめる。
 	 *
 	 * @return void
