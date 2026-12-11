@@ -215,7 +215,14 @@ class OauthTest extends WP_UnitTestCase {
 
 		// 日本語以外でも、許可する項目を英語で伝える.
 		$this->assertStringContainsString( 'Rewrite published posts', \VektorInc\AiConnectorCore\OAuth\OauthConsentText::vk_ai_connector_core_get_consent_text() );
-		$this->assertStringContainsString( 'It cannot delete anything permanently.', \VektorInc\AiConnectorCore\OAuth\OauthConsentText::vk_ai_connector_core_get_consent_text() );
+		$this->assertStringContainsString( 'Deleting terms cannot be undone.', \VektorInc\AiConnectorCore\OAuth\OauthConsentText::vk_ai_connector_core_get_consent_text() );
+		$this->assertStringContainsString( 'It cannot permanently delete posts or images.', \VektorInc\AiConnectorCore\OAuth\OauthConsentText::vk_ai_connector_core_get_consent_text() );
+		$user_id = self::factory()->user->create();
+		wp_set_current_user( $user_id );
+		\VektorInc\AiConnectorCore\Permissions\AiPermissions::save( $user_id, 'select', array( 'draft' ) );
+		$text = \VektorInc\AiConnectorCore\OAuth\OauthConsentText::vk_ai_connector_core_get_consent_text();
+		$this->assertStringContainsString( 'It cannot delete anything permanently.', $text );
+		$this->assertStringNotContainsString( 'Deleting terms cannot be undone.', $text );
 	}
 
 	/**

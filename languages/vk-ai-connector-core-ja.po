@@ -627,3 +627,105 @@ msgstr "認証は「OAuth」のまま、「理解したうえで続けます」�
 
 msgid "Choose \"Connect\" on the added plugin, log in and allow."
 msgstr "追加したプラグインの「接続」を選び、ログインして許可します。"
+
+msgid "Create or edit terms"
+msgstr "項目の作成・編集"
+
+msgid "Delete terms"
+msgstr "項目の削除"
+
+msgid "This cannot be undone."
+msgstr "元に戻せません"
+
+msgid "Categories and tags"
+msgstr "カテゴリー・タグ"
+
+msgid "Deleting terms cannot be undone."
+msgstr "項目の削除は元に戻せません。"
+
+msgid "It cannot permanently delete posts or images."
+msgstr "記事と画像を完全に削除することはできません。"
+
+msgid "Create term"
+msgstr "項目の作成"
+
+msgid "Update term"
+msgstr "項目の編集"
+
+msgid "Delete term"
+msgstr "項目の削除"
+
+msgid "Creates a term, or returns the existing ID for the same name and parent even if a different slug was requested."
+msgstr "項目を作成します。同じ親の同名項目があれば、異なるスラッグを指定していても既存の ID を返します。"
+
+msgid "Updates only the supplied fields of a term and preserves its post assignments; at least one field is required."
+msgstr "項目の指定した属性だけを編集し、記事との紐づけを保ちます。少なくとも一つの属性を指定してください。"
+
+msgid "Permanently deletes a term, never its posts; default terms cannot be deleted, and used terms or terms with children require confirmation from a person."
+msgstr "項目を完全に削除します。記事は削除しません。既定の項目は削除できず、使用中または子のある項目は人の確認が必要です。"
+
+msgid "Deleting this term does not delete its posts."
+msgstr "この項目を削除しても記事は削除されません。"
+
+msgid "Its direct children move up one level to parent ID %d."
+msgstr "直接の子項目は一つ上の階層（親 ID %d）へ移ります。"
+
+msgid "Lists the post types the connected user can create, with the taxonomies (such as categories) usable on each and their terms (ID, name, slug, parent ID)."
+msgstr "接続ユーザーが記事を作成できる投稿タイプと、各タイプで使える分類（カテゴリーなど）、その項目（ID・名前・スラッグ・親 ID）を返します。"
+
+msgid "Read-only: it changes nothing; use create-term to create missing terms."
+msgstr "読み取り専用で、何も変更しません。足りない項目は create-term で作成してください。"
+
+msgid "Use create-term for missing terms and upload-media or request-media-upload for images."
+msgstr "足りない項目は create-term、画像は upload-media または request-media-upload を使ってください。"
+
+msgid "The taxonomy \"%s\" is unavailable."
+msgstr "分類「%s」は対象外です。"
+
+msgid "Usable taxonomies: %s."
+msgstr "使える分類: %s。"
+
+msgid "Call list-post-types to see them."
+msgstr "list-post-types で確認してください。"
+
+msgid "The term ID does not exist in this taxonomy."
+msgstr "指定した ID の項目はこの分類に存在しません。"
+
+msgid "Call list-post-types for valid IDs."
+msgstr "list-post-types で有効な ID を確認してください。"
+
+msgid "The connected user (roles: %1$s) cannot %2$s terms in \"%3$s\"."
+msgstr "接続ユーザー（役割: %1$s）は分類「%3$s」の項目に %2$s 操作を行えません。"
+
+msgid "Connect with a user permitted to perform this operation."
+msgstr "この操作の権限を持つユーザーで接続してください。"
+
+msgid "Parent must be an existing term in the same hierarchical taxonomy, or 0 for no parent."
+msgstr "親は同じ階層あり分類の実在する項目、または親なしを示す 0 を指定してください。"
+
+msgid "A term cannot have itself or a descendant as its parent."
+msgstr "自身または子孫の項目を親にはできません。"
+
+msgid "Supply at least one of name, slug, description or parent."
+msgstr "name・slug・description・parent のいずれかを指定してください。"
+
+msgid "Default terms cannot be deleted, even with confirmation."
+msgstr "既定の項目は確認済みでも削除できません。"
+
+msgid "The term could not be deleted."
+msgstr "項目を削除できませんでした。"
+
+msgid "Check the term in WordPress before retrying."
+msgstr "WordPress で項目を確認してから再実行してください。"
+
+msgid "This term is used by %1$d posts and has %2$d direct children."
+msgstr "この項目は %1$d 件の記事で使われ、直接の子が %2$d 件あります。"
+
+msgid "Ask a person to confirm, then call delete-term with confirmed: true."
+msgstr "人に確認してから confirmed: true を付けて delete-term を呼んでください。"
+
+msgid "The term ID %1$s does not exist in the taxonomy \"%2$s\"."
+msgstr "項目 ID %1$s は分類「%2$s」に存在しません。"
+
+msgid "Call list-post-types to get valid IDs, or create-term to create the missing term first."
+msgstr "list-post-types で有効な ID を取得するか、先に create-term で項目を作成してください。"

@@ -91,3 +91,5 @@ Claude や Codex などの AI から WordPress サイトの記事を編集でき
 `composer install` と `npm install` の後、`.wp-env.override.json` に `{"port": 9596, "testsPort": 9597}` を書いて `npx wp-env start` を実行してください。`.wp-env.json` は本体と `tests/fixtures/plugins/` の確認用プラグイン A・B を有効化します。`npx wp-env run cli wp plugin list` で3つが active であることを確認します。`npx wp-env run cli wp eval 'print_r( array_keys( rest_get_server()->get_routes() ) );'` で `vk-ai-connector-core/v1` の画像アップロード・診断ルートが1本ずつあることを確認できます。管理画面の「設定 > VK AI Connector」も1件です。
 
 PHPUnit は `npx wp-env run tests-cli --env-cwd="wp-content/plugins/$(basename "$PWD")" vendor/bin/phpunit -c phpunit.xml.dist` で実行します。終了後は `npx wp-env stop` を実行します。MCP の窓口 URL は `/mcp/mcp-oauth-server` のままです。
+
+カテゴリー・タグ・REST 公開されたカスタム分類の項目は `create-term`・`update-term`・`delete-term` で操作できます。`list-post-types` で分類名と項目 ID・親 ID を確認し、記事に付ける項目がなければ `create-term` で作成してください。項目の削除は元に戻せません。既定の項目は保護され、使用中または子を持つ項目は人に確認してから `confirmed: true` で削除します。プロフィールの「AI に任せる操作」で作成・編集と削除を個別に許可できます。詳細は [道具の仕様](docs/specification-tools.md) を参照してください。

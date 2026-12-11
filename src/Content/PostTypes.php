@@ -99,8 +99,8 @@ class PostTypes {
 				'description'         => implode(
 					' ',
 					array(
-						__( 'Lists the post types the connected user can create, with the taxonomies (such as categories) usable on each and their terms (ID, name, slug).', 'vk-ai-connector-core' ),
-						__( 'Read-only: it changes nothing and creates no terms.', 'vk-ai-connector-core' ),
+						__( 'Lists the post types the connected user can create, with the taxonomies (such as categories) usable on each and their terms (ID, name, slug, parent ID).', 'vk-ai-connector-core' ),
+						__( 'Read-only: it changes nothing; use create-term to create missing terms.', 'vk-ai-connector-core' ),
 						__( 'Call this first to learn the valid post_type values and the term IDs to pass as "terms" to create-draft or update-post.', 'vk-ai-connector-core' ),
 						__( 'A taxonomy with many terms is cut off at max_terms_per_taxonomy and marked truncated.', 'vk-ai-connector-core' ),
 					)
@@ -203,8 +203,9 @@ class PostTypes {
 	 */
 	public static function vk_ai_connector_core_get_assignable_taxonomies( $post_type, $limit ) {
 		$taxonomies = array();
+		$allowed    = TermAbilities::allowed_taxonomies();
 		foreach ( get_object_taxonomies( $post_type, 'objects' ) as $taxonomy ) {
-			if ( ! $taxonomy->show_in_rest || ! current_user_can( $taxonomy->cap->assign_terms ) ) {
+			if ( ! in_array( $taxonomy->name, $allowed, true ) || ! current_user_can( $taxonomy->cap->assign_terms ) ) {
 				continue;
 			}
 
@@ -228,9 +229,10 @@ class PostTypes {
 			if ( is_array( $terms ) ) {
 				foreach ( $terms as $term ) {
 					$items[] = array(
-						'id'   => (int) $term->term_id,
-						'name' => $term->name,
-						'slug' => $term->slug,
+						'id'     => (int) $term->term_id,
+						'name'   => $term->name,
+						'slug'   => $term->slug,
+						'parent' => (int) $term->parent,
 					);
 				}
 			}

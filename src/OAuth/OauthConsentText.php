@@ -72,7 +72,12 @@ class OauthConsentText {
 			/* translators: %s: localized list of unavailable operations. */
 			$sentences[] = str_replace( '%', '%%', sprintf( __( 'This site does not allow the following operations: %s.', 'vk-ai-connector-core' ), implode( __( ', ', 'vk-ai-connector-core' ), $denied ) ) );
 		}
-		$sentences[] = __( 'It cannot delete anything permanently.', 'vk-ai-connector-core' );
+		if ( \VektorInc\AiConnectorCore\Permissions\AiPermissions::allows( get_current_user_id(), 'term_delete' ) ) {
+			$sentences[] = __( 'Deleting terms cannot be undone.', 'vk-ai-connector-core' );
+			$sentences[] = __( 'It cannot permanently delete posts or images.', 'vk-ai-connector-core' );
+		} else {
+			$sentences[] = __( 'It cannot delete anything permanently.', 'vk-ai-connector-core' );
+		}
 		$sentences[] = __( 'You can disconnect it at any time from "AI Connections" on your profile screen.', 'vk-ai-connector-core' );
 		$sentences[] = __( 'You can review allowed operations under "AI Connections" on your profile screen.', 'vk-ai-connector-core' );
 		$sentences[] = __( 'If you do not recognize this request, choose "Deny".', 'vk-ai-connector-core' );
