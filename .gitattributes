@@ -1,0 +1,3 @@
+# 同梱先で別プラグインと判定される開発用ファイルを除外する。composer.json の archive.exclude とそろえる。
+/vk-ai-connect.php export-ignore
+/tests export-ignore

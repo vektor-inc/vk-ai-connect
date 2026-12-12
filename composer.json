@@ -36,6 +36,12 @@
 			"automattic/jetpack-autoloader": true
 		}
 	},
+	"archive": {
+		"exclude": [
+			"/vk-ai-connect.php",
+			"/tests"
+		]
+	},
 	"autoload": {
 		"psr-4": {
 			"VektorInc\\AiConnectorCore\\": "src/"
